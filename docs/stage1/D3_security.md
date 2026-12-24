@@ -65,7 +65,7 @@ PY="D:/新建文件夹/docwise-web项目/docwise-web/backend/.venv/Scripts/pytho
 ```
 
 - 口径：`git ls-files -z`（`-z` 保证中文/空格文件名原样解析）；`--include-untracked` 可加扫未跟踪未忽略文件；校验 `--repo` 为仓库根。
-- 规则：`sk-*` Token、`Bearer`、AWS AccessKey、GitHub PAT、Google API Key、`Authorization` 头、`*_API_KEY=...`、`DOCWISE_SECRET=...`、JSON 敏感字段、被跟踪的 `.env` 文件。
+- 规则：`sk-*` Token、`Bearer`、AWS AccessKey、GitHub PAT、Google API Key、`Authorization` 头、`*_API_KEY` 赋值、`DOCWISE_SECRET` 赋值、JSON 敏感字段、被跟踪的 `.env` 文件。
 - 占位符/示例值（`placeholder/example/dummy/fake/mock/redacted/xxxx/***/<>/换成/replace/change`、本地测试弱口令 `e2e-/test-/demo-/local-`）不报；二进制（前 4KB 含 NUL）跳过；>2MB 跳过并计数。
 - 输出只含规则名/文件/行号/掩码 `*** (len=N)`，**绝不输出密钥原文**。
 - 对 `stage1-implementation` 基线 + D3 新文件扫描结果：**0 命中**；`.env` 未被跟踪；`git diff` 中无 `.env`/Key（见交付单）。

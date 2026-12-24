@@ -76,14 +76,18 @@ _RULES: list[tuple[str, re.Pattern[str]]] = [
 
 
 def _is_placeholder(value: str) -> bool:
-    text = value.strip().strip("\"'").lower()
+    # 去掉引号与紧邻标点（代码里传变量名 / None 不是字面量密钥）
+    text = value.strip().strip("\"'").strip(",;)]}").lower()
     if not text:
         return True
-    if text in {"null", "none", "true", "false", "***"}:
+    if text in {"null", "none", "true", "false", "***", "...", "…"}:
         return True
     if any(marker in text for marker in _PLACEHOLDER_MARKERS):
         return True
     if _LOCAL_TEST_VALUE_RE.match(text):
+        return True
+    # 纯小写标识符（变量名 / None / secret 等，无数字与符号）不是字面量密钥
+    if re.fullmatch(r"[a-z_][a-z0-9_]*", text) and not re.search(r"\d", text):
         return True
     # 全同字符（如 xxxxxxxx）视为占位
     return len(set(text)) <= 2 and len(text) >= 8
