@@ -1,6 +1,6 @@
 # 解耦重构 · 波次计划（v1.0，波次0 冻结）
 
-- 依据契约：`docs/contracts/decoupling-v1.md`（`decoupling-v1.0`）
+- 依据契约：`docs/contracts/decoupling-v1.md`（`decoupling-v1.1`）
 - 基线：`stage1-implementation` @ `2d6c641`；集成目标：`refactor/decouple-integration`
 - 并发规则：全局子 Agent ≤4；B≤2、C≤1、D≤1；A 不启动子 Agent；**一任务一分支/worktree，从最新集成提交拉，不堆叠**；交付→A 集成→释放名额→补位。
 - 付费规则：DeepSeek 仅 `deepseek-flash`，批量调用先报数等批准；本计划所有离线验证使用 mock/本地/免费模型（bge-m3/bge-reranker-v2-m3/glm-4v-flash），并记录调用量。
@@ -11,7 +11,7 @@
 |---|---|---|---|
 | W0-A1 仓库/源码盘点 | A | `docs/decoupling/wave0_inventory.md` | 完成 |
 | W0-A2 独立集成分支/worktree | A | `refactor/decouple-integration` @ `.decouple_worktrees/integration` | 完成 |
-| W0-A3 契约 v1 | A | `docs/contracts/decoupling-v1.md`（decoupling-v1.0） | 完成 |
+| W0-A3 契约 v1 | A | `docs/contracts/decoupling-v1.md`（decoupling-v1.1） | 完成 |
 | W0-A4 文件所有权表 | A | `docs/decoupling/ownership.md` | 完成 |
 | W0-A5 迁移策略 | A | `docs/decoupling/migration_strategy.md` | 完成 |
 | W0-A6 波次计划 | A | 本文件 | 完成 |

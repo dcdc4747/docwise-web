@@ -1,7 +1,7 @@
-# 解耦重构契约 v1.0（decoupling-v1）
+# 解耦重构契约 v1.1（decoupling-v1）
 
-- **契约版本**：`decoupling-v1.0`（文件路径：`docs/contracts/decoupling-v1.md`）
-- **冻结日期**：2026-12-25（波次0）
+- **契约版本**：`decoupling-v1.1`（文件路径：`docs/contracts/decoupling-v1.md`）
+- **冻结日期**：2026-12-25（v1.0 波次0；v1.1 记录负责人 §13 拍板）
 - **基线**：`stage1-implementation` @ `2d6c641`
 - **集成分支**：`refactor/decouple-integration`
 - **契约管理者**：A（总集成与调度）；B/C/D 只能提变更提案，不能自行改本文件
@@ -564,11 +564,23 @@ class Indexer(Protocol):
 
 ---
 
-## 13. 待拍板事项（波次0 记录）
+## 13. 已拍板事项（负责人 2026-12-25 授权代批，v1.1 生效）
 
-1. **新表命名/是否保留 `tasks` 为翻译任务**：本契约建议新表 `documents/parse_artifacts/tables/evidence_items/retrieval_chunks/retrieval_chunk_revisions/translation_jobs/translation_artifacts/translation_bindings`，`tasks/task_blocks` 仅作兼容层；需负责人确认（推荐方案）。
-2. **Evidence 是否允许用户隐藏**：契约建议允许 `status=archived`（不提供硬删），硬删仅 Document purge；需确认。
-3. **RetrievalChunk 编辑权限粒度**：建议仅文档所有者可编辑文本/锁定/软删，表格父块 `editable=false`（表格修正走 ParseArtifact 新版本）；需确认。
-4. **旧数据迁移是否保留 `translated_text` 视图**：建议保留在 Evidence 可选字段（只读展示），检索文本以 `text` 为主、可选拼接译文；需确认。
-5. **迁移期开关默认值**：建议 `DOCWISE_DECOUPLE_ENABLED=false`、`DOCWISE_DECOUPLE_RETRIEVAL_BACKEND=legacy`，验收后逐级切 `dual`/`chunks`；需确认。
-6. **`origin/main` 已被外部推进到 `e455266`**（本地 `main` 仍 `914b521`）：本波不合并/不推送 main，后续合入策略由负责人决定。
+1. **新表命名**：按推荐 —— `documents / parse_artifacts / tables / evidence_items / retrieval_chunks / retrieval_chunk_revisions / translation_jobs / translation_artifacts / translation_bindings`；`tasks / task_blocks` **仅作兼容层**，长期保留只读兼容、不删除。
+2. **Evidence 隐藏**：允许 `status=archived` 隐藏；**不提供硬删**；硬删仅随 Document purge。
+3. **RetrievalChunk 权限**：仅文档所有者可编辑文本 / 锁定 / 软删；**表格父块 `editable=false`**，表格修正走 ParseArtifact 新版本。
+4. **译文视图**：保留 `translated_text` 只读展示视图；检索文本以 `text` 为主。
+5. **开关默认**：`DOCWISE_DECOUPLE_ENABLED=false`、`DOCWISE_DECOUPLE_RETRIEVAL_BACKEND=legacy`；验收后逐级切 `dual` / `chunks`。
+6. **main 策略**：**不合并、不推送 main**；`origin/main e455266` 与本地 `main 914b521` 差异留负责人本人决定。
+7. **映射**：同意 `documents.legacy_task_id` 映射旧 `tasks`；旧 `tasks/task_blocks` 长期保留只读兼容、不删除。
+8. **W1-A1 实现补充**：`documents.source_path/source_sha256` 为兼容旧任务允许 NULL（缺失不编造）；`tables.rows=[]` 且 `quality.trust="legacy_unstructured"` 表示旧迁移不伪装结构化；`translation_bindings` 仅由旧 `task_blocks.translated` 生成只读视图。
+
+
+---
+
+## 14. 变更记录
+
+| 版本 | 日期 | 变更 | 批准 |
+|---|---|---|---|
+| v1.0 | 2026-12-25 | 波次0 初始冻结：四个独立边界 + 统一 RetrievalService + 翻译退出证据生命周期 + WeKnora 扩展点 + 删除权限 + 迁移策略 | A |
+| v1.1 | 2026-12-25 | 记录负责人 §13 拍板（新表命名/Evidence 隐藏/Chunk 权限/译文视图/开关默认/main 策略/legacy 映射）；补充 `source_path/source_sha256` 兼容 NULL 与旧表结构化限制 | 负责人/助手代批 |

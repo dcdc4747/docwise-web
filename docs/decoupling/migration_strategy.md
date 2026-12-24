@@ -1,6 +1,6 @@
 # 解耦重构 · 迁移策略（波次0 草案 v1.0）
 
-- 依据契约：`docs/contracts/decoupling-v1.md`（`decoupling-v1.0`）
+- 依据契约：`docs/contracts/decoupling-v1.md`（`decoupling-v1.1`）
 - 原则：**不破坏现网、双写/双读、可回退、可对账、可重跑**；波次0 只定义策略，不改业务代码/不建新表。
 
 ## 1. 迁移目标

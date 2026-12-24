@@ -108,6 +108,11 @@ class Settings(BaseSettings):
     docwise_stage1_provider_resilience: bool = True
     docwise_stage1_deepseek_json_repair: bool = True
 
+    # ---- 解耦重构 v1（负责人 2026-12-25 拍板：默认关闭/legacy，旧链路不变）----
+    # 验收后逐级切 dual / chunks；详见 docs/contracts/decoupling-v1.md。
+    docwise_decouple_enabled: bool = False
+    docwise_decouple_retrieval_backend: str = "legacy"
+
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 
 

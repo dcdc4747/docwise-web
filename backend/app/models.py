@@ -613,3 +613,332 @@ class DraftVersion(Base):
     source: Mapped[str] = mapped_column(String(16), default="user")
     note: Mapped[str | None] = mapped_column(String(200), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
+
+
+# ===========================================================================
+# 解耦重构 v1（decoupling-v1.0）新表
+# ---------------------------------------------------------------------------
+# 四个独立边界：Document / ParseArtifact / Table / Evidence / RetrievalChunk，
+# 翻译旁路 TranslationJob / TranslationArtifact / TranslationBinding。
+# 旧 `tasks` / `task_blocks` 保留为兼容层，不删除、不改语义。
+# 契约见 `docs/contracts/decoupling-v1.md`；迁移见 `scripts/migrate_decouple_v1.py`。
+# ===========================================================================
+
+
+class Document(Base):
+    """文档身份（解耦后不再承载翻译状态；翻译在 TranslationJob）。"""
+
+    __tablename__ = "documents"
+    __table_args__ = (
+        UniqueConstraint("legacy_task_id", name="uq_documents_legacy_task_id"),
+        Index("ix_documents_user_id_status", "user_id", "status"),
+    )
+
+    document_id: Mapped[int] = mapped_column(primary_key=True)
+    legacy_task_id: Mapped[int | None] = mapped_column(
+        ForeignKey("tasks.id"), nullable=True
+    )
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    filename: Mapped[str] = mapped_column(String(255))
+    source_path: Mapped[str | None] = mapped_column(String(1024), nullable=True)
+    source_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    mime: Mapped[str] = mapped_column(String(64), default="application/pdf")
+    source_lang: Mapped[str] = mapped_column(String(16), default="en")
+    target_lang: Mapped[str] = mapped_column(String(16), default="zh")
+    page_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    status: Mapped[str] = mapped_column(String(16), default="active", index=True)
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, default=utc_now, onupdate=utc_now
+    )
+
+
+class ParseArtifact(Base):
+    """不可变、版本化的解析产物（Parser 输出；不写 Evidence/Chunk）。"""
+
+    __tablename__ = "parse_artifacts"
+    __table_args__ = (
+        UniqueConstraint(
+            "document_id", "version", name="uq_parse_artifacts_doc_version"
+        ),
+        Index("ix_parse_artifacts_doc_current", "document_id", "is_current"),
+    )
+
+    parse_artifact_id: Mapped[int] = mapped_column(primary_key=True)
+    document_id: Mapped[int] = mapped_column(
+        ForeignKey("documents.document_id"), index=True
+    )
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    is_current: Mapped[bool] = mapped_column(Boolean, default=True)
+    parent_artifact_id: Mapped[int | None] = mapped_column(
+        ForeignKey("parse_artifacts.parse_artifact_id"), nullable=True
+    )
+    schema_version: Mapped[str] = mapped_column(
+        String(32), default="parse_artifact.v1"
+    )
+    parser: Mapped[str] = mapped_column(String(32), default="legacy-task-blocks")
+    parser_version: Mapped[str] = mapped_column(String(64), default="")
+    mode: Mapped[str] = mapped_column(String(16), default="legacy")
+    status: Mapped[str] = mapped_column(String(16), default="ok")
+    page_count: Mapped[int] = mapped_column(Integer, default=0)
+    source_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    markdown: Mapped[str | None] = mapped_column(Text, nullable=True)
+    pages: Mapped[list] = mapped_column(JSON, default=list)
+    structure: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    warnings: Mapped[list] = mapped_column(JSON, default=list)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
+    superseded_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
+class ParsedTable(Base):
+    """独立表格对象（表号/表题/表头/行/单元格/质量）；属于某个 ParseArtifact。"""
+
+    __tablename__ = "tables"
+    __table_args__ = (
+        UniqueConstraint(
+            "parse_artifact_id", "table_key", name="uq_tables_artifact_table_key"
+        ),
+        Index("ix_tables_document_number", "document_id", "table_number"),
+    )
+
+    table_uid: Mapped[int] = mapped_column(primary_key=True)
+    document_id: Mapped[int] = mapped_column(
+        ForeignKey("documents.document_id"), index=True
+    )
+    parse_artifact_id: Mapped[int] = mapped_column(
+        ForeignKey("parse_artifacts.parse_artifact_id"), index=True
+    )
+    schema_version: Mapped[str] = mapped_column(String(32), default="table.v1")
+    table_key: Mapped[str] = mapped_column(String(160))
+    table_number: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    table_label: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    caption: Mapped[str | None] = mapped_column(Text, nullable=True)
+    caption_block_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    caption_evidence_key: Mapped[str | None] = mapped_column(
+        String(200), nullable=True
+    )
+    page: Mapped[int] = mapped_column(Integer, default=1)
+    bbox: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    header_rows: Mapped[list] = mapped_column(JSON, default=list)
+    rows: Mapped[list] = mapped_column(JSON, default=list)
+    raw_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    markdown: Mapped[str | None] = mapped_column(Text, nullable=True)
+    n_rows: Mapped[int] = mapped_column(Integer, default=0)
+    n_cols: Mapped[int] = mapped_column(Integer, default=0)
+    source_channel: Mapped[str] = mapped_column(
+        String(24), default="legacy-task-blocks"
+    )
+    evidence_status: Mapped[str] = mapped_column(String(24), default="unverified")
+    quality: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    parent_table_key: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, default=utc_now, onupdate=utc_now
+    )
+
+
+class EvidenceItem(Base):
+    """可引用证据（来源可追溯；不依赖翻译；translated_text 仅只读展示视图）。"""
+
+    __tablename__ = "evidence_items"
+    __table_args__ = (
+        UniqueConstraint(
+            "document_id", "evidence_key", "version",
+            name="uq_evidence_doc_key_version",
+        ),
+        Index("ix_evidence_doc_status", "document_id", "status"),
+        Index("ix_evidence_table_key", "table_key"),
+    )
+
+    evidence_id: Mapped[int] = mapped_column(primary_key=True)
+    document_id: Mapped[int] = mapped_column(
+        ForeignKey("documents.document_id"), index=True
+    )
+    parse_artifact_id: Mapped[int] = mapped_column(
+        ForeignKey("parse_artifacts.parse_artifact_id"), index=True
+    )
+    schema_version: Mapped[str] = mapped_column(String(32), default="evidence.v1")
+    evidence_key: Mapped[str] = mapped_column(String(200))
+    legacy_block_id: Mapped[str | None] = mapped_column(
+        String(64), nullable=True, index=True
+    )
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    supersedes_id: Mapped[int | None] = mapped_column(
+        ForeignKey("evidence_items.evidence_id"), nullable=True
+    )
+    page: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    block_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    source_channel: Mapped[str] = mapped_column(
+        String(24), default="legacy-task-blocks"
+    )
+    evidence_status: Mapped[str] = mapped_column(String(24), default="unverified")
+    text: Mapped[str] = mapped_column(Text, default="")
+    translated_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    table_key: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    table_number: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    parent_evidence_key: Mapped[str | None] = mapped_column(
+        String(200), nullable=True
+    )
+    heading_path: Mapped[list] = mapped_column(JSON, default=list)
+    source_locator: Mapped[dict] = mapped_column(JSON, default=dict)
+    ordinal: Mapped[int] = mapped_column(Integer, default=0)
+    status: Mapped[str] = mapped_column(String(16), default="active", index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, default=utc_now, onupdate=utc_now
+    )
+
+
+class RetrievalChunk(Base):
+    """可检索块：父子/面包屑/表保护/表头补齐/可编辑锁定/修订号。"""
+
+    __tablename__ = "retrieval_chunks"
+    __table_args__ = (
+        UniqueConstraint(
+            "parse_artifact_id", "chunk_key",
+            name="uq_retrieval_chunks_artifact_chunk_key",
+        ),
+        Index("ix_retrieval_chunks_doc_status", "document_id", "status"),
+        Index("ix_retrieval_chunks_parent", "parent_chunk_key"),
+        Index("ix_retrieval_chunks_table", "table_key"),
+    )
+
+    chunk_id: Mapped[int] = mapped_column(primary_key=True)
+    document_id: Mapped[int] = mapped_column(
+        ForeignKey("documents.document_id"), index=True
+    )
+    parse_artifact_id: Mapped[int] = mapped_column(
+        ForeignKey("parse_artifacts.parse_artifact_id"), index=True
+    )
+    schema_version: Mapped[str] = mapped_column(
+        String(32), default="retrieval_chunk.v1"
+    )
+    chunk_key: Mapped[str] = mapped_column(String(220))
+    chunk_type: Mapped[str] = mapped_column(String(24), default="paragraph")
+    chunk_level: Mapped[str] = mapped_column(String(24), default="paragraph")
+    parent_chunk_key: Mapped[str | None] = mapped_column(String(220), nullable=True)
+    child_chunk_keys: Mapped[list] = mapped_column(JSON, default=list)
+    evidence_key: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    evidence_keys: Mapped[list] = mapped_column(JSON, default=list)
+    table_key: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    table_number: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    ordinal: Mapped[int] = mapped_column(Integer, default=0)
+    page: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    text: Mapped[str] = mapped_column(Text, default="")
+    markdown: Mapped[str | None] = mapped_column(Text, nullable=True)
+    heading_path: Mapped[list] = mapped_column(JSON, default=list)
+    header_context: Mapped[str | None] = mapped_column(Text, nullable=True)
+    table_protected: Mapped[bool] = mapped_column(Boolean, default=False)
+    source_locator: Mapped[dict] = mapped_column(JSON, default=dict)
+    source_channel: Mapped[str] = mapped_column(
+        String(24), default="legacy-task-blocks"
+    )
+    evidence_status: Mapped[str] = mapped_column(String(24), default="unverified")
+    editable: Mapped[bool] = mapped_column(Boolean, default=True)
+    locked: Mapped[bool] = mapped_column(Boolean, default=False)
+    revision: Mapped[int] = mapped_column(Integer, default=1)
+    content_hash: Mapped[str] = mapped_column(String(64), default="")
+    index_state: Mapped[str] = mapped_column(String(16), default="fresh")
+    status: Mapped[str] = mapped_column(String(16), default="active", index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, default=utc_now, onupdate=utc_now
+    )
+
+
+class RetrievalChunkRevision(Base):
+    """检索块修订历史（append-only；编辑/回滚/重建都留痕）。"""
+
+    __tablename__ = "retrieval_chunk_revisions"
+    __table_args__ = (
+        UniqueConstraint(
+            "chunk_key", "revision", name="uq_chunk_revisions_key_revision"
+        ),
+    )
+
+    revision_id: Mapped[int] = mapped_column(primary_key=True)
+    chunk_key: Mapped[str] = mapped_column(String(220), index=True)
+    revision: Mapped[int] = mapped_column(Integer, default=1)
+    action: Mapped[str] = mapped_column(String(16), default="create")
+    before_json: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    after_json: Mapped[dict] = mapped_column(JSON, default=dict)
+    actor: Mapped[str] = mapped_column(String(16), default="system")
+    actor_user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id"), nullable=True
+    )
+    note: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
+
+
+class TranslationJob(Base):
+    """翻译任务（旁路；不拥有 Evidence/Chunk/Table/ParseArtifact）。"""
+
+    __tablename__ = "translation_jobs"
+    __table_args__ = (
+        UniqueConstraint("legacy_task_id", name="uq_translation_jobs_legacy_task_id"),
+        Index("ix_translation_jobs_doc_status", "document_id", "status"),
+    )
+
+    translation_job_id: Mapped[int] = mapped_column(primary_key=True)
+    document_id: Mapped[int] = mapped_column(
+        ForeignKey("documents.document_id"), index=True
+    )
+    legacy_task_id: Mapped[int | None] = mapped_column(
+        ForeignKey("tasks.id"), nullable=True
+    )
+    schema_version: Mapped[str] = mapped_column(String(32), default="translation.v1")
+    tier: Mapped[str] = mapped_column(String(16), default="fast")
+    source_lang: Mapped[str] = mapped_column(String(16), default="en")
+    target_lang: Mapped[str] = mapped_column(String(16), default="zh")
+    engine: Mapped[str] = mapped_column(String(64), default="")
+    status: Mapped[str] = mapped_column(String(16), default="pending", index=True)
+    progress: Mapped[float] = mapped_column(Float, default=0.0)
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
+class TranslationArtifact(Base):
+    """翻译产物（PDF/文本），与证据生命周期解耦。"""
+
+    __tablename__ = "translation_artifacts"
+
+    translation_artifact_id: Mapped[int] = mapped_column(primary_key=True)
+    translation_job_id: Mapped[int] = mapped_column(
+        ForeignKey("translation_jobs.translation_job_id"), index=True
+    )
+    document_id: Mapped[int] = mapped_column(
+        ForeignKey("documents.document_id"), index=True
+    )
+    parse_artifact_id: Mapped[int | None] = mapped_column(
+        ForeignKey("parse_artifacts.parse_artifact_id"), nullable=True
+    )
+    translated_path: Mapped[str | None] = mapped_column(String(1024), nullable=True)
+    dual_path: Mapped[str | None] = mapped_column(String(1024), nullable=True)
+    translated_markdown: Mapped[str | None] = mapped_column(Text, nullable=True)
+    source_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
+
+
+class TranslationBinding(Base):
+    """译文只读视图绑定到 Evidence（可选；不改变 Evidence 生命周期）。"""
+
+    __tablename__ = "translation_bindings"
+    __table_args__ = (
+        UniqueConstraint(
+            "translation_artifact_id", "evidence_key",
+            name="uq_translation_bindings_artifact_evidence",
+        ),
+    )
+
+    binding_id: Mapped[int] = mapped_column(primary_key=True)
+    translation_artifact_id: Mapped[int] = mapped_column(
+        ForeignKey("translation_artifacts.translation_artifact_id"), index=True
+    )
+    evidence_key: Mapped[str] = mapped_column(String(200), index=True)
+    translated_text: Mapped[str] = mapped_column(Text, default="")
+    status: Mapped[str] = mapped_column(String(16), default="ok")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
