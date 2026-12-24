@@ -135,11 +135,71 @@ sys.path.insert(0, os.environ.get("DOCWISE_PARSER_BACKEND_SCRIPTS", ""))
 import fitz
 import extract_blocks
 
+def _cell_text(value):
+    if value is None:
+        return ""
+    return " ".join(str(value).split())
+
+def _markdown_table(header_rows, rows):
+    def line(cells):
+        return "| " + " | ".join(c.replace("|", "\\|") for c in cells) + " |"
+    out = []
+    if header_rows:
+        for hr in header_rows:
+            out.append(line(hr))
+        width = max(len(hr) for hr in header_rows)
+        out.append("| " + " | ".join("---" for _ in range(width)) + " |")
+    for row in rows:
+        out.append(line(row))
+    return "\n".join(out)
+
+def page_tables(pg, page_no):
+    out = []
+    try:
+        finder = pg.find_tables()
+    except Exception:
+        return out
+    for raw in getattr(finder, "tables", []) or []:
+        try:
+            rows = [[_cell_text(c) for c in row] for row in (raw.extract() or [])]
+        except Exception:
+            continue
+        if not rows:
+            continue
+        header_rows = []
+        try:
+            header = getattr(raw, "header", None)
+            names = [_cell_text(n) for n in (getattr(header, "names", None) or [])]
+            external = bool(getattr(header, "external", False))
+            if names and any(names):
+                if not external and rows and rows[0][:len(names)] == names:
+                    header_rows = [rows[0]]
+                    rows = rows[1:]
+                else:
+                    header_rows = [names]
+        except Exception:
+            header_rows = []
+        n_cols = max([len(r) for r in header_rows + rows] or [0])
+        if n_cols <= 0:
+            continue
+        header_rows = [r + [""] * (n_cols - len(r)) for r in header_rows]
+        rows = [r + [""] * (n_cols - len(r)) for r in rows]
+        try:
+            bbox = [round(float(v), 1) for v in raw.bbox]
+        except Exception:
+            bbox = None
+        out.append({"table_id": f"p{page_no - 1}_t{len(out)}", "bbox": bbox,
+                    "header_rows": header_rows, "rows": rows,
+                    "n_rows": len(rows), "n_cols": n_cols,
+                    "markdown": _markdown_table(header_rows, rows)})
+    return out
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--input", required=True)
     ap.add_argument("--output", required=True)
     ap.add_argument("--pages", default="")
+    ap.add_argument("--tables", default="0")
     a = ap.parse_args()
     t0 = time.perf_counter()
     out = {"engine": "pymupdf", "version": getattr(fitz, "VersionBind", "unknown"),
@@ -155,6 +215,7 @@ def main():
                 rects[p] = (round(float(pg.rect.width), 1), round(float(pg.rect.height), 1))
             raw_pages = []
             any_text = False
+            want_tables = a.tables == "1"
             for p in sel:
                 pg = doc.load_page(p - 1)
                 blocks = []
@@ -166,7 +227,10 @@ def main():
                                    "layout": lay or None, "bbox": bbox})
                 if blocks:
                     any_text = True
-                raw_pages.append({"page": p, "width": rects[p][0], "height": rects[p][1], "blocks": blocks})
+                entry = {"page": p, "width": rects[p][0], "height": rects[p][1], "blocks": blocks}
+                if want_tables:
+                    entry["tables"] = page_tables(pg, p)
+                raw_pages.append(entry)
             if not any_text:
                 out["mode"] = "ocr"
                 ocr_blocks, reason = extract_blocks._ocr_fallback(Path(a.input))
@@ -181,8 +245,14 @@ def main():
                         pno = 1
                     grouped.setdefault(pno, []).append({"block_id": raw["block_id"], "text": raw["text"],
                                                          "layout": raw.get("layout"), "bbox": None})
-                raw_pages = [{"page": p, "width": rects[p][0], "height": rects[p][1],
-                              "blocks": grouped.get(p, [])} for p in sel]
+                new_pages = []
+                for p in sel:
+                    item = {"page": p, "width": rects[p][0], "height": rects[p][1],
+                            "blocks": grouped.get(p, [])}
+                    if want_tables:
+                        item["tables"] = []
+                    new_pages.append(item)
+                raw_pages = new_pages
             out["pages"] = raw_pages
     except Exception as exc:
         out["errors"]["_doc"] = f"{type(exc).__name__}: {exc}"
@@ -595,6 +665,7 @@ def _run_engine(
     pdf_path: Path,
     pages: list[int] | None,
     python: str,
+    extract_tables: bool = False,
 ) -> dict:
     """把内嵌 runner 写到临时目录并执行；返回 runner 的 JSON。"""
     script = _runner_code(engine)
@@ -619,6 +690,8 @@ def _run_engine(
         ]
         if page_arg:
             cmd.extend(["--pages", page_arg])
+        if extract_tables and engine == "pymupdf":
+            cmd.extend(["--tables", "1"])
         env = os.environ.copy()
         env["PYTHONIOENCODING"] = "utf-8"
         env["PYTHONUTF8"] = "1"
@@ -812,7 +885,83 @@ def _map_block_type(label: str | None, kind: str | None) -> str:
 # ---------------------------------------------------------------------------
 
 
-def _normalize_pymupdf(payload: dict, selected: list[int] | None):
+def _block_inside_table(bbox, table_bbox, ratio: float = 0.5) -> bool:
+    """文字块是否落在表格区域内（面积重叠 ≥ ratio 或块中心在表内）。"""
+    if not bbox or not table_bbox:
+        return False
+    try:
+        bx0, by0, bx1, by1 = (float(v) for v in bbox)
+        tx0, ty0, tx1, ty1 = (float(v) for v in table_bbox)
+    except (TypeError, ValueError):
+        return False
+    bw, bh = bx1 - bx0, by1 - by0
+    if bw <= 0 or bh <= 0:
+        return False
+    ix = max(0.0, min(bx1, tx1) - max(bx0, tx0))
+    iy = max(0.0, min(by1, ty1) - max(by0, ty0))
+    if (ix * iy) / (bw * bh) >= ratio:
+        return True
+    cx, cy = (bx0 + bx1) / 2, (by0 + by1) / 2
+    return tx0 <= cx <= tx1 and ty0 <= cy <= ty1
+
+
+def _normalize_pymupdf_tables(
+    raw_tables, page_no: int, width, height
+) -> tuple[list[dict], list[str]]:
+    """PyMuPDF find_tables 原始结果 → 与结构化引擎同形状的 TableRef。"""
+    tables: list[dict] = []
+    warnings: list[str] = []
+    for idx, rt in enumerate(raw_tables or []):
+        if not isinstance(rt, dict):
+            continue
+        header_rows = [
+            [str(c or "") for c in row] for row in (rt.get("header_rows") or [])
+        ]
+        rows = [[str(c or "") for c in row] for row in (rt.get("rows") or [])]
+        if not header_rows and not rows:
+            continue
+        bbox = rt.get("bbox")
+        if bbox is not None:
+            try:
+                bbox = [float(v) for v in bbox]
+            except (TypeError, ValueError):
+                bbox = None
+        for issue in _check_bbox(bbox, width, height):
+            warnings.append(f"第 {page_no} 页表格 {idx} 坐标异常：{issue}")
+        check = _check_table(header_rows + rows)
+        table_id = rt.get("table_id") or f"p{page_no - 1}_t{idx}"
+        n_cols = max([len(r) for r in header_rows + rows] or [0])
+        tables.append(
+            {
+                "task_id": None,
+                "page": page_no,
+                "table_id": table_id,
+                "block_id": table_id,
+                "bbox": bbox,
+                "caption_block_id": None,
+                "markdown": rt.get("markdown") or "",
+                "n_rows": len(rows),
+                "n_cols": n_cols,
+                "rows": rows,
+                "header_rows": header_rows,
+                "cells": [],
+                "raw_text": None,
+                "source": "pymupdf",
+                "evidence_status": "unverified",
+                "quality": check["quality"],
+            }
+        )
+        if check["quality"]["issues"]:
+            warnings.append(
+                f"第 {page_no} 页表格 {table_id} 可疑："
+                + ",".join(check["quality"]["issues"])
+            )
+    return tables, warnings
+
+
+def _normalize_pymupdf(
+    payload: dict, selected: list[int] | None, extract_tables: bool = False
+):
     raw_pages = payload.get("pages") or []
     is_ocr = (payload.get("mode") or "text-layer") == "ocr"
     flat: list[dict] = []
@@ -844,6 +993,14 @@ def _normalize_pymupdf(payload: dict, selected: list[int] | None):
         page_no = int(rp.get("page") or rp.get("page_no") or 1)
         if selected and page_no not in selected:
             continue
+        tables: list[dict] = []
+        table_boxes: list[list[float]] = []
+        if extract_tables:
+            tables, table_warnings = _normalize_pymupdf_tables(
+                rp.get("tables"), page_no, rp.get("width"), rp.get("height")
+            )
+            warnings.extend(table_warnings)
+            table_boxes = [t["bbox"] for t in tables if t.get("bbox")]
         blocks: list[dict] = []
         for order, item in enumerate(grouped.get(page_no, [])):
             layout = item.get("layout") or {}
@@ -856,6 +1013,9 @@ def _normalize_pymupdf(payload: dict, selected: list[int] | None):
                 # OCR 那条路的 layout 是图像像素坐标，量纲与 PDF 点不同；
                 # 不换算、不冒充页内点坐标（置空，不产生假的越界告警）。
                 bbox = None
+            if any(_block_inside_table(bbox, tb) for tb in table_boxes):
+                # 表内文字由表格结构承载，不再作为正文块重复输出。
+                continue
             block_type = item.get("type") or "body"
             if block_type not in _BLOCK_TYPES:
                 block_type = "body"
@@ -875,7 +1035,7 @@ def _normalize_pymupdf(payload: dict, selected: list[int] | None):
                 "width": rp.get("width"),
                 "height": rp.get("height"),
                 "blocks": blocks,
-                "tables": [],
+                "tables": tables,
                 "formulas": [],
             }
         )
@@ -1071,13 +1231,17 @@ def parse_document(
     *,
     engine: str = "pymupdf",
     pages: list[int] | None = None,
+    extract_tables: bool = False,
 ) -> dict:
     """解析一份 PDF，返回契约 ParseResult（不抛引擎异常）。
 
     - `engine="pymupdf"`（默认）：文本层主通道（无文字层时沿用现有本地 OCR 兜底）；
     - `engine="docling" | "mineru"`：可选结构化引擎，要求开关开启且已配置独立 venv
       解释器（`DOCWISE_STAGE1_DOCLING_PYTHON` / `DOCWISE_STAGE1_MINERU_PYTHON`）；
-    - `pages`：1 起人读页码列表；None 表示全部页。
+    - `pages`：1 起人读页码列表；None 表示全部页；
+    - `extract_tables`：仅 PyMuPDF 路径生效（默认 False，保持阶段1行为不变）；
+      开启后用 `page.find_tables()` 抽取表格，返回 `pages[].tables`，并把落在
+      表格区域内的文字块从 `blocks` 中去掉（避免正文与表格重复）。
     """
     started = time.perf_counter()
     engine_name = (engine or "pymupdf").strip().lower()
@@ -1147,7 +1311,10 @@ def parse_document(
             source=source,
         )
     try:
-        payload = _run_engine(engine_name, pdf, selected, python)
+        if extract_tables and engine_name == "pymupdf":
+            payload = _run_engine(engine_name, pdf, selected, python, True)
+        else:
+            payload = _run_engine(engine_name, pdf, selected, python)
     except _ParseFailure as exc:
         return _result(
             status=exc.kind,
@@ -1158,7 +1325,9 @@ def parse_document(
         )
 
     if engine_name == "pymupdf":
-        page_list, warnings = _normalize_pymupdf(payload, selected)
+        page_list, warnings = _normalize_pymupdf(
+            payload, selected, extract_tables=extract_tables
+        )
     else:
         page_list, warnings = _normalize_structured(
             payload, engine_name, selected, pdf
