@@ -1,13 +1,18 @@
-"""论文问答（M4）：全量入上下文 + FTS5 词法检索超阈值兜底。
+"""论文问答（M4）：全量入上下文 + 超阈值检索兜底。
 
 主路径：整篇译文（带 block_id 标记）塞给 DeepSeek，回答按 block_id 引用出处；
-长度/噪声超阈值（`docwise_ask_full_context_max_chars`）时降级为 FTS5 召回 Top-N 块再答；
+长度/噪声超阈值（`docwise_ask_full_context_max_chars`）时：
+- 默认走 FTS5 词法召回 Top-N 块再答（现网行为不变）；
+- `docwise_stage1_hybrid_retrieval` 开启时走混合检索（FTS5 + Dense + RRF + Rerank，
+  见 `services/retrieval.py`），失败按契约降级回 FTS5；
 FTS 也召不回 → 诚实兜底（不调 LLM，不编造）。不建向量库。
 """
 
 from __future__ import annotations
 
+import logging
 import re
+import time
 from sqlite3 import OperationalError
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -20,6 +25,9 @@ from ..ledger import record_ask
 from ..llm import answer_question
 from ..memory import enrich, resolve_active
 from ..models import TaskBlock, User
+from ..services import retrieval as retrieval_service
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/tasks", tags=["ask"])
 
@@ -143,6 +151,7 @@ def _finish_ask(
     source_ids: list[str],
     mode: str,
     called_model: bool = True,
+    retrieval: dict | None = None,
 ) -> dict:
     """问答收尾：**落一条台账**（N15 的服务端写入路径），再按契约形状返回。
 
@@ -157,7 +166,183 @@ def _finish_ask(
         source_block_ids=source_ids,
         called_model=called_model,
     )
-    return {"answer": answer, "source_block_ids": source_ids, "mode": mode}
+    payload = {"answer": answer, "source_block_ids": source_ids, "mode": mode}
+    if retrieval is not None:
+        payload["retrieval"] = retrieval
+    return payload
+
+
+def _hybrid_retrieval_info(
+    *,
+    used: str,
+    degraded: bool,
+    fallback_reason: str | None,
+    stages: list[dict],
+    error: str | None,
+) -> dict:
+    return {
+        "requested": "auto",
+        "used": used,
+        "degraded": degraded,
+        "fallback_reason": fallback_reason,
+        "stages": stages,
+        "error": error,
+    }
+
+
+def _ask_hybrid_fallback(
+    *,
+    db: Session,
+    user: User,
+    task_id: int,
+    question: str,
+    items: list[tuple[str, str]],
+    focus_ids: list[str],
+    focus_kwargs: dict,
+    hint: str,
+    reason: str,
+) -> dict:
+    """混合检索内部异常 → 降级走旧 FTS5 路径；FTS 也异常 → 诚实无命中。"""
+    started = time.perf_counter()
+    try:
+        hits = _fts_search(db, task_id, question)
+    except Exception:  # noqa: BLE001 - 检索异常不得让问答 500
+        logger.warning("混合检索与 FTS5 均异常，如实无命中", exc_info=False)
+        elapsed = round((time.perf_counter() - started) * 1000.0, 2)
+        return _finish_ask(
+            user=user,
+            task_id=task_id,
+            question=question,
+            answer=_HONEST_NO_HIT,
+            source_ids=[],
+            mode="fts",
+            called_model=False,
+            retrieval=_hybrid_retrieval_info(
+                used="fts",
+                degraded=True,
+                fallback_reason="fts_unavailable",
+                stages=[
+                    {
+                        "name": "fts",
+                        "ok": False,
+                        "n_in": 0,
+                        "n_out": 0,
+                        "ms": elapsed,
+                    }
+                ],
+                error="fts_unavailable",
+            ),
+        )
+    elapsed = round((time.perf_counter() - started) * 1000.0, 2)
+    retrieval_info = _hybrid_retrieval_info(
+        used="fts",
+        degraded=True,
+        fallback_reason=reason,
+        stages=[
+            {"name": "fts", "ok": True, "n_in": 0, "n_out": len(hits), "ms": elapsed}
+        ],
+        error=reason,
+    )
+    if not hits:
+        return _finish_ask(
+            user=user,
+            task_id=task_id,
+            question=question,
+            answer=_HONEST_NO_HIT,
+            source_ids=[],
+            mode="fts",
+            called_model=False,
+            retrieval=retrieval_info,
+        )
+    hit_ids = {block_id for block_id, _ in hits}
+    anchor_rows = [
+        row for row in items if row[0] in focus_ids and row[0] not in hit_ids
+    ]
+    hits = anchor_rows + hits
+    result = answer_question(hits, question, memory_hint=hint, **focus_kwargs)
+    return _finish_ask(
+        user=user,
+        task_id=task_id,
+        question=question,
+        answer=result["answer"],
+        source_ids=_keep_known_sources(
+            result["source_block_ids"], {block_id for block_id, _ in hits}
+        ),
+        mode="fts",
+        retrieval=retrieval_info,
+    )
+
+
+def _ask_hybrid(
+    *,
+    db: Session,
+    user: User,
+    task_id: int,
+    question: str,
+    items: list[tuple[str, str]],
+    focus_ids: list[str],
+    focus_kwargs: dict,
+    hint: str,
+) -> dict:
+    """混合检索问答路径（开关开启时，超全量阈值走这里）。"""
+    try:
+        result = retrieval_service.retrieve(
+            db,
+            user_id=user.id,
+            task_id=task_id,
+            query=question,
+            requested="auto",
+        )
+    except Exception:  # noqa: BLE001 - 检索异常不得让问答 500
+        logger.warning("混合检索异常，降级 FTS5", exc_info=False)
+        return _ask_hybrid_fallback(
+            db=db,
+            user=user,
+            task_id=task_id,
+            question=question,
+            items=items,
+            focus_ids=focus_ids,
+            focus_kwargs=focus_kwargs,
+            hint=hint,
+            reason="hybrid_unavailable",
+        )
+
+    retrieval_info = result.public_dict()
+    hits = [
+        (candidate.block_id, candidate.translated or candidate.text)
+        for candidate in result.items
+        if (candidate.translated or candidate.text)
+    ]
+    if not hits:
+        return _finish_ask(
+            user=user,
+            task_id=task_id,
+            question=question,
+            answer=_HONEST_NO_HIT,
+            source_ids=[],
+            mode="fts",
+            called_model=False,
+            retrieval=retrieval_info,
+        )
+    # 锚点必须真的进上下文（与旧 FTS 路径同一口径）
+    hit_ids = {block_id for block_id, _ in hits}
+    anchor_rows = [
+        row for row in items if row[0] in focus_ids and row[0] not in hit_ids
+    ]
+    hits = anchor_rows + hits
+    result_answer = answer_question(hits, question, memory_hint=hint, **focus_kwargs)
+    mode = "hybrid" if result.used in {"hybrid_rerank", "hybrid_rrf"} else "fts"
+    return _finish_ask(
+        user=user,
+        task_id=task_id,
+        question=question,
+        answer=result_answer["answer"],
+        source_ids=_keep_known_sources(
+            result_answer["source_block_ids"], {block_id for block_id, _ in hits}
+        ),
+        mode=mode,
+        retrieval=retrieval_info,
+    )
 
 
 @router.post("/{task_id}/ask")
@@ -206,6 +391,18 @@ def ask_paper(
             answer=result["answer"],
             source_ids=_keep_known_sources(result["source_block_ids"], known_ids),
             mode="full_context",
+        )
+
+    if settings.docwise_stage1_hybrid_retrieval:
+        return _ask_hybrid(
+            db=db,
+            user=user,
+            task_id=task_id,
+            question=question,
+            items=items,
+            focus_ids=focus_ids,
+            focus_kwargs=focus_kwargs,
+            hint=hint,
         )
 
     hits = _fts_search(db, task_id, question)
