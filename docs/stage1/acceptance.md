@@ -45,3 +45,20 @@ B1、B2、D1–D5（见 `stage1_ownership.md` 状态列）。
 - 回退：开关默认 false（脚本拒绝启动）；`git revert 9177f02`；无 DB 迁移
 - 遗留：`uv.lock` 未更新（本机 uv 写入受环境限制，CI `uv sync` 会解析新依赖；需在可写环境补跑 `uv lock`）；远程 HTTP/多用户认证未实现（不在阶段1承诺）；`list_tasks` 未开放
 - 结论：**通过**；默认关闭
+
+## 6. B2 混合检索生产接入（Dense + FTS5 + RRF + Rerank）
+
+- 状态：**已集成**（`stage1-implementation` @ `3870fa3`，原分支 `stage1/b2-hybrid-search` @ `74bee7b`）
+- 修改文件：新增 `backend/app/services/embeddings.py`、`backend/app/services/retrieval.py`、`backend/tests/test_hybrid_retrieval.py`、`backend/tests/test_retrieval_fallback.py`、`docs/stage1/B2_hybrid_retrieval.md`；改 `backend/app/services/search.py`（仅追加共用 FTS 函数，原行为不变）、`backend/app/routers/ask.py`（超阈值路径接 hybrid，追加 `mode=hybrid` 与 `retrieval`）
+- 接口：`retrieve(db, *, user_id, task_id, query, limit=None, requested="auto")`；开关 `DOCWISE_STAGE1_HYBRID_RETRIEVAL`（**默认 false**）；模型/超时/top_n/rrf_k 用 A 预置配置；零 schema 变更
+- 降级矩阵（单测覆盖）：embedding 失败→FTS5-only（`used=fts, degraded=true`）；rerank 失败→RRF（`used=hybrid_rrf`）；无命中不调 LLM；检索异常不 500；重试仅 429/5xx/超时、熔断 30s；Key 不进日志/异常
+- 真实指标（B 交付，免费 SiliconFlow，300 条同阶段0语料/页级金标，643 次调用 / 831,392 tokens，0 失败/0 重试/0 降级；DeepSeek 0）：
+  - FTS5-only R@5 0.7844 / MRR@5 0.6181 / nDCG@5 0.6508
+  - hybrid_rrf R@5 0.9078 / MRR@5 0.7619 / nDCG@5 0.7904
+  - **hybrid_rerank R@5 0.9339 / MRR@5 0.8495 / nDCG@5 0.8619**（较 FTS5 R@5 +14.95pp；与 0.5 PoC 0.9372 差 0.0033，来自确定性平局键）
+  - 端到端 avg 436.78ms / p50 367.37ms / p95 990.98ms；T6/T8 rerank 相对 RRF 有回退（已如实记录）
+- 审查结论：未碰 config/models/db/main/worker/llm/前端/翻译线；`_keep_known_sources`、锚点补入、`memory_hint`、`record_ask` 均保留；受保护文件未动
+- 测试真实结果（主仓集成后）：`ruff check .` 通过；`check_contract.py` 87=87 通过；B2 模块 + ask + contract **52 passed**（B2 新增 37）
+- 回退：开关默认 false → 完全走现网 FTS 路径；`git revert 74bee7b`；无迁移
+- 遗留：开关开启时对归档任务问答会因检索排除归档而无命中（契约 §3.1 作用域要求；默认关闭不影响现网）；是否默认开启待负责人决定
+- 结论：**通过**；默认关闭
