@@ -1,0 +1,1491 @@
+{
+  "summary": {
+    "mode": "tracked",
+    "files_scanned": 480,
+    "binary_skipped": 28,
+    "by_category": {
+      "url_host": {
+        "count": 3178,
+        "files": 65,
+        "sample_locations": [
+          ".github/workflows/ci.yml:44",
+          "CONTRIBUTING.md:5",
+          "CONTRIBUTING.md:5",
+          "README.md:14",
+          "README.md:15",
+          "README.md:16",
+          "backend/app/agent/config_store.py:21",
+          "backend/app/agent/config_store.py:22",
+          "backend/app/agent/config_store.py:26",
+          "backend/app/agent/skill_docs/journal-format/SKILL.md:23",
+          "backend/app/config.py:35",
+          "backend/app/llm.py:25",
+          "backend/app/main.py:236",
+          "backend/app/main.py:237",
+          "backend/app/main.py:238",
+          "backend/app/netenv.py:17",
+          "backend/app/webapp.py:146",
+          "backend/scripts/translate_blocks.py:31",
+          "backend/tests/test_agent_core.py:101",
+          "backend/tests/test_agent_core.py:116",
+          "backend/tests/test_agent_core.py:201",
+          "backend/tests/test_agent_scene_model.py:44",
+          "backend/tests/test_agent_scene_model.py:57",
+          "backend/tests/test_netenv.py:25",
+          "backend/tests/test_netenv.py:32"
+        ],
+        "meta": {
+          "http://127.0.0.1:8000": 12,
+          "https://docs.astral.sh": 2,
+          "https://bun.sh": 2,
+          "https://img.shields.io": 4,
+          "http://localhost:5173": 2,
+          "https://api.deepseek.com": 15,
+          "https://api.openai.com": 2,
+          "https://dashscope.aliyuncs.com": 2,
+          "https://api.moonshot.cn": 1,
+          "https://open.bigmodel.cn": 4,
+          "https://openrouter.ai": 1,
+          "http://127.0.0.1:11434": 2,
+          "https://doi.org": 5,
+          "http://192.168.1.5:5173）；": 1,
+          "http://127.0.0.1:5173": 2,
+          "http://localhost:4173": 1,
+          "http://127.0.0.1:4173": 1,
+          "http://[::1]:7897`，那种方括号**合法且必要**，动不得。NO_PROXY": 1,
+          "http://%s:": 1,
+          "http://127.0.0.1:1": 2,
+          "http://[::1]:7897": 2,
+          "http://127.0.0.1:7897": 1,
+          "https://pypi.org": 54,
+          "https://files.pythonhosted.org": 842,
+          "http://localhost:5199`（Vite": 1,
+          "http://127.0.0.1:8000`）。": 1,
+          "https://cloud.tencent.com.cn": 1,
+          "https://www.bilibili.com": 4,
+          "https://github.com": 22,
+          "https://www.datacamp.com": 1,
+          "http://127.0.0.1:5173`": 1,
+          "https://apastyle.apa.org": 2,
+          "http://www.ewh.ieee.org": 1,
+          "https://www.iwssip.org": 1,
+          "https://arxiv.org": 2,
+          "https://pdf.hanspub.org": 1,
+          "https://fsf.org": 1,
+          "https://www.gnu.org": 2,
+          "https://citationstyles.org": 2,
+          "http://purl.org": 6,
+          "http://www.zotero.org": 11,
+          "https://zotero.org": 1,
+          "https://orcid.org": 7,
+          "http://creativecommons.org": 6,
+          "https://libguides.norquest.ca": 1,
+          "https://std.samr.gov.cn": 2,
+          "https://journals.ieeeauthorcenter.ieee.org": 1,
+          "http://twitter.com": 1,
+          "http://giuseppesilano.net": 1,
+          "https://url.com": 1,
+          "https://URL.com": 2,
+          "https://archive.org": 1,
+          "https://www.oxfordartonline.com": 1,
+          "https://aka.ms": 3,
+          "https://raw.githubusercontent.com": 1,
+          "http://www.color.org": 1,
+          "https://translate.google.com": 1,
+          "https://www.bing.com": 1,
+          "https://deeplx.owo.network": 1,
+          "https://api.deepl.com": 1,
+          "http://127.0.0.1:9997": 1,
+          "https://xxx.openai.azure.com": 1,
+          "https://api-inference.modelscope.cn": 2,
+          "https://bigmodel.cn": 1,
+          "https://docs.siliconflow.cn": 1,
+          "https://api.siliconflow.cn": 1,
+          "https://doc.302.ai": 1,
+          "https://api.302.ai": 1,
+          "https://ai.google.dev": 1,
+          "https://generativelanguage.googleapis.com": 1,
+          "https://api.translator.azure.cn": 1,
+          "https://docs.x.ai": 1,
+          "https://api.x.ai": 2,
+          "https://api.groq.com": 1,
+          "https://platform.minimaxi.com": 1,
+          "https://api.minimax.io": 1,
+          "https://huggingface.co": 4,
+          "https://hf-mirror.com": 4,
+          "https://www.modelscope.cn": 4,
+          "https://stackoverflow.com": 1,
+          "http://relaxng.org": 1,
+          "http://www.w3.org": 4,
+          "http://localhost:8000": 2,
+          "https://pypi.tuna.tsinghua.edu.cn": 1870,
+          "http://127.0.0.1:8000（后端）。请先启动": 1,
+          "http://192.168.1.5:8000": 2,
+          "http://192.168.1.5:4173": 3,
+          "https://registry.npmmirror.com": 203,
+          "http://mock.local": 1,
+          "http://127.0.0.1:9": 1,
+          "http://`）。": 1,
+          "http://127.0.0.1:${port}": 1,
+          "https://vite.dev": 1
+        }
+      },
+      "email": {
+        "count": 26,
+        "files": 9,
+        "sample_locations": [
+          "backend/app/check/rules.py:103",
+          "engine/csl/apa.csl:14",
+          "engine/csl/apa.csl:23",
+          "engine/csl/gb-t-7714-2015-author-date.csl:11",
+          "engine/csl/gb-t-7714-2015-author-date.csl:15",
+          "engine/csl/gb-t-7714-2015-numeric.csl:10",
+          "engine/csl/gb-t-7714-2015-numeric.csl:14",
+          "engine/csl/ieee.csl:11",
+          "engine/csl/ieee.csl:15",
+          "engine/csl/ieee.csl:30",
+          "evals/stage0/02_eval_set_samples.jsonl:279",
+          "evals/stage0/02_eval_set_samples.jsonl:279",
+          "evals/stage0/02_eval_set_samples.jsonl:279",
+          "evals/stage0/03_answers_locked.jsonl:279",
+          "evals/stage0/03_answers_locked.jsonl:279",
+          "evals/stage0/03_answers_locked.jsonl:279",
+          "evals/stage0/03_baseline_metrics.json:1493",
+          "evals/stage0/03_baseline_metrics.json:1494",
+          "evals/stage0/03_baseline_metrics.json:1494",
+          "evals/stage0/03_judge_results.jsonl:279"
+        ],
+        "meta": {}
+      },
+      "authorization_header": {
+        "count": 6,
+        "files": 5,
+        "sample_locations": [
+          "backend/app/deps.py:4",
+          "docs/ARCHITECTURE.md:286",
+          "docs/contracts/api.md:15",
+          "frontend/src/auth.js:36",
+          "frontend/src/exposure.js:111",
+          "frontend/src/exposure.js:204"
+        ],
+        "meta": {}
+      }
+    }
+  },
+  "files_with_hits": [
+    {
+      "file": ".github/workflows/ci.yml",
+      "hits": {
+        "url_host": {
+          "count": 1,
+          "locations": [
+            ".github/workflows/ci.yml:44"
+          ],
+          "meta": {
+            "http://127.0.0.1:8000": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "CONTRIBUTING.md",
+      "hits": {
+        "url_host": {
+          "count": 2,
+          "locations": [
+            "CONTRIBUTING.md:5",
+            "CONTRIBUTING.md:5"
+          ],
+          "meta": {
+            "https://docs.astral.sh": 1,
+            "https://bun.sh": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "README.md",
+      "hits": {
+        "url_host": {
+          "count": 9,
+          "locations": [
+            "README.md:14",
+            "README.md:15",
+            "README.md:16",
+            "README.md:17",
+            "README.md:79",
+            "README.md:79",
+            "README.md:106",
+            "README.md:116",
+            "README.md:125"
+          ],
+          "meta": {
+            "https://img.shields.io": 4,
+            "https://docs.astral.sh": 1,
+            "https://bun.sh": 1,
+            "http://127.0.0.1:8000": 2,
+            "http://localhost:5173": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "backend/app/agent/config_store.py",
+      "hits": {
+        "url_host": {
+          "count": 8,
+          "locations": [
+            "backend/app/agent/config_store.py:21",
+            "backend/app/agent/config_store.py:22",
+            "backend/app/agent/config_store.py:26",
+            "backend/app/agent/config_store.py:31",
+            "backend/app/agent/config_store.py:36",
+            "backend/app/agent/config_store.py:41",
+            "backend/app/agent/config_store.py:46",
+            "backend/app/agent/config_store.py:216"
+          ],
+          "meta": {
+            "https://api.deepseek.com": 2,
+            "https://api.openai.com": 1,
+            "https://dashscope.aliyuncs.com": 1,
+            "https://api.moonshot.cn": 1,
+            "https://open.bigmodel.cn": 1,
+            "https://openrouter.ai": 1,
+            "http://127.0.0.1:11434": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "backend/app/agent/skill_docs/journal-format/SKILL.md",
+      "hits": {
+        "url_host": {
+          "count": 1,
+          "locations": [
+            "backend/app/agent/skill_docs/journal-format/SKILL.md:23"
+          ],
+          "meta": {
+            "https://doi.org": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "backend/app/check/rules.py",
+      "hits": {
+        "email": {
+          "count": 1,
+          "locations": [
+            "backend/app/check/rules.py:103"
+          ],
+          "meta": {}
+        }
+      }
+    },
+    {
+      "file": "backend/app/config.py",
+      "hits": {
+        "url_host": {
+          "count": 1,
+          "locations": [
+            "backend/app/config.py:35"
+          ],
+          "meta": {
+            "http://192.168.1.5:5173）；": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "backend/app/deps.py",
+      "hits": {
+        "authorization_header": {
+          "count": 1,
+          "locations": [
+            "backend/app/deps.py:4"
+          ],
+          "meta": {}
+        }
+      }
+    },
+    {
+      "file": "backend/app/llm.py",
+      "hits": {
+        "url_host": {
+          "count": 1,
+          "locations": [
+            "backend/app/llm.py:25"
+          ],
+          "meta": {
+            "https://api.deepseek.com": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "backend/app/main.py",
+      "hits": {
+        "url_host": {
+          "count": 4,
+          "locations": [
+            "backend/app/main.py:236",
+            "backend/app/main.py:237",
+            "backend/app/main.py:238",
+            "backend/app/main.py:239"
+          ],
+          "meta": {
+            "http://localhost:5173": 1,
+            "http://127.0.0.1:5173": 1,
+            "http://localhost:4173": 1,
+            "http://127.0.0.1:4173": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "backend/app/netenv.py",
+      "hits": {
+        "url_host": {
+          "count": 1,
+          "locations": [
+            "backend/app/netenv.py:17"
+          ],
+          "meta": {
+            "http://[::1]:7897`，那种方括号**合法且必要**，动不得。NO_PROXY": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "backend/app/webapp.py",
+      "hits": {
+        "url_host": {
+          "count": 1,
+          "locations": [
+            "backend/app/webapp.py:146"
+          ],
+          "meta": {
+            "http://%s:": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "backend/scripts/translate_blocks.py",
+      "hits": {
+        "url_host": {
+          "count": 1,
+          "locations": [
+            "backend/scripts/translate_blocks.py:31"
+          ],
+          "meta": {
+            "https://api.deepseek.com": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "backend/tests/test_agent_core.py",
+      "hits": {
+        "url_host": {
+          "count": 5,
+          "locations": [
+            "backend/tests/test_agent_core.py:101",
+            "backend/tests/test_agent_core.py:116",
+            "backend/tests/test_agent_core.py:201",
+            "backend/tests/test_agent_core.py:253",
+            "backend/tests/test_agent_core.py:954"
+          ],
+          "meta": {
+            "https://api.deepseek.com": 3,
+            "http://127.0.0.1:1": 2
+          }
+        }
+      }
+    },
+    {
+      "file": "backend/tests/test_agent_scene_model.py",
+      "hits": {
+        "url_host": {
+          "count": 2,
+          "locations": [
+            "backend/tests/test_agent_scene_model.py:44",
+            "backend/tests/test_agent_scene_model.py:57"
+          ],
+          "meta": {
+            "https://api.deepseek.com": 2
+          }
+        }
+      }
+    },
+    {
+      "file": "backend/tests/test_netenv.py",
+      "hits": {
+        "url_host": {
+          "count": 3,
+          "locations": [
+            "backend/tests/test_netenv.py:25",
+            "backend/tests/test_netenv.py:32",
+            "backend/tests/test_netenv.py:47"
+          ],
+          "meta": {
+            "http://[::1]:7897": 2,
+            "http://127.0.0.1:7897": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "backend/uv.lock",
+      "hits": {
+        "url_host": {
+          "count": 896,
+          "locations": [
+            "backend/uv.lock:12",
+            "backend/uv.lock:13",
+            "backend/uv.lock:15",
+            "backend/uv.lock:21",
+            "backend/uv.lock:22",
+            "backend/uv.lock:24",
+            "backend/uv.lock:30",
+            "backend/uv.lock:35",
+            "backend/uv.lock:37",
+            "backend/uv.lock:43",
+            "backend/uv.lock:44",
+            "backend/uv.lock:46"
+          ],
+          "meta": {
+            "https://pypi.org": 54,
+            "https://files.pythonhosted.org": 842
+          }
+        }
+      }
+    },
+    {
+      "file": "docs/ARCHITECTURE.md",
+      "hits": {
+        "authorization_header": {
+          "count": 1,
+          "locations": [
+            "docs/ARCHITECTURE.md:286"
+          ],
+          "meta": {}
+        }
+      }
+    },
+    {
+      "file": "docs/contracts/api.md",
+      "hits": {
+        "authorization_header": {
+          "count": 1,
+          "locations": [
+            "docs/contracts/api.md:15"
+          ],
+          "meta": {}
+        }
+      }
+    },
+    {
+      "file": "docs/guides/note-shortcuts.md",
+      "hits": {
+        "url_host": {
+          "count": 2,
+          "locations": [
+            "docs/guides/note-shortcuts.md:3",
+            "docs/guides/note-shortcuts.md:4"
+          ],
+          "meta": {
+            "http://localhost:5199`（Vite": 1,
+            "http://127.0.0.1:8000`）。": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "docs/guides/onboarding.md",
+      "hits": {
+        "url_host": {
+          "count": 7,
+          "locations": [
+            "docs/guides/onboarding.md:49",
+            "docs/guides/onboarding.md:95",
+            "docs/guides/onboarding.md:110",
+            "docs/guides/onboarding.md:112",
+            "docs/guides/onboarding.md:114",
+            "docs/guides/onboarding.md:119",
+            "docs/guides/onboarding.md:121"
+          ],
+          "meta": {
+            "https://cloud.tencent.com.cn": 1,
+            "https://www.bilibili.com": 4,
+            "https://github.com": 1,
+            "https://www.datacamp.com": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "docs/records/acceptance/阶段0验收记录.md",
+      "hits": {
+        "url_host": {
+          "count": 3,
+          "locations": [
+            "docs/records/acceptance/阶段0验收记录.md:24",
+            "docs/records/acceptance/阶段0验收记录.md:25",
+            "docs/records/acceptance/阶段0验收记录.md:31"
+          ],
+          "meta": {
+            "http://127.0.0.1:8000": 2,
+            "http://127.0.0.1:5173`": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "docs/records/git-workshop.md",
+      "hits": {
+        "url_host": {
+          "count": 1,
+          "locations": [
+            "docs/records/git-workshop.md:34"
+          ],
+          "meta": {
+            "https://github.com": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "docs/records/project-structure-20261014.md",
+      "hits": {
+        "url_host": {
+          "count": 1,
+          "locations": [
+            "docs/records/project-structure-20261014.md:18"
+          ],
+          "meta": {
+            "https://github.com": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "docs/records/写作模板依据_20261019.md",
+      "hits": {
+        "url_host": {
+          "count": 4,
+          "locations": [
+            "docs/records/写作模板依据_20261019.md:31",
+            "docs/records/写作模板依据_20261019.md:32",
+            "docs/records/写作模板依据_20261019.md:42",
+            "docs/records/写作模板依据_20261019.md:43"
+          ],
+          "meta": {
+            "https://doi.org": 1,
+            "https://apastyle.apa.org": 1,
+            "http://www.ewh.ieee.org": 1,
+            "https://www.iwssip.org": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "docs/records/结构解析选型记录_20261015.md",
+      "hits": {
+        "url_host": {
+          "count": 3,
+          "locations": [
+            "docs/records/结构解析选型记录_20261015.md:13",
+            "docs/records/结构解析选型记录_20261015.md:14",
+            "docs/records/结构解析选型记录_20261015.md:15"
+          ],
+          "meta": {
+            "https://arxiv.org": 2,
+            "https://pdf.hanspub.org": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "engine/THIRD_PARTY/LICENSE-AGPL-3.0.txt",
+      "hits": {
+        "url_host": {
+          "count": 3,
+          "locations": [
+            "engine/THIRD_PARTY/LICENSE-AGPL-3.0.txt:4",
+            "engine/THIRD_PARTY/LICENSE-AGPL-3.0.txt:646",
+            "engine/THIRD_PARTY/LICENSE-AGPL-3.0.txt:661"
+          ],
+          "meta": {
+            "https://fsf.org": 1,
+            "https://www.gnu.org": 2
+          }
+        }
+      }
+    },
+    {
+      "file": "engine/THIRD_PARTY/NOTICE.md",
+      "hits": {
+        "url_host": {
+          "count": 4,
+          "locations": [
+            "engine/THIRD_PARTY/NOTICE.md:15",
+            "engine/THIRD_PARTY/NOTICE.md:25",
+            "engine/THIRD_PARTY/NOTICE.md:47",
+            "engine/THIRD_PARTY/NOTICE.md:56"
+          ],
+          "meta": {
+            "https://github.com": 3,
+            "https://citationstyles.org": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "engine/csl/NOTICE.md",
+      "hits": {
+        "url_host": {
+          "count": 2,
+          "locations": [
+            "engine/csl/NOTICE.md:10",
+            "engine/csl/NOTICE.md:19"
+          ],
+          "meta": {
+            "https://github.com": 1,
+            "https://citationstyles.org": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "engine/csl/apa.csl",
+      "hits": {
+        "url_host": {
+          "count": 12,
+          "locations": [
+            "engine/csl/apa.csl:2",
+            "engine/csl/apa.csl:3",
+            "engine/csl/apa.csl:7",
+            "engine/csl/apa.csl:8",
+            "engine/csl/apa.csl:9",
+            "engine/csl/apa.csl:10",
+            "engine/csl/apa.csl:11",
+            "engine/csl/apa.csl:15",
+            "engine/csl/apa.csl:19",
+            "engine/csl/apa.csl:36",
+            "engine/csl/apa.csl:176",
+            "engine/csl/apa.csl:1856"
+          ],
+          "meta": {
+            "http://purl.org": 1,
+            "https://github.com": 1,
+            "http://www.zotero.org": 3,
+            "https://apastyle.apa.org": 1,
+            "https://zotero.org": 1,
+            "https://orcid.org": 2,
+            "http://creativecommons.org": 1,
+            "https://libguides.norquest.ca": 1,
+            "https://doi.org": 1
+          }
+        },
+        "email": {
+          "count": 2,
+          "locations": [
+            "engine/csl/apa.csl:14",
+            "engine/csl/apa.csl:23"
+          ],
+          "meta": {}
+        }
+      }
+    },
+    {
+      "file": "engine/csl/gb-t-7714-2015-author-date.csl",
+      "hits": {
+        "url_host": {
+          "count": 6,
+          "locations": [
+            "engine/csl/gb-t-7714-2015-author-date.csl:2",
+            "engine/csl/gb-t-7714-2015-author-date.csl:5",
+            "engine/csl/gb-t-7714-2015-author-date.csl:6",
+            "engine/csl/gb-t-7714-2015-author-date.csl:7",
+            "engine/csl/gb-t-7714-2015-author-date.csl:8",
+            "engine/csl/gb-t-7714-2015-author-date.csl:21"
+          ],
+          "meta": {
+            "http://purl.org": 1,
+            "http://www.zotero.org": 3,
+            "https://std.samr.gov.cn": 1,
+            "http://creativecommons.org": 1
+          }
+        },
+        "email": {
+          "count": 2,
+          "locations": [
+            "engine/csl/gb-t-7714-2015-author-date.csl:11",
+            "engine/csl/gb-t-7714-2015-author-date.csl:15"
+          ],
+          "meta": {}
+        }
+      }
+    },
+    {
+      "file": "engine/csl/gb-t-7714-2015-numeric.csl",
+      "hits": {
+        "url_host": {
+          "count": 5,
+          "locations": [
+            "engine/csl/gb-t-7714-2015-numeric.csl:2",
+            "engine/csl/gb-t-7714-2015-numeric.csl:5",
+            "engine/csl/gb-t-7714-2015-numeric.csl:6",
+            "engine/csl/gb-t-7714-2015-numeric.csl:7",
+            "engine/csl/gb-t-7714-2015-numeric.csl:20"
+          ],
+          "meta": {
+            "http://purl.org": 1,
+            "http://www.zotero.org": 2,
+            "https://std.samr.gov.cn": 1,
+            "http://creativecommons.org": 1
+          }
+        },
+        "email": {
+          "count": 2,
+          "locations": [
+            "engine/csl/gb-t-7714-2015-numeric.csl:10",
+            "engine/csl/gb-t-7714-2015-numeric.csl:14"
+          ],
+          "meta": {}
+        }
+      }
+    },
+    {
+      "file": "engine/csl/ieee.csl",
+      "hits": {
+        "url_host": {
+          "count": 12,
+          "locations": [
+            "engine/csl/ieee.csl:2",
+            "engine/csl/ieee.csl:6",
+            "engine/csl/ieee.csl:7",
+            "engine/csl/ieee.csl:8",
+            "engine/csl/ieee.csl:19",
+            "engine/csl/ieee.csl:23",
+            "engine/csl/ieee.csl:31",
+            "engine/csl/ieee.csl:45",
+            "engine/csl/ieee.csl:52",
+            "engine/csl/ieee.csl:215",
+            "engine/csl/ieee.csl:237",
+            "engine/csl/ieee.csl:261"
+          ],
+          "meta": {
+            "http://purl.org": 1,
+            "http://www.zotero.org": 3,
+            "https://journals.ieeeauthorcenter.ieee.org": 1,
+            "http://twitter.com": 1,
+            "http://giuseppesilano.net": 1,
+            "https://orcid.org": 1,
+            "http://creativecommons.org": 1,
+            "https://url.com": 1,
+            "https://URL.com": 2
+          }
+        },
+        "email": {
+          "count": 4,
+          "locations": [
+            "engine/csl/ieee.csl:11",
+            "engine/csl/ieee.csl:15",
+            "engine/csl/ieee.csl:30",
+            "engine/csl/ieee.csl:41"
+          ],
+          "meta": {}
+        }
+      }
+    },
+    {
+      "file": "engine/csl/locales-en-US.xml",
+      "hits": {
+        "url_host": {
+          "count": 9,
+          "locations": [
+            "engine/csl/locales-en-US.xml:2",
+            "engine/csl/locales-en-US.xml:5",
+            "engine/csl/locales-en-US.xml:6",
+            "engine/csl/locales-en-US.xml:11",
+            "engine/csl/locales-en-US.xml:15",
+            "engine/csl/locales-en-US.xml:19",
+            "engine/csl/locales-en-US.xml:26",
+            "engine/csl/locales-en-US.xml:28",
+            "engine/csl/locales-en-US.xml:711"
+          ],
+          "meta": {
+            "http://purl.org": 1,
+            "https://archive.org": 1,
+            "https://doi.org": 1,
+            "https://orcid.org": 4,
+            "http://creativecommons.org": 1,
+            "https://www.oxfordartonline.com": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "engine/csl/locales-zh-CN.xml",
+      "hits": {
+        "url_host": {
+          "count": 2,
+          "locations": [
+            "engine/csl/locales-zh-CN.xml:2",
+            "engine/csl/locales-zh-CN.xml:22"
+          ],
+          "meta": {
+            "http://purl.org": 1,
+            "http://creativecommons.org": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "engine/docengine/doclayout.py",
+      "hits": {
+        "url_host": {
+          "count": 1,
+          "locations": [
+            "engine/docengine/doclayout.py:17"
+          ],
+          "meta": {
+            "https://aka.ms": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "engine/docengine/high_level.py",
+      "hits": {
+        "url_host": {
+          "count": 2,
+          "locations": [
+            "engine/docengine/high_level.py:202",
+            "engine/docengine/high_level.py:393"
+          ],
+          "meta": {
+            "https://raw.githubusercontent.com": 1,
+            "http://www.color.org": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "engine/docengine/translator.py",
+      "hits": {
+        "url_host": {
+          "count": 35,
+          "locations": [
+            "engine/docengine/translator.py:165",
+            "engine/docengine/translator.py:189",
+            "engine/docengine/translator.py:196",
+            "engine/docengine/translator.py:231",
+            "engine/docengine/translator.py:256",
+            "engine/docengine/translator.py:259",
+            "engine/docengine/translator.py:290",
+            "engine/docengine/translator.py:293",
+            "engine/docengine/translator.py:346",
+            "engine/docengine/translator.py:349",
+            "engine/docengine/translator.py:399",
+            "engine/docengine/translator.py:402"
+          ],
+          "meta": {
+            "https://translate.google.com": 1,
+            "https://github.com": 8,
+            "https://www.bing.com": 1,
+            "https://deeplx.owo.network": 1,
+            "https://api.deepl.com": 1,
+            "http://127.0.0.1:11434": 1,
+            "http://127.0.0.1:9997": 1,
+            "https://api.openai.com": 1,
+            "https://xxx.openai.azure.com": 1,
+            "https://api-inference.modelscope.cn": 2,
+            "https://bigmodel.cn": 1,
+            "https://open.bigmodel.cn": 1,
+            "https://docs.siliconflow.cn": 1,
+            "https://api.siliconflow.cn": 1,
+            "https://doc.302.ai": 1,
+            "https://api.302.ai": 1,
+            "https://ai.google.dev": 1,
+            "https://generativelanguage.googleapis.com": 1,
+            "https://api.translator.azure.cn": 1,
+            "https://docs.x.ai": 1,
+            "https://api.x.ai": 2,
+            "https://api.groq.com": 1,
+            "https://api.deepseek.com": 1,
+            "https://platform.minimaxi.com": 1,
+            "https://api.minimax.io": 1,
+            "https://dashscope.aliyuncs.com": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "engine/doclayout_engine/assets/embedding_assets_metadata.py",
+      "hits": {
+        "url_host": {
+          "count": 12,
+          "locations": [
+            "engine/doclayout_engine/assets/embedding_assets_metadata.py:14",
+            "engine/doclayout_engine/assets/embedding_assets_metadata.py:15",
+            "engine/doclayout_engine/assets/embedding_assets_metadata.py:16",
+            "engine/doclayout_engine/assets/embedding_assets_metadata.py:20",
+            "engine/doclayout_engine/assets/embedding_assets_metadata.py:21",
+            "engine/doclayout_engine/assets/embedding_assets_metadata.py:22",
+            "engine/doclayout_engine/assets/embedding_assets_metadata.py:26",
+            "engine/doclayout_engine/assets/embedding_assets_metadata.py:27",
+            "engine/doclayout_engine/assets/embedding_assets_metadata.py:28",
+            "engine/doclayout_engine/assets/embedding_assets_metadata.py:32",
+            "engine/doclayout_engine/assets/embedding_assets_metadata.py:33",
+            "engine/doclayout_engine/assets/embedding_assets_metadata.py:34"
+          ],
+          "meta": {
+            "https://huggingface.co": 4,
+            "https://hf-mirror.com": 4,
+            "https://www.modelscope.cn": 4
+          }
+        }
+      }
+    },
+    {
+      "file": "engine/doclayout_engine/asynchronize/__init__.py",
+      "hits": {
+        "url_host": {
+          "count": 1,
+          "locations": [
+            "engine/doclayout_engine/asynchronize/__init__.py:22"
+          ],
+          "meta": {
+            "https://stackoverflow.com": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "engine/doclayout_engine/document_il/il_version_1.rng",
+      "hits": {
+        "url_host": {
+          "count": 2,
+          "locations": [
+            "engine/doclayout_engine/document_il/il_version_1.rng:2",
+            "engine/doclayout_engine/document_il/il_version_1.rng:2"
+          ],
+          "meta": {
+            "http://relaxng.org": 1,
+            "http://www.w3.org": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "engine/doclayout_engine/document_il/il_version_1.xsd",
+      "hits": {
+        "url_host": {
+          "count": 1,
+          "locations": [
+            "engine/doclayout_engine/document_il/il_version_1.xsd:2"
+          ],
+          "meta": {
+            "http://www.w3.org": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "engine/doclayout_engine/document_il/translator/translator.py",
+      "hits": {
+        "url_host": {
+          "count": 1,
+          "locations": [
+            "engine/doclayout_engine/document_il/translator/translator.py:180"
+          ],
+          "meta": {
+            "https://github.com": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "engine/doclayout_engine/document_il/utils/priority_thread_pool_executor.py",
+      "hits": {
+        "url_host": {
+          "count": 2,
+          "locations": [
+            "engine/doclayout_engine/document_il/utils/priority_thread_pool_executor.py:2",
+            "engine/doclayout_engine/document_il/utils/priority_thread_pool_executor.py:3"
+          ],
+          "meta": {
+            "https://github.com": 2
+          }
+        }
+      }
+    },
+    {
+      "file": "engine/doclayout_engine/docvision/doclayout.py",
+      "hits": {
+        "url_host": {
+          "count": 1,
+          "locations": [
+            "engine/doclayout_engine/docvision/doclayout.py:18"
+          ],
+          "meta": {
+            "https://aka.ms": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "engine/doclayout_engine/docvision/rpc_doclayout.py",
+      "hits": {
+        "url_host": {
+          "count": 2,
+          "locations": [
+            "engine/doclayout_engine/docvision/rpc_doclayout.py:57",
+            "engine/doclayout_engine/docvision/rpc_doclayout.py:123"
+          ],
+          "meta": {
+            "http://localhost:8000": 2
+          }
+        }
+      }
+    },
+    {
+      "file": "engine/doclayout_engine/docvision/table_detection/rapidocr.py",
+      "hits": {
+        "url_host": {
+          "count": 1,
+          "locations": [
+            "engine/doclayout_engine/docvision/table_detection/rapidocr.py:18"
+          ],
+          "meta": {
+            "https://aka.ms": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "engine/run_translation_medium.py",
+      "hits": {
+        "url_host": {
+          "count": 1,
+          "locations": [
+            "engine/run_translation_medium.py:73"
+          ],
+          "meta": {
+            "https://api.deepseek.com": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "engine/uv.lock",
+      "hits": {
+        "url_host": {
+          "count": 1870,
+          "locations": [
+            "engine/uv.lock:13",
+            "engine/uv.lock:14",
+            "engine/uv.lock:16",
+            "engine/uv.lock:22",
+            "engine/uv.lock:27",
+            "engine/uv.lock:29",
+            "engine/uv.lock:35",
+            "engine/uv.lock:39",
+            "engine/uv.lock:41",
+            "engine/uv.lock:47",
+            "engine/uv.lock:48",
+            "engine/uv.lock:50"
+          ],
+          "meta": {
+            "https://pypi.tuna.tsinghua.edu.cn": 1870
+          }
+        }
+      }
+    },
+    {
+      "file": "evals/stage0/02_eval_set_samples.jsonl",
+      "hits": {
+        "url_host": {
+          "count": 2,
+          "locations": [
+            "evals/stage0/02_eval_set_samples.jsonl:45",
+            "evals/stage0/02_eval_set_samples.jsonl:45"
+          ],
+          "meta": {
+            "https://github.com": 2
+          }
+        },
+        "email": {
+          "count": 5,
+          "locations": [
+            "evals/stage0/02_eval_set_samples.jsonl:279",
+            "evals/stage0/02_eval_set_samples.jsonl:279",
+            "evals/stage0/02_eval_set_samples.jsonl:279",
+            "evals/stage0/02_eval_set_samples.jsonl:279",
+            "evals/stage0/02_eval_set_samples.jsonl:279"
+          ],
+          "meta": {}
+        }
+      }
+    },
+    {
+      "file": "evals/stage0/03_answers_locked.jsonl",
+      "hits": {
+        "url_host": {
+          "count": 1,
+          "locations": [
+            "evals/stage0/03_answers_locked.jsonl:45"
+          ],
+          "meta": {
+            "https://github.com": 1
+          }
+        },
+        "email": {
+          "count": 4,
+          "locations": [
+            "evals/stage0/03_answers_locked.jsonl:279",
+            "evals/stage0/03_answers_locked.jsonl:279",
+            "evals/stage0/03_answers_locked.jsonl:279",
+            "evals/stage0/03_answers_locked.jsonl:299"
+          ],
+          "meta": {}
+        }
+      }
+    },
+    {
+      "file": "evals/stage0/03_baseline_metrics.json",
+      "hits": {
+        "email": {
+          "count": 5,
+          "locations": [
+            "evals/stage0/03_baseline_metrics.json:1493",
+            "evals/stage0/03_baseline_metrics.json:1494",
+            "evals/stage0/03_baseline_metrics.json:1494",
+            "evals/stage0/03_baseline_metrics.json:1495",
+            "evals/stage0/03_baseline_metrics.json:1496"
+          ],
+          "meta": {}
+        }
+      }
+    },
+    {
+      "file": "evals/stage0/03_judge_results.jsonl",
+      "hits": {
+        "email": {
+          "count": 1,
+          "locations": [
+            "evals/stage0/03_judge_results.jsonl:279"
+          ],
+          "meta": {}
+        }
+      }
+    },
+    {
+      "file": "experiments/stage0/generate_text_items.py",
+      "hits": {
+        "url_host": {
+          "count": 1,
+          "locations": [
+            "experiments/stage0/generate_text_items.py:18"
+          ],
+          "meta": {
+            "https://api.deepseek.com": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "experiments/stage0/judge_baseline.py",
+      "hits": {
+        "url_host": {
+          "count": 1,
+          "locations": [
+            "experiments/stage0/judge_baseline.py:14"
+          ],
+          "meta": {
+            "https://api.deepseek.com": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "experiments/stage0/probe_t5.py",
+      "hits": {
+        "url_host": {
+          "count": 1,
+          "locations": [
+            "experiments/stage0/probe_t5.py:8"
+          ],
+          "meta": {
+            "https://open.bigmodel.cn": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "experiments/stage0/visual_probe.py",
+      "hits": {
+        "url_host": {
+          "count": 1,
+          "locations": [
+            "experiments/stage0/visual_probe.py:15"
+          ],
+          "meta": {
+            "https://open.bigmodel.cn": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "frontend/README.md",
+      "hits": {
+        "url_host": {
+          "count": 5,
+          "locations": [
+            "frontend/README.md:12",
+            "frontend/README.md:13",
+            "frontend/README.md:48",
+            "frontend/README.md:50",
+            "frontend/README.md:54"
+          ],
+          "meta": {
+            "http://127.0.0.1:5173": 1,
+            "http://127.0.0.1:8000（后端）。请先启动": 1,
+            "http://192.168.1.5:8000": 1,
+            "http://192.168.1.5:4173": 2
+          }
+        }
+      }
+    },
+    {
+      "file": "frontend/bun.lock",
+      "hits": {
+        "url_host": {
+          "count": 203,
+          "locations": [
+            "frontend/bun.lock:33",
+            "frontend/bun.lock:35",
+            "frontend/bun.lock:37",
+            "frontend/bun.lock:39",
+            "frontend/bun.lock:41",
+            "frontend/bun.lock:43",
+            "frontend/bun.lock:45",
+            "frontend/bun.lock:47",
+            "frontend/bun.lock:49",
+            "frontend/bun.lock:51",
+            "frontend/bun.lock:53",
+            "frontend/bun.lock:55"
+          ],
+          "meta": {
+            "https://registry.npmmirror.com": 203
+          }
+        }
+      }
+    },
+    {
+      "file": "frontend/index.html",
+      "hits": {
+        "url_host": {
+          "count": 1,
+          "locations": [
+            "frontend/index.html:13"
+          ],
+          "meta": {
+            "http://www.w3.org": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "frontend/public/favicon.svg",
+      "hits": {
+        "url_host": {
+          "count": 1,
+          "locations": [
+            "frontend/public/favicon.svg:1"
+          ],
+          "meta": {
+            "http://www.w3.org": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "frontend/src/api.js",
+      "hits": {
+        "url_host": {
+          "count": 2,
+          "locations": [
+            "frontend/src/api.js:5",
+            "frontend/src/api.js:6"
+          ],
+          "meta": {
+            "http://192.168.1.5:4173": 1,
+            "http://192.168.1.5:8000": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "frontend/src/auth.js",
+      "hits": {
+        "authorization_header": {
+          "count": 1,
+          "locations": [
+            "frontend/src/auth.js:36"
+          ],
+          "meta": {}
+        }
+      }
+    },
+    {
+      "file": "frontend/src/components/AgentSettings.vue",
+      "hits": {
+        "url_host": {
+          "count": 1,
+          "locations": [
+            "frontend/src/components/AgentSettings.vue:204"
+          ],
+          "meta": {
+            "https://api.deepseek.com": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "frontend/src/exposure.js",
+      "hits": {
+        "authorization_header": {
+          "count": 2,
+          "locations": [
+            "frontend/src/exposure.js:111",
+            "frontend/src/exposure.js:204"
+          ],
+          "meta": {}
+        }
+      }
+    },
+    {
+      "file": "frontend/src/mock/contract.js",
+      "hits": {
+        "url_host": {
+          "count": 1,
+          "locations": [
+            "frontend/src/mock/contract.js:408"
+          ],
+          "meta": {
+            "http://mock.local": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "frontend/src/writeTemplates.js",
+      "hits": {
+        "url_host": {
+          "count": 1,
+          "locations": [
+            "frontend/src/writeTemplates.js:124"
+          ],
+          "meta": {
+            "https://doi.org": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "frontend/tests/agent-chat.test.js",
+      "hits": {
+        "url_host": {
+          "count": 1,
+          "locations": [
+            "frontend/tests/agent-chat.test.js:23"
+          ],
+          "meta": {
+            "https://api.deepseek.com": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "frontend/tests/contract-mock.test.js",
+      "hits": {
+        "url_host": {
+          "count": 1,
+          "locations": [
+            "frontend/tests/contract-mock.test.js:259"
+          ],
+          "meta": {
+            "http://127.0.0.1:9": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "frontend/tests/css-tokens.test.js",
+      "hits": {
+        "url_host": {
+          "count": 1,
+          "locations": [
+            "frontend/tests/css-tokens.test.js:43"
+          ],
+          "meta": {
+            "http://`）。": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "frontend/tools/shoot.config.example.json",
+      "hits": {
+        "url_host": {
+          "count": 6,
+          "locations": [
+            "frontend/tools/shoot.config.example.json:10",
+            "frontend/tools/shoot.config.example.json:25",
+            "frontend/tools/shoot.config.example.json:42",
+            "frontend/tools/shoot.config.example.json:51",
+            "frontend/tools/shoot.config.example.json:62",
+            "frontend/tools/shoot.config.example.json:74"
+          ],
+          "meta": {
+            "http://127.0.0.1:8000": 6
+          }
+        }
+      }
+    },
+    {
+      "file": "frontend/tools/shoot.mjs",
+      "hits": {
+        "url_host": {
+          "count": 1,
+          "locations": [
+            "frontend/tools/shoot.mjs:236"
+          ],
+          "meta": {
+            "http://127.0.0.1:${port}": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "frontend/vite.config.js",
+      "hits": {
+        "url_host": {
+          "count": 2,
+          "locations": [
+            "frontend/vite.config.js:52",
+            "frontend/vite.config.js:59"
+          ],
+          "meta": {
+            "https://vite.dev": 1,
+            "http://127.0.0.1:8000": 1
+          }
+        }
+      }
+    }
+  ]
+}

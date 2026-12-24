@@ -1,0 +1,661 @@
+{
+  "summary": {
+    "mode": "log",
+    "files_scanned": 96,
+    "binary_skipped": 77,
+    "by_category": {
+      "email": {
+        "count": 80,
+        "files": 19,
+        "sample_locations": [
+          "docwise-web\\backend\\data\\outputs\\13\\result.json:1",
+          "docwise-web\\backend\\data\\outputs\\13\\result.json:1",
+          "docwise-web\\backend\\data\\outputs\\13\\result.json:1",
+          "docwise-web\\backend\\data\\outputs\\14\\result.json:1",
+          "docwise-web\\backend\\data\\outputs\\14\\result.json:1",
+          "docwise-web\\backend\\data\\outputs\\14\\result.json:1",
+          "docwise-web\\backend\\data\\outputs\\15\\result.json:1",
+          "docwise-web\\backend\\data\\outputs\\15\\result.json:1",
+          "docwise-web\\backend\\data\\outputs\\15\\result.json:1",
+          "docwise-web\\backend\\data\\outputs\\17\\result.json:1",
+          "docwise-web\\backend\\data\\outputs\\17\\result.json:1",
+          "docwise-web\\backend\\data\\outputs\\17\\result.json:1",
+          "docwise-web\\backend\\data\\outputs\\21\\result.json:1",
+          "docwise-web\\backend\\data\\outputs\\21\\result.json:1",
+          "docwise-web\\backend\\data\\outputs\\21\\result.json:1",
+          "docwise-web\\backend\\data\\outputs\\22\\result.json:1",
+          "docwise-web\\backend\\data\\outputs\\22\\result.json:1",
+          "docwise-web\\backend\\data\\outputs\\22\\result.json:1",
+          "docwise-web\\backend\\data\\outputs\\23\\result.json:1",
+          "docwise-web\\backend\\data\\outputs\\23\\result.json:1",
+          "docwise-web\\backend\\data\\outputs\\23\\result.json:1",
+          "docwise-web\\backend\\data\\outputs\\24\\result.json:1",
+          "docwise-web\\backend\\data\\outputs\\24\\result.json:1",
+          "docwise-web\\backend\\data\\outputs\\24\\result.json:1",
+          "docwise-web\\backend\\data\\outputs\\25\\result.json:1"
+        ],
+        "meta": {}
+      },
+      "url_host": {
+        "count": 94,
+        "files": 14,
+        "sample_locations": [
+          "docwise-web\\backend\\data\\outputs\\28\\result.json:1",
+          "docwise-web\\backend\\data\\outputs\\28\\result.json:1",
+          "docwise-web\\backend\\data\\outputs\\28\\result.json:1",
+          "docwise-web\\backend\\data\\outputs\\36\\result.json:1",
+          "docwise-web\\backend\\data\\outputs\\36\\result.json:1",
+          "docwise-web\\backend\\data\\outputs\\37\\result.json:1",
+          "docwise-web\\backend\\data\\outputs\\37\\result.json:1",
+          "docwise-web\\backend\\data\\outputs\\38\\result.json:1",
+          "docwise-web\\backend\\data\\outputs\\38\\result.json:1",
+          "docwise-web\\backend\\data\\outputs\\38\\result.json:1",
+          "docwise-web\\backend\\data\\outputs\\39\\result.json:1",
+          "docwise-web\\backend\\data\\outputs\\39\\result.json:1",
+          "docwise-web\\backend\\data\\outputs\\40\\result.json:1",
+          "docwise-web\\backend\\data\\outputs\\40\\result.json:1",
+          "docwise-web\\backend\\data\\outputs\\41\\result.json:1",
+          "docwise-web\\backend\\data\\outputs\\41\\result.json:1",
+          "docwise-web\\backend\\data\\outputs\\49\\ca15577da259479994db9674d70bc9aa_2610.28599v1-dual.pdf:9",
+          "docwise-web\\backend\\data\\outputs\\49\\ca15577da259479994db9674d70bc9aa_2610.28599v1-dual.pdf:9",
+          "docwise-web\\backend\\data\\outputs\\49\\ca15577da259479994db9674d70bc9aa_2610.28599v1-dual.pdf:17",
+          "docwise-web\\backend\\data\\outputs\\49\\ca15577da259479994db9674d70bc9aa_2610.28599v1-mono.pdf:9",
+          "docwise-web\\backend\\data\\outputs\\49\\ca15577da259479994db9674d70bc9aa_2610.28599v1-mono.pdf:9",
+          "docwise-web\\backend\\data\\outputs\\49\\ca15577da259479994db9674d70bc9aa_2610.28599v1-mono.pdf:17",
+          "docwise-web\\backend\\data\\outputs\\49\\result.json:1",
+          "docwise-web\\backend\\data\\outputs\\49\\result.json:1",
+          "docwise-web\\backend\\data\\outputs\\50\\4542e5eb47674ff0b9bc2c017a71626c_2610.28599v1-dual.pdf:9"
+        ],
+        "meta": {
+          "https://www.hanspub.org": 2,
+          "https://doi.org": 20,
+          "http://creativecommons.org": 6,
+          "https://www.cac.gov.cn": 2,
+          "https://openstd.samr.gov.cn": 2,
+          "https://link.cnki.net": 2,
+          "https://chemrxiv.org": 10,
+          "https://arxiv.org": 8,
+          "http://www.w3.org": 4,
+          "http://purl.org": 24,
+          "http://ns.adobe.com": 12,
+          "https://api.semanticscholar.org": 2
+        }
+      }
+    }
+  },
+  "files_with_hits": [
+    {
+      "file": "docwise-web\\backend\\data\\outputs\\13\\result.json",
+      "hits": {
+        "email": {
+          "count": 4,
+          "locations": [
+            "docwise-web\\backend\\data\\outputs\\13\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\13\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\13\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\13\\result.json:1"
+          ],
+          "meta": {}
+        }
+      }
+    },
+    {
+      "file": "docwise-web\\backend\\data\\outputs\\14\\result.json",
+      "hits": {
+        "email": {
+          "count": 4,
+          "locations": [
+            "docwise-web\\backend\\data\\outputs\\14\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\14\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\14\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\14\\result.json:1"
+          ],
+          "meta": {}
+        }
+      }
+    },
+    {
+      "file": "docwise-web\\backend\\data\\outputs\\15\\result.json",
+      "hits": {
+        "email": {
+          "count": 3,
+          "locations": [
+            "docwise-web\\backend\\data\\outputs\\15\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\15\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\15\\result.json:1"
+          ],
+          "meta": {}
+        }
+      }
+    },
+    {
+      "file": "docwise-web\\backend\\data\\outputs\\17\\result.json",
+      "hits": {
+        "email": {
+          "count": 3,
+          "locations": [
+            "docwise-web\\backend\\data\\outputs\\17\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\17\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\17\\result.json:1"
+          ],
+          "meta": {}
+        }
+      }
+    },
+    {
+      "file": "docwise-web\\backend\\data\\outputs\\21\\result.json",
+      "hits": {
+        "email": {
+          "count": 4,
+          "locations": [
+            "docwise-web\\backend\\data\\outputs\\21\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\21\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\21\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\21\\result.json:1"
+          ],
+          "meta": {}
+        }
+      }
+    },
+    {
+      "file": "docwise-web\\backend\\data\\outputs\\22\\result.json",
+      "hits": {
+        "email": {
+          "count": 4,
+          "locations": [
+            "docwise-web\\backend\\data\\outputs\\22\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\22\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\22\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\22\\result.json:1"
+          ],
+          "meta": {}
+        }
+      }
+    },
+    {
+      "file": "docwise-web\\backend\\data\\outputs\\23\\result.json",
+      "hits": {
+        "email": {
+          "count": 4,
+          "locations": [
+            "docwise-web\\backend\\data\\outputs\\23\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\23\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\23\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\23\\result.json:1"
+          ],
+          "meta": {}
+        }
+      }
+    },
+    {
+      "file": "docwise-web\\backend\\data\\outputs\\24\\result.json",
+      "hits": {
+        "email": {
+          "count": 4,
+          "locations": [
+            "docwise-web\\backend\\data\\outputs\\24\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\24\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\24\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\24\\result.json:1"
+          ],
+          "meta": {}
+        }
+      }
+    },
+    {
+      "file": "docwise-web\\backend\\data\\outputs\\25\\result.json",
+      "hits": {
+        "email": {
+          "count": 4,
+          "locations": [
+            "docwise-web\\backend\\data\\outputs\\25\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\25\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\25\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\25\\result.json:1"
+          ],
+          "meta": {}
+        }
+      }
+    },
+    {
+      "file": "docwise-web\\backend\\data\\outputs\\27\\result.json",
+      "hits": {
+        "email": {
+          "count": 4,
+          "locations": [
+            "docwise-web\\backend\\data\\outputs\\27\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\27\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\27\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\27\\result.json:1"
+          ],
+          "meta": {}
+        }
+      }
+    },
+    {
+      "file": "docwise-web\\backend\\data\\outputs\\28\\result.json",
+      "hits": {
+        "url_host": {
+          "count": 10,
+          "locations": [
+            "docwise-web\\backend\\data\\outputs\\28\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\28\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\28\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\28\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\28\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\28\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\28\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\28\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\28\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\28\\result.json:1"
+          ],
+          "meta": {
+            "https://www.hanspub.org": 1,
+            "https://doi.org": 5,
+            "http://creativecommons.org": 1,
+            "https://www.cac.gov.cn": 1,
+            "https://openstd.samr.gov.cn": 1,
+            "https://link.cnki.net": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "docwise-web\\backend\\data\\outputs\\31\\result.json",
+      "hits": {
+        "email": {
+          "count": 8,
+          "locations": [
+            "docwise-web\\backend\\data\\outputs\\31\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\31\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\31\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\31\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\31\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\31\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\31\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\31\\result.json:1"
+          ],
+          "meta": {}
+        }
+      }
+    },
+    {
+      "file": "docwise-web\\backend\\data\\outputs\\32\\result.json",
+      "hits": {
+        "email": {
+          "count": 1,
+          "locations": [
+            "docwise-web\\backend\\data\\outputs\\32\\result.json:1"
+          ],
+          "meta": {}
+        }
+      }
+    },
+    {
+      "file": "docwise-web\\backend\\data\\outputs\\33\\result.json",
+      "hits": {
+        "email": {
+          "count": 1,
+          "locations": [
+            "docwise-web\\backend\\data\\outputs\\33\\result.json:1"
+          ],
+          "meta": {}
+        }
+      }
+    },
+    {
+      "file": "docwise-web\\backend\\data\\outputs\\34\\result.json",
+      "hits": {
+        "email": {
+          "count": 8,
+          "locations": [
+            "docwise-web\\backend\\data\\outputs\\34\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\34\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\34\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\34\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\34\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\34\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\34\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\34\\result.json:1"
+          ],
+          "meta": {}
+        }
+      }
+    },
+    {
+      "file": "docwise-web\\backend\\data\\outputs\\35\\result.json",
+      "hits": {
+        "email": {
+          "count": 2,
+          "locations": [
+            "docwise-web\\backend\\data\\outputs\\35\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\35\\result.json:1"
+          ],
+          "meta": {}
+        }
+      }
+    },
+    {
+      "file": "docwise-web\\backend\\data\\outputs\\36\\result.json",
+      "hits": {
+        "url_host": {
+          "count": 2,
+          "locations": [
+            "docwise-web\\backend\\data\\outputs\\36\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\36\\result.json:1"
+          ],
+          "meta": {
+            "https://chemrxiv.org": 2
+          }
+        }
+      }
+    },
+    {
+      "file": "docwise-web\\backend\\data\\outputs\\37\\result.json",
+      "hits": {
+        "url_host": {
+          "count": 2,
+          "locations": [
+            "docwise-web\\backend\\data\\outputs\\37\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\37\\result.json:1"
+          ],
+          "meta": {
+            "https://chemrxiv.org": 2
+          }
+        }
+      }
+    },
+    {
+      "file": "docwise-web\\backend\\data\\outputs\\38\\result.json",
+      "hits": {
+        "url_host": {
+          "count": 10,
+          "locations": [
+            "docwise-web\\backend\\data\\outputs\\38\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\38\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\38\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\38\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\38\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\38\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\38\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\38\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\38\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\38\\result.json:1"
+          ],
+          "meta": {
+            "https://www.hanspub.org": 1,
+            "https://doi.org": 5,
+            "http://creativecommons.org": 1,
+            "https://www.cac.gov.cn": 1,
+            "https://openstd.samr.gov.cn": 1,
+            "https://link.cnki.net": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "docwise-web\\backend\\data\\outputs\\39\\result.json",
+      "hits": {
+        "url_host": {
+          "count": 2,
+          "locations": [
+            "docwise-web\\backend\\data\\outputs\\39\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\39\\result.json:1"
+          ],
+          "meta": {
+            "https://chemrxiv.org": 2
+          }
+        }
+      }
+    },
+    {
+      "file": "docwise-web\\backend\\data\\outputs\\40\\result.json",
+      "hits": {
+        "url_host": {
+          "count": 2,
+          "locations": [
+            "docwise-web\\backend\\data\\outputs\\40\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\40\\result.json:1"
+          ],
+          "meta": {
+            "https://chemrxiv.org": 2
+          }
+        }
+      }
+    },
+    {
+      "file": "docwise-web\\backend\\data\\outputs\\41\\result.json",
+      "hits": {
+        "url_host": {
+          "count": 2,
+          "locations": [
+            "docwise-web\\backend\\data\\outputs\\41\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\41\\result.json:1"
+          ],
+          "meta": {
+            "https://chemrxiv.org": 2
+          }
+        }
+      }
+    },
+    {
+      "file": "docwise-web\\backend\\data\\outputs\\43\\result.json",
+      "hits": {
+        "email": {
+          "count": 6,
+          "locations": [
+            "docwise-web\\backend\\data\\outputs\\43\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\43\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\43\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\43\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\43\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\43\\result.json:1"
+          ],
+          "meta": {}
+        }
+      }
+    },
+    {
+      "file": "docwise-web\\backend\\data\\outputs\\49\\ca15577da259479994db9674d70bc9aa_2610.28599v1-dual.pdf",
+      "hits": {
+        "url_host": {
+          "count": 14,
+          "locations": [
+            "docwise-web\\backend\\data\\outputs\\49\\ca15577da259479994db9674d70bc9aa_2610.28599v1-dual.pdf:9",
+            "docwise-web\\backend\\data\\outputs\\49\\ca15577da259479994db9674d70bc9aa_2610.28599v1-dual.pdf:9",
+            "docwise-web\\backend\\data\\outputs\\49\\ca15577da259479994db9674d70bc9aa_2610.28599v1-dual.pdf:17",
+            "docwise-web\\backend\\data\\outputs\\49\\ca15577da259479994db9674d70bc9aa_2610.28599v1-dual.pdf:18",
+            "docwise-web\\backend\\data\\outputs\\49\\ca15577da259479994db9674d70bc9aa_2610.28599v1-dual.pdf:18",
+            "docwise-web\\backend\\data\\outputs\\49\\ca15577da259479994db9674d70bc9aa_2610.28599v1-dual.pdf:18",
+            "docwise-web\\backend\\data\\outputs\\49\\ca15577da259479994db9674d70bc9aa_2610.28599v1-dual.pdf:18",
+            "docwise-web\\backend\\data\\outputs\\49\\ca15577da259479994db9674d70bc9aa_2610.28599v1-dual.pdf:18",
+            "docwise-web\\backend\\data\\outputs\\49\\ca15577da259479994db9674d70bc9aa_2610.28599v1-dual.pdf:18",
+            "docwise-web\\backend\\data\\outputs\\49\\ca15577da259479994db9674d70bc9aa_2610.28599v1-dual.pdf:18",
+            "docwise-web\\backend\\data\\outputs\\49\\ca15577da259479994db9674d70bc9aa_2610.28599v1-dual.pdf:18",
+            "docwise-web\\backend\\data\\outputs\\49\\ca15577da259479994db9674d70bc9aa_2610.28599v1-dual.pdf:18"
+          ],
+          "meta": {
+            "https://doi.org": 1,
+            "https://arxiv.org": 2,
+            "http://www.w3.org": 1,
+            "http://purl.org": 6,
+            "http://ns.adobe.com": 3,
+            "http://creativecommons.org": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "docwise-web\\backend\\data\\outputs\\49\\ca15577da259479994db9674d70bc9aa_2610.28599v1-mono.pdf",
+      "hits": {
+        "url_host": {
+          "count": 14,
+          "locations": [
+            "docwise-web\\backend\\data\\outputs\\49\\ca15577da259479994db9674d70bc9aa_2610.28599v1-mono.pdf:9",
+            "docwise-web\\backend\\data\\outputs\\49\\ca15577da259479994db9674d70bc9aa_2610.28599v1-mono.pdf:9",
+            "docwise-web\\backend\\data\\outputs\\49\\ca15577da259479994db9674d70bc9aa_2610.28599v1-mono.pdf:17",
+            "docwise-web\\backend\\data\\outputs\\49\\ca15577da259479994db9674d70bc9aa_2610.28599v1-mono.pdf:18",
+            "docwise-web\\backend\\data\\outputs\\49\\ca15577da259479994db9674d70bc9aa_2610.28599v1-mono.pdf:18",
+            "docwise-web\\backend\\data\\outputs\\49\\ca15577da259479994db9674d70bc9aa_2610.28599v1-mono.pdf:18",
+            "docwise-web\\backend\\data\\outputs\\49\\ca15577da259479994db9674d70bc9aa_2610.28599v1-mono.pdf:18",
+            "docwise-web\\backend\\data\\outputs\\49\\ca15577da259479994db9674d70bc9aa_2610.28599v1-mono.pdf:18",
+            "docwise-web\\backend\\data\\outputs\\49\\ca15577da259479994db9674d70bc9aa_2610.28599v1-mono.pdf:18",
+            "docwise-web\\backend\\data\\outputs\\49\\ca15577da259479994db9674d70bc9aa_2610.28599v1-mono.pdf:18",
+            "docwise-web\\backend\\data\\outputs\\49\\ca15577da259479994db9674d70bc9aa_2610.28599v1-mono.pdf:18",
+            "docwise-web\\backend\\data\\outputs\\49\\ca15577da259479994db9674d70bc9aa_2610.28599v1-mono.pdf:18"
+          ],
+          "meta": {
+            "https://doi.org": 1,
+            "https://arxiv.org": 2,
+            "http://www.w3.org": 1,
+            "http://purl.org": 6,
+            "http://ns.adobe.com": 3,
+            "http://creativecommons.org": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "docwise-web\\backend\\data\\outputs\\49\\result.json",
+      "hits": {
+        "email": {
+          "count": 2,
+          "locations": [
+            "docwise-web\\backend\\data\\outputs\\49\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\49\\result.json:1"
+          ],
+          "meta": {}
+        },
+        "url_host": {
+          "count": 2,
+          "locations": [
+            "docwise-web\\backend\\data\\outputs\\49\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\49\\result.json:1"
+          ],
+          "meta": {
+            "https://doi.org": 2
+          }
+        }
+      }
+    },
+    {
+      "file": "docwise-web\\backend\\data\\outputs\\50\\4542e5eb47674ff0b9bc2c017a71626c_2610.28599v1-dual.pdf",
+      "hits": {
+        "url_host": {
+          "count": 14,
+          "locations": [
+            "docwise-web\\backend\\data\\outputs\\50\\4542e5eb47674ff0b9bc2c017a71626c_2610.28599v1-dual.pdf:9",
+            "docwise-web\\backend\\data\\outputs\\50\\4542e5eb47674ff0b9bc2c017a71626c_2610.28599v1-dual.pdf:9",
+            "docwise-web\\backend\\data\\outputs\\50\\4542e5eb47674ff0b9bc2c017a71626c_2610.28599v1-dual.pdf:17",
+            "docwise-web\\backend\\data\\outputs\\50\\4542e5eb47674ff0b9bc2c017a71626c_2610.28599v1-dual.pdf:18",
+            "docwise-web\\backend\\data\\outputs\\50\\4542e5eb47674ff0b9bc2c017a71626c_2610.28599v1-dual.pdf:18",
+            "docwise-web\\backend\\data\\outputs\\50\\4542e5eb47674ff0b9bc2c017a71626c_2610.28599v1-dual.pdf:18",
+            "docwise-web\\backend\\data\\outputs\\50\\4542e5eb47674ff0b9bc2c017a71626c_2610.28599v1-dual.pdf:18",
+            "docwise-web\\backend\\data\\outputs\\50\\4542e5eb47674ff0b9bc2c017a71626c_2610.28599v1-dual.pdf:18",
+            "docwise-web\\backend\\data\\outputs\\50\\4542e5eb47674ff0b9bc2c017a71626c_2610.28599v1-dual.pdf:18",
+            "docwise-web\\backend\\data\\outputs\\50\\4542e5eb47674ff0b9bc2c017a71626c_2610.28599v1-dual.pdf:18",
+            "docwise-web\\backend\\data\\outputs\\50\\4542e5eb47674ff0b9bc2c017a71626c_2610.28599v1-dual.pdf:18",
+            "docwise-web\\backend\\data\\outputs\\50\\4542e5eb47674ff0b9bc2c017a71626c_2610.28599v1-dual.pdf:18"
+          ],
+          "meta": {
+            "https://doi.org": 1,
+            "https://arxiv.org": 2,
+            "http://www.w3.org": 1,
+            "http://purl.org": 6,
+            "http://ns.adobe.com": 3,
+            "http://creativecommons.org": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "docwise-web\\backend\\data\\outputs\\50\\4542e5eb47674ff0b9bc2c017a71626c_2610.28599v1-mono.pdf",
+      "hits": {
+        "url_host": {
+          "count": 14,
+          "locations": [
+            "docwise-web\\backend\\data\\outputs\\50\\4542e5eb47674ff0b9bc2c017a71626c_2610.28599v1-mono.pdf:9",
+            "docwise-web\\backend\\data\\outputs\\50\\4542e5eb47674ff0b9bc2c017a71626c_2610.28599v1-mono.pdf:9",
+            "docwise-web\\backend\\data\\outputs\\50\\4542e5eb47674ff0b9bc2c017a71626c_2610.28599v1-mono.pdf:17",
+            "docwise-web\\backend\\data\\outputs\\50\\4542e5eb47674ff0b9bc2c017a71626c_2610.28599v1-mono.pdf:18",
+            "docwise-web\\backend\\data\\outputs\\50\\4542e5eb47674ff0b9bc2c017a71626c_2610.28599v1-mono.pdf:18",
+            "docwise-web\\backend\\data\\outputs\\50\\4542e5eb47674ff0b9bc2c017a71626c_2610.28599v1-mono.pdf:18",
+            "docwise-web\\backend\\data\\outputs\\50\\4542e5eb47674ff0b9bc2c017a71626c_2610.28599v1-mono.pdf:18",
+            "docwise-web\\backend\\data\\outputs\\50\\4542e5eb47674ff0b9bc2c017a71626c_2610.28599v1-mono.pdf:18",
+            "docwise-web\\backend\\data\\outputs\\50\\4542e5eb47674ff0b9bc2c017a71626c_2610.28599v1-mono.pdf:18",
+            "docwise-web\\backend\\data\\outputs\\50\\4542e5eb47674ff0b9bc2c017a71626c_2610.28599v1-mono.pdf:18",
+            "docwise-web\\backend\\data\\outputs\\50\\4542e5eb47674ff0b9bc2c017a71626c_2610.28599v1-mono.pdf:18",
+            "docwise-web\\backend\\data\\outputs\\50\\4542e5eb47674ff0b9bc2c017a71626c_2610.28599v1-mono.pdf:18"
+          ],
+          "meta": {
+            "https://doi.org": 1,
+            "https://arxiv.org": 2,
+            "http://www.w3.org": 1,
+            "http://purl.org": 6,
+            "http://ns.adobe.com": 3,
+            "http://creativecommons.org": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "docwise-web\\backend\\data\\outputs\\50\\result.json",
+      "hits": {
+        "email": {
+          "count": 2,
+          "locations": [
+            "docwise-web\\backend\\data\\outputs\\50\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\50\\result.json:1"
+          ],
+          "meta": {}
+        },
+        "url_host": {
+          "count": 2,
+          "locations": [
+            "docwise-web\\backend\\data\\outputs\\50\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\50\\result.json:1"
+          ],
+          "meta": {
+            "https://doi.org": 2
+          }
+        }
+      }
+    },
+    {
+      "file": "docwise-web\\backend\\data\\outputs\\56\\result.json",
+      "hits": {
+        "email": {
+          "count": 12,
+          "locations": [
+            "docwise-web\\backend\\data\\outputs\\56\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\56\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\56\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\56\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\56\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\56\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\56\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\56\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\56\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\56\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\56\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\56\\result.json:1"
+          ],
+          "meta": {}
+        },
+        "url_host": {
+          "count": 4,
+          "locations": [
+            "docwise-web\\backend\\data\\outputs\\56\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\56\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\56\\result.json:1",
+            "docwise-web\\backend\\data\\outputs\\56\\result.json:1"
+          ],
+          "meta": {
+            "https://doi.org": 2,
+            "https://api.semanticscholar.org": 2
+          }
+        }
+      }
+    }
+  ]
+}

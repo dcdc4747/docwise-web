@@ -1,0 +1,467 @@
+{
+  "normalization": "doclayout_engine->babeldoc, docengine->pdf2zh (及其异常类名)；仅用于判断是否除改名外无改动",
+  "pdf2zh_vs_docengine": [
+    {
+      "file": "docengine/__init__.py",
+      "upstream_lines": 15,
+      "local_lines": 14,
+      "identical_after_rename_normalization": false,
+      "added_lines": 0,
+      "removed_lines": 1
+    },
+    {
+      "file": "docengine/cache.py",
+      "upstream_lines": 141,
+      "local_lines": 141,
+      "identical_after_rename_normalization": true,
+      "added_lines": 0,
+      "removed_lines": 0
+    },
+    {
+      "file": "docengine/config.py",
+      "upstream_lines": 214,
+      "local_lines": 214,
+      "identical_after_rename_normalization": false,
+      "added_lines": 1,
+      "removed_lines": 1
+    },
+    {
+      "file": "docengine/converter.py",
+      "upstream_lines": 557,
+      "local_lines": 534,
+      "identical_after_rename_normalization": false,
+      "added_lines": 4,
+      "removed_lines": 27
+    },
+    {
+      "file": "docengine/converter_docx.py",
+      "upstream_lines": 50,
+      "local_lines": 50,
+      "identical_after_rename_normalization": true,
+      "added_lines": 0,
+      "removed_lines": 0
+    },
+    {
+      "file": "docengine/doclayout.py",
+      "upstream_lines": 223,
+      "local_lines": 223,
+      "identical_after_rename_normalization": true,
+      "added_lines": 0,
+      "removed_lines": 0
+    },
+    {
+      "file": "docengine/high_level.py",
+      "upstream_lines": 700,
+      "local_lines": 540,
+      "identical_after_rename_normalization": false,
+      "added_lines": 53,
+      "removed_lines": 213
+    },
+    {
+      "file": "docengine/ocr.py",
+      "upstream_lines": 161,
+      "local_lines": 161,
+      "identical_after_rename_normalization": true,
+      "added_lines": 0,
+      "removed_lines": 0
+    },
+    {
+      "file": "docengine/pdfinterp.py",
+      "upstream_lines": 366,
+      "local_lines": 366,
+      "identical_after_rename_normalization": true,
+      "added_lines": 0,
+      "removed_lines": 0
+    },
+    {
+      "file": "docengine/translator.py",
+      "upstream_lines": 1189,
+      "local_lines": 1205,
+      "identical_after_rename_normalization": false,
+      "added_lines": 41,
+      "removed_lines": 25
+    }
+  ],
+  "babeldoc_vs_doclayout_engine": [
+    {
+      "file": "doclayout_engine/__init__.py",
+      "upstream_lines": 1,
+      "local_lines": 1,
+      "identical_after_rename_normalization": true,
+      "added_lines": 0,
+      "removed_lines": 0
+    },
+    {
+      "file": "doclayout_engine/const.py",
+      "upstream_lines": 42,
+      "local_lines": 41,
+      "identical_after_rename_normalization": false,
+      "added_lines": 0,
+      "removed_lines": 1
+    },
+    {
+      "file": "doclayout_engine/converter.py",
+      "upstream_lines": 515,
+      "local_lines": 515,
+      "identical_after_rename_normalization": true,
+      "added_lines": 0,
+      "removed_lines": 0
+    },
+    {
+      "file": "doclayout_engine/high_level.py",
+      "upstream_lines": 809,
+      "local_lines": 809,
+      "identical_after_rename_normalization": true,
+      "added_lines": 0,
+      "removed_lines": 0
+    },
+    {
+      "file": "doclayout_engine/main.py",
+      "upstream_lines": 520,
+      "local_lines": 520,
+      "identical_after_rename_normalization": true,
+      "added_lines": 0,
+      "removed_lines": 0
+    },
+    {
+      "file": "doclayout_engine/pdfinterp.py",
+      "upstream_lines": 476,
+      "local_lines": 476,
+      "identical_after_rename_normalization": true,
+      "added_lines": 0,
+      "removed_lines": 0
+    },
+    {
+      "file": "doclayout_engine/progress_monitor.py",
+      "upstream_lines": 315,
+      "local_lines": 315,
+      "identical_after_rename_normalization": true,
+      "added_lines": 0,
+      "removed_lines": 0
+    },
+    {
+      "file": "doclayout_engine/result_merger.py",
+      "upstream_lines": 130,
+      "local_lines": 130,
+      "identical_after_rename_normalization": true,
+      "added_lines": 0,
+      "removed_lines": 0
+    },
+    {
+      "file": "doclayout_engine/split_manager.py",
+      "upstream_lines": 67,
+      "local_lines": 67,
+      "identical_after_rename_normalization": true,
+      "added_lines": 0,
+      "removed_lines": 0
+    },
+    {
+      "file": "doclayout_engine/translation_config.py",
+      "upstream_lines": 305,
+      "local_lines": 305,
+      "identical_after_rename_normalization": true,
+      "added_lines": 0,
+      "removed_lines": 0
+    },
+    {
+      "file": "doclayout_engine/assets/assets.py",
+      "upstream_lines": 487,
+      "local_lines": 487,
+      "identical_after_rename_normalization": true,
+      "added_lines": 0,
+      "removed_lines": 0
+    },
+    {
+      "file": "doclayout_engine/assets/embedding_assets_metadata.py",
+      "upstream_lines": 459,
+      "local_lines": 456,
+      "identical_after_rename_normalization": false,
+      "added_lines": 0,
+      "removed_lines": 3
+    },
+    {
+      "file": "doclayout_engine/asynchronize/__init__.py",
+      "upstream_lines": 51,
+      "local_lines": 51,
+      "identical_after_rename_normalization": true,
+      "added_lines": 0,
+      "removed_lines": 0
+    },
+    {
+      "file": "doclayout_engine/document_il/__init__.py",
+      "upstream_lines": 47,
+      "local_lines": 47,
+      "identical_after_rename_normalization": true,
+      "added_lines": 0,
+      "removed_lines": 0
+    },
+    {
+      "file": "doclayout_engine/document_il/il_version_1.py",
+      "upstream_lines": 874,
+      "local_lines": 874,
+      "identical_after_rename_normalization": true,
+      "added_lines": 0,
+      "removed_lines": 0
+    },
+    {
+      "file": "doclayout_engine/document_il/xml_converter.py",
+      "upstream_lines": 51,
+      "local_lines": 51,
+      "identical_after_rename_normalization": true,
+      "added_lines": 0,
+      "removed_lines": 0
+    },
+    {
+      "file": "doclayout_engine/document_il/backend/__init__.py",
+      "upstream_lines": 0,
+      "local_lines": 0,
+      "identical_after_rename_normalization": true,
+      "added_lines": 0,
+      "removed_lines": 0
+    },
+    {
+      "file": "doclayout_engine/document_il/backend/pdf_creater.py",
+      "upstream_lines": 870,
+      "local_lines": 870,
+      "identical_after_rename_normalization": true,
+      "added_lines": 0,
+      "removed_lines": 0
+    },
+    {
+      "file": "doclayout_engine/document_il/doclayout_engine_exception/engine_errors.py",
+      "upstream_lines": 3,
+      "local_lines": 3,
+      "identical_after_rename_normalization": true,
+      "added_lines": 0,
+      "removed_lines": 0
+    },
+    {
+      "file": "doclayout_engine/document_il/frontend/__init__.py",
+      "upstream_lines": 0,
+      "local_lines": 0,
+      "identical_after_rename_normalization": true,
+      "added_lines": 0,
+      "removed_lines": 0
+    },
+    {
+      "file": "doclayout_engine/document_il/frontend/il_creater.py",
+      "upstream_lines": 621,
+      "local_lines": 621,
+      "identical_after_rename_normalization": true,
+      "added_lines": 0,
+      "removed_lines": 0
+    },
+    {
+      "file": "doclayout_engine/document_il/midend/__init__.py",
+      "upstream_lines": 0,
+      "local_lines": 0,
+      "identical_after_rename_normalization": true,
+      "added_lines": 0,
+      "removed_lines": 0
+    },
+    {
+      "file": "doclayout_engine/document_il/midend/add_debug_information.py",
+      "upstream_lines": 138,
+      "local_lines": 138,
+      "identical_after_rename_normalization": true,
+      "added_lines": 0,
+      "removed_lines": 0
+    },
+    {
+      "file": "doclayout_engine/document_il/midend/detect_scanned_file.py",
+      "upstream_lines": 128,
+      "local_lines": 128,
+      "identical_after_rename_normalization": true,
+      "added_lines": 0,
+      "removed_lines": 0
+    },
+    {
+      "file": "doclayout_engine/document_il/midend/il_translator.py",
+      "upstream_lines": 625,
+      "local_lines": 625,
+      "identical_after_rename_normalization": true,
+      "added_lines": 0,
+      "removed_lines": 0
+    },
+    {
+      "file": "doclayout_engine/document_il/midend/il_translator_llm_only.py",
+      "upstream_lines": 411,
+      "local_lines": 411,
+      "identical_after_rename_normalization": true,
+      "added_lines": 0,
+      "removed_lines": 0
+    },
+    {
+      "file": "doclayout_engine/document_il/midend/layout_parser.py",
+      "upstream_lines": 152,
+      "local_lines": 152,
+      "identical_after_rename_normalization": true,
+      "added_lines": 0,
+      "removed_lines": 0
+    },
+    {
+      "file": "doclayout_engine/document_il/midend/paragraph_finder.py",
+      "upstream_lines": 478,
+      "local_lines": 478,
+      "identical_after_rename_normalization": true,
+      "added_lines": 0,
+      "removed_lines": 0
+    },
+    {
+      "file": "doclayout_engine/document_il/midend/remove_descent.py",
+      "upstream_lines": 168,
+      "local_lines": 168,
+      "identical_after_rename_normalization": true,
+      "added_lines": 0,
+      "removed_lines": 0
+    },
+    {
+      "file": "doclayout_engine/document_il/midend/styles_and_formulas.py",
+      "upstream_lines": 769,
+      "local_lines": 769,
+      "identical_after_rename_normalization": true,
+      "added_lines": 0,
+      "removed_lines": 0
+    },
+    {
+      "file": "doclayout_engine/document_il/midend/table_parser.py",
+      "upstream_lines": 164,
+      "local_lines": 164,
+      "identical_after_rename_normalization": true,
+      "added_lines": 0,
+      "removed_lines": 0
+    },
+    {
+      "file": "doclayout_engine/document_il/midend/typesetting.py",
+      "upstream_lines": 1004,
+      "local_lines": 974,
+      "identical_after_rename_normalization": false,
+      "added_lines": 2,
+      "removed_lines": 32
+    },
+    {
+      "file": "doclayout_engine/document_il/translator/__init__.py",
+      "upstream_lines": 0,
+      "local_lines": 0,
+      "identical_after_rename_normalization": true,
+      "added_lines": 0,
+      "removed_lines": 0
+    },
+    {
+      "file": "doclayout_engine/document_il/translator/cache.py",
+      "upstream_lines": 146,
+      "local_lines": 146,
+      "identical_after_rename_normalization": true,
+      "added_lines": 0,
+      "removed_lines": 0
+    },
+    {
+      "file": "doclayout_engine/document_il/translator/translator.py",
+      "upstream_lines": 271,
+      "local_lines": 271,
+      "identical_after_rename_normalization": true,
+      "added_lines": 0,
+      "removed_lines": 0
+    },
+    {
+      "file": "doclayout_engine/document_il/utils/atomic_integer.py",
+      "upstream_lines": 26,
+      "local_lines": 26,
+      "identical_after_rename_normalization": true,
+      "added_lines": 0,
+      "removed_lines": 0
+    },
+    {
+      "file": "doclayout_engine/document_il/utils/fontmap.py",
+      "upstream_lines": 254,
+      "local_lines": 254,
+      "identical_after_rename_normalization": true,
+      "added_lines": 0,
+      "removed_lines": 0
+    },
+    {
+      "file": "doclayout_engine/document_il/utils/layout_helper.py",
+      "upstream_lines": 470,
+      "local_lines": 470,
+      "identical_after_rename_normalization": true,
+      "added_lines": 0,
+      "removed_lines": 0
+    },
+    {
+      "file": "doclayout_engine/document_il/utils/priority_thread_pool_executor.py",
+      "upstream_lines": 259,
+      "local_lines": 259,
+      "identical_after_rename_normalization": true,
+      "added_lines": 0,
+      "removed_lines": 0
+    },
+    {
+      "file": "doclayout_engine/document_il/utils/style_helper.py",
+      "upstream_lines": 86,
+      "local_lines": 86,
+      "identical_after_rename_normalization": true,
+      "added_lines": 0,
+      "removed_lines": 0
+    },
+    {
+      "file": "doclayout_engine/docvision/__init__.py",
+      "upstream_lines": 0,
+      "local_lines": 0,
+      "identical_after_rename_normalization": true,
+      "added_lines": 0,
+      "removed_lines": 0
+    },
+    {
+      "file": "doclayout_engine/docvision/doclayout.py",
+      "upstream_lines": 294,
+      "local_lines": 294,
+      "identical_after_rename_normalization": true,
+      "added_lines": 0,
+      "removed_lines": 0
+    },
+    {
+      "file": "doclayout_engine/docvision/rpc_doclayout.py",
+      "upstream_lines": 304,
+      "local_lines": 304,
+      "identical_after_rename_normalization": true,
+      "added_lines": 0,
+      "removed_lines": 0
+    },
+    {
+      "file": "doclayout_engine/docvision/table_detection/rapidocr.py",
+      "upstream_lines": 316,
+      "local_lines": 316,
+      "identical_after_rename_normalization": true,
+      "added_lines": 0,
+      "removed_lines": 0
+    }
+  ],
+  "pdf2zh_vs_docengine_summary": {
+    "local_files": 10,
+    "matched_upstream": 10,
+    "identical_after_rename_normalization": 5,
+    "modified": [
+      "docengine/__init__.py",
+      "docengine/config.py",
+      "docengine/converter.py",
+      "docengine/high_level.py",
+      "docengine/translator.py"
+    ],
+    "only_local": [],
+    "added_lines_total": 99,
+    "removed_lines_total": 267
+  },
+  "babeldoc_vs_doclayout_engine_summary": {
+    "local_files": 44,
+    "matched_upstream": 44,
+    "identical_after_rename_normalization": 41,
+    "modified": [
+      "doclayout_engine/const.py",
+      "doclayout_engine/assets/embedding_assets_metadata.py",
+      "doclayout_engine/document_il/midend/typesetting.py"
+    ],
+    "only_local": [],
+    "added_lines_total": 2,
+    "removed_lines_total": 36
+  }
+}

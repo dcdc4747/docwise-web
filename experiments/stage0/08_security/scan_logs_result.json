@@ -1,0 +1,216 @@
+{
+  "summary": {
+    "mode": "log",
+    "files_scanned": 5,
+    "binary_skipped": 5,
+    "by_category": {
+      "url_host": {
+        "count": 59816,
+        "files": 4,
+        "sample_locations": [
+          "docwise-web\\backend\\data\\logs\\docwise.log:2",
+          "docwise-web\\backend\\data\\logs\\docwise.log:7",
+          "docwise-web\\backend\\data\\logs\\docwise.log:9",
+          "docwise-web\\backend\\data\\logs\\docwise.log.1:2",
+          "docwise-web\\backend\\data\\logs\\docwise.log.1:6",
+          "docwise-web\\backend\\data\\logs\\docwise.log.1:7",
+          "docwise-web\\backend\\data\\logs\\docwise.log.3:3",
+          "docwise-web\\backend\\data\\logs\\docwise.log.3:9",
+          "docwise-web\\backend\\data\\logs\\docwise.log.3:10",
+          "_历史归档\\旧归档\\日志与临时\\.demo-server.err.log:2",
+          "_历史归档\\旧归档\\日志与临时\\.demo-server.err.log:9"
+        ],
+        "meta": {
+          "http://192.168.1.49:": 820,
+          "http://testserver": 58509,
+          "https://api.deepseek.com": 432,
+          "http://192.168.1.147:": 4,
+          "https://sqlalche.me": 6,
+          "http://10.163.110.217:": 3,
+          "http://10.104.101.217:": 1,
+          "https://pydantic.dev": 3,
+          "http://192.168.102.107:": 27,
+          "http://10.117.58.217:": 10,
+          "http://0.0.0.0:8000": 1
+        }
+      },
+      "win_user_path": {
+        "count": 1006,
+        "files": 3,
+        "sample_locations": [
+          "docwise-web\\backend\\data\\logs\\docwise.log:843",
+          "docwise-web\\backend\\data\\logs\\docwise.log:844",
+          "docwise-web\\backend\\data\\logs\\docwise.log:845",
+          "docwise-web\\backend\\data\\logs\\docwise.log.1:679",
+          "docwise-web\\backend\\data\\logs\\docwise.log.1:680",
+          "docwise-web\\backend\\data\\logs\\docwise.log.1:681",
+          "docwise-web\\backend\\data\\logs\\docwise.log.3:561",
+          "docwise-web\\backend\\data\\logs\\docwise.log.3:562",
+          "docwise-web\\backend\\data\\logs\\docwise.log.3:563"
+        ],
+        "meta": {}
+      }
+    }
+  },
+  "files_with_hits": [
+    {
+      "file": "docwise-web\\backend\\data\\logs\\docwise.log",
+      "hits": {
+        "url_host": {
+          "count": 21006,
+          "locations": [
+            "docwise-web\\backend\\data\\logs\\docwise.log:2",
+            "docwise-web\\backend\\data\\logs\\docwise.log:7",
+            "docwise-web\\backend\\data\\logs\\docwise.log:9",
+            "docwise-web\\backend\\data\\logs\\docwise.log:10",
+            "docwise-web\\backend\\data\\logs\\docwise.log:11",
+            "docwise-web\\backend\\data\\logs\\docwise.log:12",
+            "docwise-web\\backend\\data\\logs\\docwise.log:13",
+            "docwise-web\\backend\\data\\logs\\docwise.log:14",
+            "docwise-web\\backend\\data\\logs\\docwise.log:16",
+            "docwise-web\\backend\\data\\logs\\docwise.log:17",
+            "docwise-web\\backend\\data\\logs\\docwise.log:18",
+            "docwise-web\\backend\\data\\logs\\docwise.log:19"
+          ],
+          "meta": {
+            "http://192.168.1.49:": 234,
+            "http://testserver": 20464,
+            "https://api.deepseek.com": 299,
+            "http://192.168.1.147:": 4,
+            "https://sqlalche.me": 1,
+            "http://10.163.110.217:": 3,
+            "http://10.104.101.217:": 1
+          }
+        },
+        "win_user_path": {
+          "count": 326,
+          "locations": [
+            "docwise-web\\backend\\data\\logs\\docwise.log:843",
+            "docwise-web\\backend\\data\\logs\\docwise.log:844",
+            "docwise-web\\backend\\data\\logs\\docwise.log:845",
+            "docwise-web\\backend\\data\\logs\\docwise.log:1306",
+            "docwise-web\\backend\\data\\logs\\docwise.log:1310",
+            "docwise-web\\backend\\data\\logs\\docwise.log:1316",
+            "docwise-web\\backend\\data\\logs\\docwise.log:1321",
+            "docwise-web\\backend\\data\\logs\\docwise.log:1328",
+            "docwise-web\\backend\\data\\logs\\docwise.log:1329",
+            "docwise-web\\backend\\data\\logs\\docwise.log:1570",
+            "docwise-web\\backend\\data\\logs\\docwise.log:2446",
+            "docwise-web\\backend\\data\\logs\\docwise.log:2447"
+          ],
+          "meta": {}
+        }
+      }
+    },
+    {
+      "file": "docwise-web\\backend\\data\\logs\\docwise.log.1",
+      "hits": {
+        "url_host": {
+          "count": 20315,
+          "locations": [
+            "docwise-web\\backend\\data\\logs\\docwise.log.1:2",
+            "docwise-web\\backend\\data\\logs\\docwise.log.1:6",
+            "docwise-web\\backend\\data\\logs\\docwise.log.1:7",
+            "docwise-web\\backend\\data\\logs\\docwise.log.1:8",
+            "docwise-web\\backend\\data\\logs\\docwise.log.1:9",
+            "docwise-web\\backend\\data\\logs\\docwise.log.1:11",
+            "docwise-web\\backend\\data\\logs\\docwise.log.1:17",
+            "docwise-web\\backend\\data\\logs\\docwise.log.1:18",
+            "docwise-web\\backend\\data\\logs\\docwise.log.1:19",
+            "docwise-web\\backend\\data\\logs\\docwise.log.1:26",
+            "docwise-web\\backend\\data\\logs\\docwise.log.1:28",
+            "docwise-web\\backend\\data\\logs\\docwise.log.1:29"
+          ],
+          "meta": {
+            "http://192.168.1.49:": 309,
+            "https://api.deepseek.com": 126,
+            "http://testserver": 19877,
+            "https://pydantic.dev": 3
+          }
+        },
+        "win_user_path": {
+          "count": 333,
+          "locations": [
+            "docwise-web\\backend\\data\\logs\\docwise.log.1:679",
+            "docwise-web\\backend\\data\\logs\\docwise.log.1:680",
+            "docwise-web\\backend\\data\\logs\\docwise.log.1:681",
+            "docwise-web\\backend\\data\\logs\\docwise.log.1:1142",
+            "docwise-web\\backend\\data\\logs\\docwise.log.1:1146",
+            "docwise-web\\backend\\data\\logs\\docwise.log.1:1152",
+            "docwise-web\\backend\\data\\logs\\docwise.log.1:1157",
+            "docwise-web\\backend\\data\\logs\\docwise.log.1:1164",
+            "docwise-web\\backend\\data\\logs\\docwise.log.1:1165",
+            "docwise-web\\backend\\data\\logs\\docwise.log.1:1406",
+            "docwise-web\\backend\\data\\logs\\docwise.log.1:2166",
+            "docwise-web\\backend\\data\\logs\\docwise.log.1:2167"
+          ],
+          "meta": {}
+        }
+      }
+    },
+    {
+      "file": "docwise-web\\backend\\data\\logs\\docwise.log.3",
+      "hits": {
+        "url_host": {
+          "count": 18493,
+          "locations": [
+            "docwise-web\\backend\\data\\logs\\docwise.log.3:3",
+            "docwise-web\\backend\\data\\logs\\docwise.log.3:9",
+            "docwise-web\\backend\\data\\logs\\docwise.log.3:10",
+            "docwise-web\\backend\\data\\logs\\docwise.log.3:11",
+            "docwise-web\\backend\\data\\logs\\docwise.log.3:18",
+            "docwise-web\\backend\\data\\logs\\docwise.log.3:20",
+            "docwise-web\\backend\\data\\logs\\docwise.log.3:21",
+            "docwise-web\\backend\\data\\logs\\docwise.log.3:22",
+            "docwise-web\\backend\\data\\logs\\docwise.log.3:23",
+            "docwise-web\\backend\\data\\logs\\docwise.log.3:24",
+            "docwise-web\\backend\\data\\logs\\docwise.log.3:25",
+            "docwise-web\\backend\\data\\logs\\docwise.log.3:32"
+          ],
+          "meta": {
+            "http://192.168.1.49:": 276,
+            "http://testserver": 18168,
+            "http://192.168.102.107:": 27,
+            "https://api.deepseek.com": 7,
+            "http://10.117.58.217:": 10,
+            "https://sqlalche.me": 5
+          }
+        },
+        "win_user_path": {
+          "count": 347,
+          "locations": [
+            "docwise-web\\backend\\data\\logs\\docwise.log.3:561",
+            "docwise-web\\backend\\data\\logs\\docwise.log.3:562",
+            "docwise-web\\backend\\data\\logs\\docwise.log.3:563",
+            "docwise-web\\backend\\data\\logs\\docwise.log.3:882",
+            "docwise-web\\backend\\data\\logs\\docwise.log.3:886",
+            "docwise-web\\backend\\data\\logs\\docwise.log.3:892",
+            "docwise-web\\backend\\data\\logs\\docwise.log.3:897",
+            "docwise-web\\backend\\data\\logs\\docwise.log.3:904",
+            "docwise-web\\backend\\data\\logs\\docwise.log.3:905",
+            "docwise-web\\backend\\data\\logs\\docwise.log.3:1122",
+            "docwise-web\\backend\\data\\logs\\docwise.log.3:1745",
+            "docwise-web\\backend\\data\\logs\\docwise.log.3:1746"
+          ],
+          "meta": {}
+        }
+      }
+    },
+    {
+      "file": "_历史归档\\旧归档\\日志与临时\\.demo-server.err.log",
+      "hits": {
+        "url_host": {
+          "count": 2,
+          "locations": [
+            "_历史归档\\旧归档\\日志与临时\\.demo-server.err.log:2",
+            "_历史归档\\旧归档\\日志与临时\\.demo-server.err.log:9"
+          ],
+          "meta": {
+            "http://192.168.1.49:": 1,
+            "http://0.0.0.0:8000": 1
+          }
+        }
+      }
+    }
+  ]
+}

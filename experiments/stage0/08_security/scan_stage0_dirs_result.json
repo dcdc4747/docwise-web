@@ -1,0 +1,681 @@
+{
+  "summary": {
+    "mode": "paths",
+    "files_scanned": 57,
+    "binary_skipped": 0,
+    "by_category": {
+      "url_host": {
+        "count": 378,
+        "files": 18,
+        "sample_locations": [
+          "docwise-web\\experiments\\stage0\\generate_text_items.py:18",
+          "docwise-web\\experiments\\stage0\\judge_baseline.py:14",
+          "docwise-web\\experiments\\stage0\\probe_t5.py:8",
+          "docwise-web\\experiments\\stage0\\visual_probe.py:15",
+          "docwise-web\\experiments\\stage0\\05_hybrid\\run_hybrid.py:21",
+          "docwise-web\\experiments\\stage0\\06a_vision\\run_vision_baseline.py:42",
+          "docwise-web\\experiments\\stage0\\07_mcp\\zotero_readonly_poc.py:93",
+          "docwise-web\\experiments\\stage0\\07_mcp\\zotero_readonly_poc.py:114",
+          "docwise-web\\experiments\\stage0\\07_mcp\\fixtures\\zotero_sample_fixture.json:3",
+          "docwise-web\\experiments\\stage0\\07_mcp\\fixtures\\zotero_sample_fixture.json:9",
+          "docwise-web\\experiments\\stage0\\07_mcp\\fixtures\\zotero_sample_fixture.json:26",
+          "docwise-web\\experiments\\stage0\\07_mcp\\results\\mcp_call_mcpserver_invalid_limit.json:14",
+          "docwise-web\\experiments\\stage0\\07_mcp\\results\\mcp_call_mcpserver_invalid_limit.json:20",
+          "docwise-web\\experiments\\stage0\\07_mcp\\results\\mcp_inprocess_probes.json:54",
+          "docwise-web\\experiments\\stage0\\07_mcp\\results\\mcp_inprocess_probes.json:56",
+          "docwise-web\\experiments\\stage0\\07_mcp\\results\\mcp_inprocess_probes.json:66",
+          "docwise-web\\experiments\\stage0\\07_mcp\\results\\mcp_poc_result.json:209",
+          "docwise-web\\experiments\\stage0\\07_mcp\\results\\mcp_poc_result.json:211",
+          "docwise-web\\experiments\\stage0\\07_mcp\\results\\mcp_poc_result.json:221",
+          "docwise-web\\experiments\\stage0\\07_mcp\\results\\mcp_stdio_mcpserver.json:126",
+          "docwise-web\\experiments\\stage0\\07_mcp\\results\\mcp_stdio_mcpserver.json:132",
+          "docwise-web\\experiments\\stage0\\07_mcp\\results\\zotero_poc_result.json:46",
+          "docwise-web\\experiments\\stage0\\07_mcp\\results\\zotero_poc_result.json:54",
+          "docwise-web\\experiments\\stage0\\07_mcp\\results\\zotero_poc_result.json:58",
+          "docwise-web\\experiments\\stage0\\08_security\\scan_engine_logs_result.json:70"
+        ],
+        "meta": {
+          "https://api.deepseek.com": 18,
+          "https://open.bigmodel.cn": 8,
+          "https://api.siliconflow.cn": 3,
+          "http://127.0.0.1:23119": 2,
+          "https://api.zotero.org": 12,
+          "https://example.invalid": 1,
+          "https://errors.pydantic.dev": 18,
+          "https://www.hanspub.org": 3,
+          "https://doi.org": 16,
+          "http://creativecommons.org": 14,
+          "https://www.cac.gov.cn": 3,
+          "https://openstd.samr.gov.cn": 3,
+          "https://link.cnki.net": 3,
+          "https://chemrxiv.org": 6,
+          "https://arxiv.org": 7,
+          "http://www.w3.org": 10,
+          "http://purl.org": 12,
+          "http://ns.adobe.com": 5,
+          "https://api.semanticscholar.org": 2,
+          "http://192.168.1.49:": 5,
+          "http://testserver": 4,
+          "http://192.168.1.147:": 2,
+          "https://sqlalche.me": 3,
+          "http://10.163.110.217:": 2,
+          "http://10.104.101.217:": 2,
+          "https://pydantic.dev": 2,
+          "http://192.168.102.107:": 2,
+          "http://10.117.58.217:": 2,
+          "http://0.0.0.0:8000": 2,
+          "http://127.0.0.1:8000": 6,
+          "https://docs.astral.sh": 3,
+          "https://bun.sh": 3,
+          "https://img.shields.io": 2,
+          "http://localhost:5173": 3,
+          "https://api.openai.com": 3,
+          "https://dashscope.aliyuncs.com": 3,
+          "https://api.moonshot.cn": 2,
+          "https://openrouter.ai": 2,
+          "http://127.0.0.1:11434": 3,
+          "http://192.168.1.5:5173）；": 2,
+          "http://127.0.0.1:5173": 3,
+          "http://localhost:4173": 2,
+          "http://127.0.0.1:4173": 2,
+          "http://[::1]:7897`，那种方括号**合法且必要**，动不得。NO_PROXY": 2,
+          "http://%s:": 2,
+          "http://127.0.0.1:1": 2,
+          "http://[::1]:7897": 2,
+          "http://127.0.0.1:7897": 2,
+          "https://pypi.org": 2,
+          "https://files.pythonhosted.org": 2,
+          "http://localhost:5199`（Vite": 2,
+          "http://127.0.0.1:8000`）。": 2,
+          "https://cloud.tencent.com.cn": 2,
+          "https://www.bilibili.com": 2,
+          "https://github.com": 15,
+          "https://www.datacamp.com": 2,
+          "http://127.0.0.1:5173`": 2,
+          "https://apastyle.apa.org": 3,
+          "http://www.ewh.ieee.org": 2,
+          "https://www.iwssip.org": 2,
+          "https://pdf.hanspub.org": 2,
+          "https://fsf.org": 2,
+          "https://www.gnu.org": 2,
+          "https://citationstyles.org": 3,
+          "http://www.zotero.org": 5,
+          "https://zotero.org": 2,
+          "https://orcid.org": 4,
+          "https://libguides.norquest.ca": 2,
+          "https://std.samr.gov.cn": 3,
+          "https://journals.ieeeauthorcenter.ieee.org": 2,
+          "http://twitter.com": 2,
+          "http://giuseppesilano.net": 2,
+          "https://url.com": 2,
+          "https://URL.com": 2,
+          "https://archive.org": 2,
+          "https://www.oxfordartonline.com": 2,
+          "https://aka.ms": 4,
+          "https://raw.githubusercontent.com": 2,
+          "http://www.color.org": 2,
+          "https://translate.google.com": 2,
+          "https://www.bing.com": 2,
+          "https://deeplx.owo.network": 2,
+          "https://api.deepl.com": 2,
+          "http://127.0.0.1:9997": 2,
+          "https://xxx.openai.azure.com": 2,
+          "https://api-inference.modelscope.cn": 2,
+          "https://bigmodel.cn": 2,
+          "https://docs.siliconflow.cn": 2,
+          "https://doc.302.ai": 2,
+          "https://api.302.ai": 2,
+          "https://ai.google.dev": 2,
+          "https://generativelanguage.googleapis.com": 2,
+          "https://api.translator.azure.cn": 2,
+          "https://docs.x.ai": 2,
+          "https://api.x.ai": 2,
+          "https://api.groq.com": 2,
+          "https://platform.minimaxi.com": 2,
+          "https://api.minimax.io": 2,
+          "https://huggingface.co": 2,
+          "https://hf-mirror.com": 2,
+          "https://www.modelscope.cn": 2,
+          "https://stackoverflow.com": 2,
+          "http://relaxng.org": 2,
+          "http://localhost:8000": 2,
+          "https://pypi.tuna.tsinghua.edu.cn": 2,
+          "http://127.0.0.1:8000（后端）。请先启动": 2,
+          "http://192.168.1.5:8000": 3,
+          "http://192.168.1.5:4173": 3,
+          "https://registry.npmmirror.com": 2,
+          "http://mock.local": 2,
+          "http://127.0.0.1:9": 2,
+          "http://`）。": 2,
+          "http://127.0.0.1:${port}": 2,
+          "https://vite.dev": 2
+        }
+      },
+      "win_user_path": {
+        "count": 6,
+        "files": 2,
+        "sample_locations": [
+          "docwise-web\\experiments\\stage0\\07_mcp\\results\\mcp_poc_result.json:22",
+          "docwise-web\\experiments\\stage0\\07_mcp\\results\\zotero_poc_result.json:7",
+          "docwise-web\\experiments\\stage0\\07_mcp\\results\\zotero_poc_result.json:11",
+          "docwise-web\\experiments\\stage0\\07_mcp\\results\\zotero_poc_result.json:15"
+        ],
+        "meta": {}
+      },
+      "email": {
+        "count": 15,
+        "files": 4,
+        "sample_locations": [
+          "docwise-web\\evals\\stage0\\02_eval_set_samples.jsonl:279",
+          "docwise-web\\evals\\stage0\\02_eval_set_samples.jsonl:279",
+          "docwise-web\\evals\\stage0\\02_eval_set_samples.jsonl:279",
+          "docwise-web\\evals\\stage0\\03_answers_locked.jsonl:279",
+          "docwise-web\\evals\\stage0\\03_answers_locked.jsonl:279",
+          "docwise-web\\evals\\stage0\\03_answers_locked.jsonl:279",
+          "docwise-web\\evals\\stage0\\03_baseline_metrics.json:1493",
+          "docwise-web\\evals\\stage0\\03_baseline_metrics.json:1494",
+          "docwise-web\\evals\\stage0\\03_baseline_metrics.json:1494",
+          "docwise-web\\evals\\stage0\\03_judge_results.jsonl:279"
+        ],
+        "meta": {}
+      }
+    }
+  },
+  "files_with_hits": [
+    {
+      "file": "docwise-web\\experiments\\stage0\\generate_text_items.py",
+      "hits": {
+        "url_host": {
+          "count": 1,
+          "locations": [
+            "docwise-web\\experiments\\stage0\\generate_text_items.py:18"
+          ],
+          "meta": {
+            "https://api.deepseek.com": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "docwise-web\\experiments\\stage0\\judge_baseline.py",
+      "hits": {
+        "url_host": {
+          "count": 1,
+          "locations": [
+            "docwise-web\\experiments\\stage0\\judge_baseline.py:14"
+          ],
+          "meta": {
+            "https://api.deepseek.com": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "docwise-web\\experiments\\stage0\\probe_t5.py",
+      "hits": {
+        "url_host": {
+          "count": 1,
+          "locations": [
+            "docwise-web\\experiments\\stage0\\probe_t5.py:8"
+          ],
+          "meta": {
+            "https://open.bigmodel.cn": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "docwise-web\\experiments\\stage0\\visual_probe.py",
+      "hits": {
+        "url_host": {
+          "count": 1,
+          "locations": [
+            "docwise-web\\experiments\\stage0\\visual_probe.py:15"
+          ],
+          "meta": {
+            "https://open.bigmodel.cn": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "docwise-web\\experiments\\stage0\\05_hybrid\\run_hybrid.py",
+      "hits": {
+        "url_host": {
+          "count": 1,
+          "locations": [
+            "docwise-web\\experiments\\stage0\\05_hybrid\\run_hybrid.py:21"
+          ],
+          "meta": {
+            "https://api.siliconflow.cn": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "docwise-web\\experiments\\stage0\\06a_vision\\run_vision_baseline.py",
+      "hits": {
+        "url_host": {
+          "count": 1,
+          "locations": [
+            "docwise-web\\experiments\\stage0\\06a_vision\\run_vision_baseline.py:42"
+          ],
+          "meta": {
+            "https://open.bigmodel.cn": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "docwise-web\\experiments\\stage0\\07_mcp\\zotero_readonly_poc.py",
+      "hits": {
+        "url_host": {
+          "count": 2,
+          "locations": [
+            "docwise-web\\experiments\\stage0\\07_mcp\\zotero_readonly_poc.py:93",
+            "docwise-web\\experiments\\stage0\\07_mcp\\zotero_readonly_poc.py:114"
+          ],
+          "meta": {
+            "http://127.0.0.1:23119": 1,
+            "https://api.zotero.org": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "docwise-web\\experiments\\stage0\\07_mcp\\fixtures\\zotero_sample_fixture.json",
+      "hits": {
+        "url_host": {
+          "count": 6,
+          "locations": [
+            "docwise-web\\experiments\\stage0\\07_mcp\\fixtures\\zotero_sample_fixture.json:3",
+            "docwise-web\\experiments\\stage0\\07_mcp\\fixtures\\zotero_sample_fixture.json:9",
+            "docwise-web\\experiments\\stage0\\07_mcp\\fixtures\\zotero_sample_fixture.json:26",
+            "docwise-web\\experiments\\stage0\\07_mcp\\fixtures\\zotero_sample_fixture.json:39",
+            "docwise-web\\experiments\\stage0\\07_mcp\\fixtures\\zotero_sample_fixture.json:63",
+            "docwise-web\\experiments\\stage0\\07_mcp\\fixtures\\zotero_sample_fixture.json:80"
+          ],
+          "meta": {
+            "https://api.zotero.org": 5,
+            "https://example.invalid": 1
+          }
+        }
+      }
+    },
+    {
+      "file": "docwise-web\\experiments\\stage0\\07_mcp\\results\\mcp_call_mcpserver_invalid_limit.json",
+      "hits": {
+        "url_host": {
+          "count": 2,
+          "locations": [
+            "docwise-web\\experiments\\stage0\\07_mcp\\results\\mcp_call_mcpserver_invalid_limit.json:14",
+            "docwise-web\\experiments\\stage0\\07_mcp\\results\\mcp_call_mcpserver_invalid_limit.json:20"
+          ],
+          "meta": {
+            "https://errors.pydantic.dev": 2
+          }
+        }
+      }
+    },
+    {
+      "file": "docwise-web\\experiments\\stage0\\07_mcp\\results\\mcp_inprocess_probes.json",
+      "hits": {
+        "url_host": {
+          "count": 6,
+          "locations": [
+            "docwise-web\\experiments\\stage0\\07_mcp\\results\\mcp_inprocess_probes.json:54",
+            "docwise-web\\experiments\\stage0\\07_mcp\\results\\mcp_inprocess_probes.json:56",
+            "docwise-web\\experiments\\stage0\\07_mcp\\results\\mcp_inprocess_probes.json:66",
+            "docwise-web\\experiments\\stage0\\07_mcp\\results\\mcp_inprocess_probes.json:68",
+            "docwise-web\\experiments\\stage0\\07_mcp\\results\\mcp_inprocess_probes.json:100",
+            "docwise-web\\experiments\\stage0\\07_mcp\\results\\mcp_inprocess_probes.json:102"
+          ],
+          "meta": {
+            "https://errors.pydantic.dev": 6
+          }
+        }
+      }
+    },
+    {
+      "file": "docwise-web\\experiments\\stage0\\07_mcp\\results\\mcp_poc_result.json",
+      "hits": {
+        "win_user_path": {
+          "count": 1,
+          "locations": [
+            "docwise-web\\experiments\\stage0\\07_mcp\\results\\mcp_poc_result.json:22"
+          ],
+          "meta": {}
+        },
+        "url_host": {
+          "count": 8,
+          "locations": [
+            "docwise-web\\experiments\\stage0\\07_mcp\\results\\mcp_poc_result.json:209",
+            "docwise-web\\experiments\\stage0\\07_mcp\\results\\mcp_poc_result.json:211",
+            "docwise-web\\experiments\\stage0\\07_mcp\\results\\mcp_poc_result.json:221",
+            "docwise-web\\experiments\\stage0\\07_mcp\\results\\mcp_poc_result.json:223",
+            "docwise-web\\experiments\\stage0\\07_mcp\\results\\mcp_poc_result.json:255",
+            "docwise-web\\experiments\\stage0\\07_mcp\\results\\mcp_poc_result.json:257",
+            "docwise-web\\experiments\\stage0\\07_mcp\\results\\mcp_poc_result.json:394",
+            "docwise-web\\experiments\\stage0\\07_mcp\\results\\mcp_poc_result.json:400"
+          ],
+          "meta": {
+            "https://errors.pydantic.dev": 8
+          }
+        }
+      }
+    },
+    {
+      "file": "docwise-web\\experiments\\stage0\\07_mcp\\results\\mcp_stdio_mcpserver.json",
+      "hits": {
+        "url_host": {
+          "count": 2,
+          "locations": [
+            "docwise-web\\experiments\\stage0\\07_mcp\\results\\mcp_stdio_mcpserver.json:126",
+            "docwise-web\\experiments\\stage0\\07_mcp\\results\\mcp_stdio_mcpserver.json:132"
+          ],
+          "meta": {
+            "https://errors.pydantic.dev": 2
+          }
+        }
+      }
+    },
+    {
+      "file": "docwise-web\\experiments\\stage0\\07_mcp\\results\\zotero_poc_result.json",
+      "hits": {
+        "win_user_path": {
+          "count": 5,
+          "locations": [
+            "docwise-web\\experiments\\stage0\\07_mcp\\results\\zotero_poc_result.json:7",
+            "docwise-web\\experiments\\stage0\\07_mcp\\results\\zotero_poc_result.json:11",
+            "docwise-web\\experiments\\stage0\\07_mcp\\results\\zotero_poc_result.json:15",
+            "docwise-web\\experiments\\stage0\\07_mcp\\results\\zotero_poc_result.json:19",
+            "docwise-web\\experiments\\stage0\\07_mcp\\results\\zotero_poc_result.json:23"
+          ],
+          "meta": {}
+        },
+        "url_host": {
+          "count": 7,
+          "locations": [
+            "docwise-web\\experiments\\stage0\\07_mcp\\results\\zotero_poc_result.json:46",
+            "docwise-web\\experiments\\stage0\\07_mcp\\results\\zotero_poc_result.json:54",
+            "docwise-web\\experiments\\stage0\\07_mcp\\results\\zotero_poc_result.json:58",
+            "docwise-web\\experiments\\stage0\\07_mcp\\results\\zotero_poc_result.json:60",
+            "docwise-web\\experiments\\stage0\\07_mcp\\results\\zotero_poc_result.json:73",
+            "docwise-web\\experiments\\stage0\\07_mcp\\results\\zotero_poc_result.json:83",
+            "docwise-web\\experiments\\stage0\\07_mcp\\results\\zotero_poc_result.json:93"
+          ],
+          "meta": {
+            "http://127.0.0.1:23119": 1,
+            "https://api.zotero.org": 6
+          }
+        }
+      }
+    },
+    {
+      "file": "docwise-web\\experiments\\stage0\\08_security\\scan_engine_logs_result.json",
+      "hits": {
+        "url_host": {
+          "count": 57,
+          "locations": [
+            "docwise-web\\experiments\\stage0\\08_security\\scan_engine_logs_result.json:70",
+            "docwise-web\\experiments\\stage0\\08_security\\scan_engine_logs_result.json:71",
+            "docwise-web\\experiments\\stage0\\08_security\\scan_engine_logs_result.json:72",
+            "docwise-web\\experiments\\stage0\\08_security\\scan_engine_logs_result.json:73",
+            "docwise-web\\experiments\\stage0\\08_security\\scan_engine_logs_result.json:74",
+            "docwise-web\\experiments\\stage0\\08_security\\scan_engine_logs_result.json:75",
+            "docwise-web\\experiments\\stage0\\08_security\\scan_engine_logs_result.json:76",
+            "docwise-web\\experiments\\stage0\\08_security\\scan_engine_logs_result.json:77",
+            "docwise-web\\experiments\\stage0\\08_security\\scan_engine_logs_result.json:78",
+            "docwise-web\\experiments\\stage0\\08_security\\scan_engine_logs_result.json:79",
+            "docwise-web\\experiments\\stage0\\08_security\\scan_engine_logs_result.json:80",
+            "docwise-web\\experiments\\stage0\\08_security\\scan_engine_logs_result.json:81"
+          ],
+          "meta": {
+            "https://www.hanspub.org": 3,
+            "https://doi.org": 10,
+            "http://creativecommons.org": 7,
+            "https://www.cac.gov.cn": 3,
+            "https://openstd.samr.gov.cn": 3,
+            "https://link.cnki.net": 3,
+            "https://chemrxiv.org": 6,
+            "https://arxiv.org": 5,
+            "http://www.w3.org": 5,
+            "http://purl.org": 5,
+            "http://ns.adobe.com": 5,
+            "https://api.semanticscholar.org": 2
+          }
+        }
+      }
+    },
+    {
+      "file": "docwise-web\\experiments\\stage0\\08_security\\scan_logs_result.json",
+      "hits": {
+        "url_host": {
+          "count": 30,
+          "locations": [
+            "docwise-web\\experiments\\stage0\\08_security\\scan_logs_result.json:24",
+            "docwise-web\\experiments\\stage0\\08_security\\scan_logs_result.json:25",
+            "docwise-web\\experiments\\stage0\\08_security\\scan_logs_result.json:26",
+            "docwise-web\\experiments\\stage0\\08_security\\scan_logs_result.json:27",
+            "docwise-web\\experiments\\stage0\\08_security\\scan_logs_result.json:28",
+            "docwise-web\\experiments\\stage0\\08_security\\scan_logs_result.json:29",
+            "docwise-web\\experiments\\stage0\\08_security\\scan_logs_result.json:30",
+            "docwise-web\\experiments\\stage0\\08_security\\scan_logs_result.json:31",
+            "docwise-web\\experiments\\stage0\\08_security\\scan_logs_result.json:32",
+            "docwise-web\\experiments\\stage0\\08_security\\scan_logs_result.json:33",
+            "docwise-web\\experiments\\stage0\\08_security\\scan_logs_result.json:34",
+            "docwise-web\\experiments\\stage0\\08_security\\scan_logs_result.json:76"
+          ],
+          "meta": {
+            "http://192.168.1.49:": 5,
+            "http://testserver": 4,
+            "https://api.deepseek.com": 4,
+            "http://192.168.1.147:": 2,
+            "https://sqlalche.me": 3,
+            "http://10.163.110.217:": 2,
+            "http://10.104.101.217:": 2,
+            "https://pydantic.dev": 2,
+            "http://192.168.102.107:": 2,
+            "http://10.117.58.217:": 2,
+            "http://0.0.0.0:8000": 2
+          }
+        }
+      }
+    },
+    {
+      "file": "docwise-web\\experiments\\stage0\\08_security\\scan_tracked_result.json",
+      "hits": {
+        "url_host": {
+          "count": 249,
+          "locations": [
+            "docwise-web\\experiments\\stage0\\08_security\\scan_tracked_result.json:38",
+            "docwise-web\\experiments\\stage0\\08_security\\scan_tracked_result.json:39",
+            "docwise-web\\experiments\\stage0\\08_security\\scan_tracked_result.json:40",
+            "docwise-web\\experiments\\stage0\\08_security\\scan_tracked_result.json:41",
+            "docwise-web\\experiments\\stage0\\08_security\\scan_tracked_result.json:42",
+            "docwise-web\\experiments\\stage0\\08_security\\scan_tracked_result.json:43",
+            "docwise-web\\experiments\\stage0\\08_security\\scan_tracked_result.json:44",
+            "docwise-web\\experiments\\stage0\\08_security\\scan_tracked_result.json:45",
+            "docwise-web\\experiments\\stage0\\08_security\\scan_tracked_result.json:46",
+            "docwise-web\\experiments\\stage0\\08_security\\scan_tracked_result.json:47",
+            "docwise-web\\experiments\\stage0\\08_security\\scan_tracked_result.json:48",
+            "docwise-web\\experiments\\stage0\\08_security\\scan_tracked_result.json:49"
+          ],
+          "meta": {
+            "http://127.0.0.1:8000": 6,
+            "https://docs.astral.sh": 3,
+            "https://bun.sh": 3,
+            "https://img.shields.io": 2,
+            "http://localhost:5173": 3,
+            "https://api.deepseek.com": 12,
+            "https://api.openai.com": 3,
+            "https://dashscope.aliyuncs.com": 3,
+            "https://api.moonshot.cn": 2,
+            "https://open.bigmodel.cn": 5,
+            "https://openrouter.ai": 2,
+            "http://127.0.0.1:11434": 3,
+            "https://doi.org": 6,
+            "http://192.168.1.5:5173）；": 2,
+            "http://127.0.0.1:5173": 3,
+            "http://localhost:4173": 2,
+            "http://127.0.0.1:4173": 2,
+            "http://[::1]:7897`，那种方括号**合法且必要**，动不得。NO_PROXY": 2,
+            "http://%s:": 2,
+            "http://127.0.0.1:1": 2,
+            "http://[::1]:7897": 2,
+            "http://127.0.0.1:7897": 2,
+            "https://pypi.org": 2,
+            "https://files.pythonhosted.org": 2,
+            "http://localhost:5199`（Vite": 2,
+            "http://127.0.0.1:8000`）。": 2,
+            "https://cloud.tencent.com.cn": 2,
+            "https://www.bilibili.com": 2,
+            "https://github.com": 12,
+            "https://www.datacamp.com": 2,
+            "http://127.0.0.1:5173`": 2,
+            "https://apastyle.apa.org": 3,
+            "http://www.ewh.ieee.org": 2,
+            "https://www.iwssip.org": 2,
+            "https://arxiv.org": 2,
+            "https://pdf.hanspub.org": 2,
+            "https://fsf.org": 2,
+            "https://www.gnu.org": 2,
+            "https://citationstyles.org": 3,
+            "http://purl.org": 7,
+            "http://www.zotero.org": 5,
+            "https://zotero.org": 2,
+            "https://orcid.org": 4,
+            "http://creativecommons.org": 7,
+            "https://libguides.norquest.ca": 2,
+            "https://std.samr.gov.cn": 3,
+            "https://journals.ieeeauthorcenter.ieee.org": 2,
+            "http://twitter.com": 2,
+            "http://giuseppesilano.net": 2,
+            "https://url.com": 2,
+            "https://URL.com": 2,
+            "https://archive.org": 2,
+            "https://www.oxfordartonline.com": 2,
+            "https://aka.ms": 4,
+            "https://raw.githubusercontent.com": 2,
+            "http://www.color.org": 2,
+            "https://translate.google.com": 2,
+            "https://www.bing.com": 2,
+            "https://deeplx.owo.network": 2,
+            "https://api.deepl.com": 2,
+            "http://127.0.0.1:9997": 2,
+            "https://xxx.openai.azure.com": 2,
+            "https://api-inference.modelscope.cn": 2,
+            "https://bigmodel.cn": 2,
+            "https://docs.siliconflow.cn": 2,
+            "https://api.siliconflow.cn": 2,
+            "https://doc.302.ai": 2,
+            "https://api.302.ai": 2,
+            "https://ai.google.dev": 2,
+            "https://generativelanguage.googleapis.com": 2,
+            "https://api.translator.azure.cn": 2,
+            "https://docs.x.ai": 2,
+            "https://api.x.ai": 2,
+            "https://api.groq.com": 2,
+            "https://platform.minimaxi.com": 2,
+            "https://api.minimax.io": 2,
+            "https://huggingface.co": 2,
+            "https://hf-mirror.com": 2,
+            "https://www.modelscope.cn": 2,
+            "https://stackoverflow.com": 2,
+            "http://relaxng.org": 2,
+            "http://www.w3.org": 5,
+            "http://localhost:8000": 2,
+            "https://pypi.tuna.tsinghua.edu.cn": 2,
+            "http://127.0.0.1:8000（后端）。请先启动": 2,
+            "http://192.168.1.5:8000": 3,
+            "http://192.168.1.5:4173": 3,
+            "https://registry.npmmirror.com": 2,
+            "http://mock.local": 2,
+            "http://127.0.0.1:9": 2,
+            "http://`）。": 2,
+            "http://127.0.0.1:${port}": 2,
+            "https://vite.dev": 2
+          }
+        }
+      }
+    },
+    {
+      "file": "docwise-web\\evals\\stage0\\02_eval_set_samples.jsonl",
+      "hits": {
+        "url_host": {
+          "count": 2,
+          "locations": [
+            "docwise-web\\evals\\stage0\\02_eval_set_samples.jsonl:45",
+            "docwise-web\\evals\\stage0\\02_eval_set_samples.jsonl:45"
+          ],
+          "meta": {
+            "https://github.com": 2
+          }
+        },
+        "email": {
+          "count": 5,
+          "locations": [
+            "docwise-web\\evals\\stage0\\02_eval_set_samples.jsonl:279",
+            "docwise-web\\evals\\stage0\\02_eval_set_samples.jsonl:279",
+            "docwise-web\\evals\\stage0\\02_eval_set_samples.jsonl:279",
+            "docwise-web\\evals\\stage0\\02_eval_set_samples.jsonl:279",
+            "docwise-web\\evals\\stage0\\02_eval_set_samples.jsonl:279"
+          ],
+          "meta": {}
+        }
+      }
+    },
+    {
+      "file": "docwise-web\\evals\\stage0\\03_answers_locked.jsonl",
+      "hits": {
+        "url_host": {
+          "count": 1,
+          "locations": [
+            "docwise-web\\evals\\stage0\\03_answers_locked.jsonl:45"
+          ],
+          "meta": {
+            "https://github.com": 1
+          }
+        },
+        "email": {
+          "count": 4,
+          "locations": [
+            "docwise-web\\evals\\stage0\\03_answers_locked.jsonl:279",
+            "docwise-web\\evals\\stage0\\03_answers_locked.jsonl:279",
+            "docwise-web\\evals\\stage0\\03_answers_locked.jsonl:279",
+            "docwise-web\\evals\\stage0\\03_answers_locked.jsonl:299"
+          ],
+          "meta": {}
+        }
+      }
+    },
+    {
+      "file": "docwise-web\\evals\\stage0\\03_baseline_metrics.json",
+      "hits": {
+        "email": {
+          "count": 5,
+          "locations": [
+            "docwise-web\\evals\\stage0\\03_baseline_metrics.json:1493",
+            "docwise-web\\evals\\stage0\\03_baseline_metrics.json:1494",
+            "docwise-web\\evals\\stage0\\03_baseline_metrics.json:1494",
+            "docwise-web\\evals\\stage0\\03_baseline_metrics.json:1495",
+            "docwise-web\\evals\\stage0\\03_baseline_metrics.json:1496"
+          ],
+          "meta": {}
+        }
+      }
+    },
+    {
+      "file": "docwise-web\\evals\\stage0\\03_judge_results.jsonl",
+      "hits": {
+        "email": {
+          "count": 1,
+          "locations": [
+            "docwise-web\\evals\\stage0\\03_judge_results.jsonl:279"
+          ],
+          "meta": {}
+        }
+      }
+    }
+  ]
+}
