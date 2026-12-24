@@ -86,3 +86,18 @@
   - 开关状态：`DOCWISE_STAGE1_STRUCTURED_PARSER=true`、`DOCWISE_STAGE1_VISION_READ=true`（服务/端点可用：C1 `parse_document()`；C2 `POST /api/tasks/{id}/vision-read` N52）。
   - 现状：`/api/tasks/{id}/ask` 与 `/api/agent/chat*` **不消费** C1/C2 结果；问答仍使用 `task_blocks`（含 B1 回填块）+ 混合检索；C1/C2 未写入 `task_blocks`、未参与上下文拼装。
   - 原因：接入需要新的触发策略、上下文预算、证据状态标注与端到端回归，今晚无法在保证主链路安全的前提下完成；按负责人要求如实列为遗留，不伪装完成。
+
+## 8. 真实 DeepSeek 单条冒烟（负责人批准 1 次；2026-12-25 01:04）
+
+- 调用限制：仅 1 次真实调用；后端以 `DOCWISE_STAGE1_PROVIDER_RESILIENCE=false`、`DOCWISE_STAGE1_DEEPSEEK_JSON_REPAIR=false` 启动，确保不重试、不二次调用；本地转发代理只记录次数/usage/耗时（不记 Key/请求头）。
+- 问题（S02-149，task 50 / D3 附录表）：`Table E.5: Neutral PAH flux ratios for log U = 3.00. 中，Size = standard、Ionization = low 行的 3.3/6.2 与 7.7/8.6 两个比值分别是多少？`
+- 调用统计：**1 次** HTTP 200；模型 `deepseek-flash`；prompt **2017** tokens、completion **1413** tokens（其中 reasoning 1345）、total **3430** tokens；上游耗时 **5203ms**，客户端端到端 **10109ms**。
+- 检索状态：`mode="hybrid"`、`retrieval.used="hybrid_rerank"`、`degraded=false`；stages：fts(8, 24ms) → dense(342→8, 4302ms) → rrf(16→8, 0.07ms) → rerank(16→8, 381ms)。
+- 回答原文：`Size = standard、Ionization = low 行中，3.3/6.2 比值为 1.528，7.7/8.6 比值为 3.562。`
+- 引用块 id：`["p21_b152", "p21_b9003"]`
+- **答案判定：不对。**
+  - 对照原文 `p21_b9001`（B1 回填的 Table E.5 表体，log U=3.00）：`standard low 1.193 0.337 4.503 0.296 3.152` → 3.3/6.2=**1.193**、7.7/8.6=**4.503**。
+  - 模型给出的 1.528 / 3.562 实际来自 `p21_b9003`（同页另一张表，log U=5.00 的 E.7 表体）。
+  - 检索上下文里 **p21_b9001 确实存在（rank 6）**，但模型把 caption `p21_b152`（Table E.5）与错误的表体 `p21_b9003` 关联，引用了 `p21_b152` + `p21_b9003`。
+- 结论与根因：B1 回填块已让表格数字可被检索，但**表格块本身不带表号/表题/行列语义**，同页多张同结构表体在上下文中难以区分，模型发生 caption-body 错配；引用校验只保证块存在且进过上下文，不保证语义对应。属于**真实质量问题**，不是接口/检索故障。
+- 后续修复建议（未执行，需另立任务）：① 回填时把表题/表号/表头与表体绑定（例如在表体块 `layout` 记 `table_id`，或在上下文标注 `Table E.5 表体`）；② 检索/重排对同页多表体做去重或按表题筛选；③ 答案后校验表体与引用 caption 的表号一致性；④ 评测集复核同类表格题。
