@@ -162,6 +162,7 @@ export async function sendAgent(question, scope = {}) {
     mode: '',
     retrieval: null,
     evidence: [],
+    chunks: [],
     answerStatus: '',
   })
   thread.messages.push(turn)
@@ -233,6 +234,7 @@ export async function sendAgentStream(question, scope = {}) {
     mode: '',
     retrieval: null,
     evidence: [],
+    chunks: [],
     answerStatus: '',
   })
   thread.messages.push(turn)
@@ -338,6 +340,7 @@ function applyStage1Fields(turn, payload) {
     turn.retrieval = payload.retrieval
   }
   if (Array.isArray(payload.evidence)) turn.evidence = payload.evidence
+  if (Array.isArray(payload.chunks)) turn.chunks = payload.chunks
   if (payload.answer_status) turn.answerStatus = String(payload.answer_status)
 }
 

@@ -10,7 +10,7 @@
 
 from __future__ import annotations
 
-from ...services import search as search_service
+from ...decouple.adapters import agent_adapter
 from ..contracts import Pack, ToolContext, ToolResult, ToolSpec
 from ._budget import budget_for
 
@@ -23,8 +23,12 @@ def _search_library(ctx: ToolContext, args: dict) -> ToolResult:
         return ToolResult(data=[], note="检索词是空的，什么都没查")
     limit = int(args.get("limit") or 6)
     task_id = args.get("task_id")
-    hits = search_service.search_blocks(
-        ctx.db, ctx.user_id, query, limit=limit, task_id=task_id
+    hits = agent_adapter.search_library(
+        user_id=ctx.user_id,
+        query=query,
+        limit=limit,
+        task_id=task_id,
+        db=ctx.db,
     )
     if not hits:
         return ToolResult(data=[], note=f"库里没有匹配「{query}」的段落")
@@ -41,7 +45,9 @@ def _read_blocks(ctx: ToolContext, args: dict) -> ToolResult:
     block_ids = args.get("block_ids") or None
     if block_ids is not None and not isinstance(block_ids, list):
         return ToolResult(data=[], note="block_ids 必须是数组")
-    rows = search_service.blocks_of(ctx.db, ctx.user_id, task_id, block_ids)
+    rows = agent_adapter.read_blocks(
+        user_id=ctx.user_id, task_id=task_id, block_ids=block_ids, db=ctx.db
+    )
     if not rows:
         return ToolResult(data=[], note="这篇里没有这些段落（或不是你的文献）")
     budget = 4000

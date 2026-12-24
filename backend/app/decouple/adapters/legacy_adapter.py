@@ -312,6 +312,23 @@ class LegacyRetrievalService:
                         )
         return [found[key] for key in keys if key in found]
 
+    def list_chunks(
+        self, *, user_id: int, document_id: int
+    ) -> list[RetrievalChunk]:
+        """列出某文档的全部只读块视图（按旧块顺序；供 Agent read_blocks 适配）。"""
+        with self._session_factory() as db:
+            task = self._resolve_task(db, user_id=user_id, document_id=document_id)
+            if task is None:
+                return []
+            views = self._load_views(db, task, document_id=document_id)
+            if not views:
+                return []
+            artifact_id = self._current_artifact_id(db, views[0].document_id) or 0
+            return [
+                self._chunk_from_view(view, artifact_id=artifact_id)
+                for view in views
+            ]
+
     # ---- RetrievalService: 新索引写操作（legacy 只读，如实不支持） ----
     def rebuild_index(
         self,
