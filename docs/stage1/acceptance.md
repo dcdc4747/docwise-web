@@ -74,3 +74,14 @@ B1、B2、D1–D5（见 `stage1_ownership.md` 状态列）。
 - 回退：开关默认 false（0 网络请求）；`git revert 465d281`（并撤 N53–N55 注册与 api.json 条目）；无 DB 迁移
 - 遗留：真实库连接待用户授权后按清单验收；`import_items` 持久化方案待 A 裁决（阶段1不落库）；未引入 pyzotero
 - 结论：**通过（阶段性/无授权降级交付）**；默认关闭，真实库连接标记未验证
+
+## 8. D3 安全加固（密钥保护 / 日志脱敏 / 泄漏扫描）
+
+- 状态：**已集成**（`stage1-implementation` @ `141b915` + 扫描器误报修复提交；原分支 `stage1/d3-security` @ `2420ed9`）
+- 修改文件：新增 `backend/app/redact.py`、`backend/scripts/scan_secrets.py`、`backend/tests/test_security_redaction.py`、`backend/tests/test_secret_scan.py`、`docs/stage1/D3_security.md`；改 `backend/app/logging_setup.py`（handler 级脱敏 Filter）、`backend/app/agent/crypto.py`（补密钥管理说明，加密格式不变）、`backend/app/agent/config_store.py`（`api_key` 不进 repr + `safe_dict()` 掩码）
+- 开关：`DOCWISE_STAGE1_LOG_REDACT`（**默认 true**，纯防御性；可设 false 关闭）
+- 审查结论：未改 `.env`/main.py/config.py/models.py/db.py/前端/翻译线；脱敏覆盖 msg/args/异常栈/uvicorn/httpx；扫描用 `git ls-files -z`；未处置 AGPL、未声称合规
+- 测试真实结果：`ruff check .` 通过；D3 新增 **19 passed**；`test_agent_core.py` 回归 29 passed（合计 48 passed）；全仓泄漏扫描 **584 文件 / 0 命中**（修复了 D2 测试变量与文档示例的 4 处误报后）
+- 回退：`DOCWISE_STAGE1_LOG_REDACT=false`；`git revert 2420ed9`；无 DB 迁移、加密格式兼容
+- 遗留：AGPL 仍待负责人拍板；仓库外 `资料/API_KEY.env` 建议限权/轮换；`DOCWISE_SECRET` 轮换需一次性重加密脚本（仅给流程）；Windows `.env` ACL 需运维设置
+- 结论：**通过**（安全加固项通过；AGPL 合规仍未处置、未声称合规）
