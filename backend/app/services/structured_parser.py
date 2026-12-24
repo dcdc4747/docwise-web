@@ -137,23 +137,11 @@ import extract_blocks
 
 def _cell_text(value):
     if value is None:
-        return ""
+        return None
     return " ".join(str(value).split())
 
-def _markdown_table(header_rows, rows):
-    def line(cells):
-        return "| " + " | ".join(c.replace("|", "\\|") for c in cells) + " |"
-    out = []
-    if header_rows:
-        for hr in header_rows:
-            out.append(line(hr))
-        width = max(len(hr) for hr in header_rows)
-        out.append("| " + " | ".join("---" for _ in range(width)) + " |")
-    for row in rows:
-        out.append(line(row))
-    return "\n".join(out)
-
 def page_tables(pg, page_no):
+    """只取原始网格（None=被合并单元格覆盖）+ 表头候选；表头判定在后端统一做。"""
     out = []
     try:
         finder = pg.find_tables()
@@ -164,34 +152,25 @@ def page_tables(pg, page_no):
             rows = [[_cell_text(c) for c in row] for row in (raw.extract() or [])]
         except Exception:
             continue
-        if not rows:
+        if not rows or not any(any(c for c in row) for row in rows):
             continue
-        header_rows = []
+        header_names = None
+        header_external = False
         try:
             header = getattr(raw, "header", None)
-            names = [_cell_text(n) for n in (getattr(header, "names", None) or [])]
-            external = bool(getattr(header, "external", False))
-            if names and any(names):
-                if not external and rows and rows[0][:len(names)] == names:
-                    header_rows = [rows[0]]
-                    rows = rows[1:]
-                else:
-                    header_rows = [names]
+            raw_names = getattr(header, "names", None)
+            if raw_names is not None:
+                header_names = [_cell_text(n) for n in raw_names]
+            header_external = bool(getattr(header, "external", False))
         except Exception:
-            header_rows = []
-        n_cols = max([len(r) for r in header_rows + rows] or [0])
-        if n_cols <= 0:
-            continue
-        header_rows = [r + [""] * (n_cols - len(r)) for r in header_rows]
-        rows = [r + [""] * (n_cols - len(r)) for r in rows]
+            header_names, header_external = None, False
         try:
             bbox = [round(float(v), 1) for v in raw.bbox]
         except Exception:
             bbox = None
         out.append({"table_id": f"p{page_no - 1}_t{len(out)}", "bbox": bbox,
-                    "header_rows": header_rows, "rows": rows,
-                    "n_rows": len(rows), "n_cols": n_cols,
-                    "markdown": _markdown_table(header_rows, rows)})
+                    "raw_rows": rows, "header_names": header_names,
+                    "header_external": header_external})
     return out
 
 def main():
@@ -905,6 +884,300 @@ def _block_inside_table(bbox, table_bbox, ratio: float = 0.5) -> bool:
     return tx0 <= cx <= tx1 and ty0 <= cy <= ty1
 
 
+# ---------------------------------------------------------------------------
+# 表格网格归一化（W2-C1：多行表头 / 合并单元格 / 质量检查；纯函数可单测）
+# ---------------------------------------------------------------------------
+
+
+def _grid_text(value) -> str:
+    if value is None:
+        return ""
+    return " ".join(str(value).split())
+
+
+def _row_has_numeric(row) -> bool:
+    return any(_is_numeric_cell(_grid_text(c)) for c in row if _grid_text(c))
+
+
+def _row_header_like(row) -> bool:
+    """表头候选行：无数字、单元格短、至少一半列非空。"""
+    cells = [_grid_text(c) for c in row if _grid_text(c)]
+    if not cells:
+        return False
+    if any(_is_numeric_cell(c) for c in cells):
+        return False
+    if any(len(c) > 32 for c in cells):
+        return False
+    return len(cells) * 2 >= max(len(row), 1)
+
+
+def _fill_merged_grid(raw_rows) -> tuple[list[list[str]], int]:
+    """把 PyMuPDF 的 None（被合并单元格覆盖）向左/向上补成合并值；空串保留。"""
+    grid: list[list[str | None]] = []
+    for row in raw_rows or []:
+        if isinstance(row, (list, tuple)):
+            grid.append([None if c is None else _grid_text(c) for c in row])
+        elif row is None:
+            grid.append([])
+        else:
+            grid.append([_grid_text(row)])
+    if not grid:
+        return [], 0
+    width = max(len(r) for r in grid)
+    filled = 0
+    for r, row in enumerate(grid):
+        if len(row) < width:
+            row.extend([""] * (width - len(row)))
+        for c in range(width):
+            if row[c] is not None:
+                continue
+            left = row[c - 1] if c > 0 else None
+            above = grid[r - 1][c] if r > 0 else None
+            if left:
+                row[c] = left
+                filled += 1
+            elif above:
+                row[c] = above
+                filled += 1
+            else:
+                row[c] = ""
+    return [[str(c) for c in row] for row in grid], filled
+
+
+def _strip_repeated_header_rows(header_rows, rows):
+    """去掉数据区里重复出现的表头行（不把整张表清空）。"""
+    if not header_rows or not rows:
+        return rows, 0
+    hdr_len = len(header_rows)
+    out = []
+    removed = 0
+    i = 0
+    while i < len(rows):
+        if rows[i : i + hdr_len] == header_rows:
+            removed += hdr_len
+            i += hdr_len
+            continue
+        if rows[i] == header_rows[-1]:
+            removed += 1
+            i += 1
+            continue
+        out.append(rows[i])
+        i += 1
+    if removed and not out:
+        return rows, 0
+    return out, removed
+
+
+def table_markdown_from_rows(header_rows, rows) -> str:
+    """由表头/数据行生成表格 Markdown；无表头时不加分隔行（不伪造表头）。"""
+    def line(cells):
+        return "| " + " | ".join(str(c).replace("|", "\\|") for c in cells) + " |"
+
+    header_rows = [[_grid_text(c) for c in row] for row in (header_rows or [])]
+    rows = [[_grid_text(c) for c in row] for row in (rows or [])]
+    out = []
+    if header_rows:
+        for hr in header_rows:
+            out.append(line(hr))
+        width = max(len(hr) for hr in header_rows)
+        out.append("| " + " | ".join("---" for _ in range(width)) + " |")
+    for row in rows:
+        out.append(line(row))
+    return "\n".join(out)
+
+
+def table_quality(
+    header_rows, rows, *, extra_issues=None, merged_cells_filled: int = 0
+) -> dict:
+    """增强质量检查：在 `_check_table` 基础上补表头/表体结构问题（不编造表头）。"""
+    header_rows = [[_grid_text(c) for c in row] for row in (header_rows or [])]
+    rows = [[_grid_text(c) for c in row] for row in (rows or [])]
+    check = _check_table(header_rows + rows)
+    issues = list(check["quality"]["issues"])
+    if merged_cells_filled and "duplicate_header" in issues:
+        # 合并表头展开后同名列会重复出现，这是结构事实，不算可疑
+        issues = [issue for issue in issues if issue != "duplicate_header"]
+
+    def add(issue: str) -> None:
+        if issue and issue not in issues:
+            issues.append(issue)
+
+    for issue in extra_issues or []:
+        add(issue)
+    n_cols = max([len(r) for r in header_rows + rows] or [0])
+    if header_rows:
+        if not rows:
+            add("no_data_rows")
+        if any(len(r) != n_cols for r in header_rows):
+            add("ragged_header_rows")
+        if any(not c for c in header_rows[-1]):
+            add("empty_header_cells")
+    if rows and any(len(r) != n_cols for r in rows):
+        add("ragged_rows")
+    return {
+        "trust": "suspect" if issues else "structured_unverified",
+        "issues": issues,
+    }
+
+
+def detect_table_header_rows(rows) -> tuple[list[list[str]], list[list[str]]]:
+    """无显式表头信息时的保守表头识别；判不出来返回 `([], rows)`，不编造。"""
+    grid = [
+        [_grid_text(c) for c in row]
+        for row in (rows or [])
+        if isinstance(row, (list, tuple))
+    ]
+    if not grid:
+        return [], []
+    first = grid[0]
+    non_empty = [c for c in first if c]
+    numeric = sum(1 for c in non_empty if _is_numeric_cell(c))
+    if not non_empty or numeric * 2 >= len(non_empty):
+        return [], grid
+    if len(grid) < 2 or not _row_header_like(first):
+        return [], grid
+    if not _row_has_numeric(grid[1]):
+        return [], grid
+    header_count = 1
+    while header_count < len(grid) - 1 and _row_header_like(grid[header_count]):
+        nxt = header_count + 1
+        while nxt < len(grid) and _row_header_like(grid[nxt]):
+            nxt += 1
+        if nxt < len(grid) and _row_has_numeric(grid[nxt]):
+            header_count = nxt
+        break
+    return grid[:header_count], grid[header_count:]
+
+
+def extend_table_header_rows(header_rows, rows):
+    """已有表头时，把紧随其后、无数字且后面有数字行的连续短行并入表头。"""
+    header_rows = [[_grid_text(c) for c in row] for row in (header_rows or [])]
+    rows = [[_grid_text(c) for c in row] for row in (rows or [])]
+    if not header_rows:
+        return header_rows, rows
+    while len(rows) >= 2 and _row_header_like(rows[0]):
+        nxt = 1
+        while nxt < len(rows) and _row_header_like(rows[nxt]):
+            nxt += 1
+        if nxt < len(rows) and _row_has_numeric(rows[nxt]):
+            header_rows.extend(rows[:nxt])
+            rows = rows[nxt:]
+        break
+    return header_rows, rows
+
+
+def normalize_table_grid(
+    raw_rows, header_names=None, header_external: bool = False
+) -> dict:
+    """PyMuPDF 原始网格 → 归一化 `{header_rows, rows, markdown, quality, ...}`。
+
+    - `None` 单元格是合并单元格覆盖标记：先向左/向上补成合并值；
+    - 表头判定保守：首行数字占比 ≥ 一半 → 当数据行（`header_rows=[]`，不伪造）；
+    - 多行表头：表头行之后连续的「无数字、短标签」行，且后面紧跟数字数据行时才并入表头；
+    - 数据区重复出现的表头行会被去掉并记 `repeated_header_row`；
+    - 缺表头/缺表头单元格/无数据行/行列不齐都记入 `quality.issues`（trust 降 `suspect`）。
+    """
+    raw = []
+    for row in raw_rows or []:
+        if isinstance(row, (list, tuple)):
+            raw.append(list(row))
+        elif row is None:
+            raw.append([])
+        else:
+            raw.append([row])
+    grid, merged_filled = _fill_merged_grid(raw)
+    issues: list[str] = []
+    if not grid:
+        return {
+            "header_rows": [],
+            "rows": [],
+            "n_rows": 0,
+            "n_cols": 0,
+            "merged_cells_filled": 0,
+            "header_source": "none",
+            "issues": ["empty_table"],
+            "quality": {"trust": "suspect", "issues": ["empty_table"]},
+            "markdown": "",
+        }
+    width = max(len(r) for r in grid)
+    if not any(c for row in grid for c in row):
+        return {
+            "header_rows": [],
+            "rows": [],
+            "n_rows": 0,
+            "n_cols": 0,
+            "merged_cells_filled": merged_filled,
+            "header_source": "none",
+            "issues": ["empty_table"],
+            "quality": {"trust": "suspect", "issues": ["empty_table"]},
+            "markdown": "",
+        }
+    if any(len(r) != width for r in raw):
+        issues.append("ragged_rows")
+    grid = [r + [""] * (width - len(r)) for r in grid]
+
+    names = [_grid_text(n) if n is not None else None for n in (header_names or [])]
+    names_filled = None
+    if header_names is not None and any((n or "").strip() for n in names):
+        filled_names, _ = _fill_merged_grid([names])
+        names_filled = filled_names[0] if filled_names else []
+        if len(names_filled) != width:
+            issues.append("ragged_header_rows")
+        if len(names_filled) < width:
+            names_filled += [""] * (width - len(names_filled))
+        names_filled = names_filled[:width]
+
+    header_rows: list[list[str]] = []
+    rows: list[list[str]] = grid
+    header_source = "none"
+    first = grid[0]
+    non_empty = [c for c in first if c]
+    numeric = sum(1 for c in non_empty if _is_numeric_cell(c))
+    if names_filled is not None and header_external:
+        header_rows = [names_filled]
+        header_source = "external"
+    elif names_filled is not None:
+        if non_empty and numeric * 2 < len(non_empty):
+            header_rows = [names_filled if any(names_filled) else first]
+            header_source = "detected"
+            rows = grid[1:]
+        else:
+            header_source = "rejected_numeric_first_row"
+    elif (
+        len(grid) >= 2
+        and non_empty
+        and numeric * 2 < len(non_empty)
+        and _row_header_like(first)
+        and _row_has_numeric(grid[1])
+    ):
+        header_rows = [first]
+        header_source = "heuristic"
+        rows = grid[1:]
+
+    # 多行表头扩展（仅当表头已成立且不是外部表头；后续必须存在数字数据行）
+    if header_rows and header_source != "external":
+        header_rows, rows = extend_table_header_rows(header_rows, rows)
+
+    rows, removed = _strip_repeated_header_rows(header_rows, rows)
+    if removed:
+        issues.append("repeated_header_row")
+    quality = table_quality(
+        header_rows, rows, extra_issues=issues, merged_cells_filled=merged_filled
+    )
+    n_cols = max([len(r) for r in header_rows + rows] or [0])
+    return {
+        "header_rows": header_rows,
+        "rows": rows,
+        "n_rows": len(rows),
+        "n_cols": n_cols,
+        "merged_cells_filled": merged_filled,
+        "header_source": header_source,
+        "issues": list(quality["issues"]),
+        "quality": quality,
+        "markdown": table_markdown_from_rows(header_rows, rows),
+    }
+
+
 def _normalize_pymupdf_tables(
     raw_tables, page_no: int, width, height
 ) -> tuple[list[dict], list[str]]:
@@ -914,10 +1187,29 @@ def _normalize_pymupdf_tables(
     for idx, rt in enumerate(raw_tables or []):
         if not isinstance(rt, dict):
             continue
-        header_rows = [
-            [str(c or "") for c in row] for row in (rt.get("header_rows") or [])
-        ]
-        rows = [[str(c or "") for c in row] for row in (rt.get("rows") or [])]
+        grid: dict | None = None
+        if "raw_rows" in rt or "header_names" in rt:
+            grid = normalize_table_grid(
+                rt.get("raw_rows"),
+                rt.get("header_names"),
+                bool(rt.get("header_external")),
+            )
+            header_rows = grid["header_rows"]
+            rows = grid["rows"]
+            quality = grid["quality"]
+            markdown = grid["markdown"]
+        else:
+            # 兼容 W1 已归一化形状（header_rows / rows 直接给出）
+            header_rows = [
+                [_grid_text(c) for c in row] for row in (rt.get("header_rows") or [])
+            ]
+            rows = [[_grid_text(c) for c in row] for row in (rt.get("rows") or [])]
+            if not header_rows and not rows:
+                continue
+            quality = table_quality(header_rows, rows)
+            markdown = rt.get("markdown") or table_markdown_from_rows(
+                header_rows, rows
+            )
         if not header_rows and not rows:
             continue
         bbox = rt.get("bbox")
@@ -928,33 +1220,34 @@ def _normalize_pymupdf_tables(
                 bbox = None
         for issue in _check_bbox(bbox, width, height):
             warnings.append(f"第 {page_no} 页表格 {idx} 坐标异常：{issue}")
-        check = _check_table(header_rows + rows)
         table_id = rt.get("table_id") or f"p{page_no - 1}_t{idx}"
         n_cols = max([len(r) for r in header_rows + rows] or [0])
-        tables.append(
-            {
-                "task_id": None,
-                "page": page_no,
-                "table_id": table_id,
-                "block_id": table_id,
-                "bbox": bbox,
-                "caption_block_id": None,
-                "markdown": rt.get("markdown") or "",
-                "n_rows": len(rows),
-                "n_cols": n_cols,
-                "rows": rows,
-                "header_rows": header_rows,
-                "cells": [],
-                "raw_text": None,
-                "source": "pymupdf",
-                "evidence_status": "unverified",
-                "quality": check["quality"],
-            }
-        )
-        if check["quality"]["issues"]:
+        ref = {
+            "task_id": None,
+            "page": page_no,
+            "table_id": table_id,
+            "block_id": table_id,
+            "bbox": bbox,
+            "caption_block_id": None,
+            "markdown": markdown,
+            "n_rows": len(rows),
+            "n_cols": n_cols,
+            "rows": rows,
+            "header_rows": header_rows,
+            "cells": [],
+            "raw_text": None,
+            "source": "pymupdf",
+            "evidence_status": "unverified",
+            "quality": quality,
+        }
+        if grid is not None:
+            ref["header_source"] = grid["header_source"]
+            ref["merged_cells_filled"] = grid["merged_cells_filled"]
+        tables.append(ref)
+        if quality["issues"]:
             warnings.append(
                 f"第 {page_no} 页表格 {table_id} 可疑："
-                + ",".join(check["quality"]["issues"])
+                + ",".join(quality["issues"])
             )
     return tables, warnings
 

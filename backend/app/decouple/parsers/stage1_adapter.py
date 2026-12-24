@@ -145,17 +145,9 @@ def _build_table_drafts(
     for idx, raw in enumerate(raw_tables):
         if not isinstance(raw, dict):
             continue
-        raw_rows = [[str(c or "") for c in row] for row in (raw.get("rows") or [])]
-        header_rows = raw.get("header_rows")
-        if header_rows is None:
-            header_rows, rows = table_extractor.split_header_rows(
-                raw_rows, raw.get("cells")
-            )
-        else:
-            header_rows = [
-                [str(c or "") for c in row] for row in (header_rows or [])
-            ]
-            rows = raw_rows
+        header_rows, rows, quality = table_extractor.finalize_table_rows(raw)
+        if not header_rows and not rows:
+            continue
         binding = bindings[idx] or {}
         table_number = binding.get("table_number")
         table_key = table_extractor.table_key_for(
@@ -184,12 +176,12 @@ def _build_table_drafts(
                 "header_rows": header_rows,
                 "rows": rows,
                 "raw_text": raw.get("raw_text"),
-                "markdown": raw.get("markdown") or "",
+                "markdown": sp.table_markdown_from_rows(header_rows, rows),
                 "n_rows": len(rows),
                 "n_cols": n_cols,
                 "source_channel": channel,
                 "evidence_status": "unverified",
-                "quality": raw.get("quality"),
+                "quality": quality,
                 "parent_table_key": None,
             }
         )
@@ -241,10 +233,17 @@ def build_artifact_from_stage1(
             "该文档无文字层，已使用本地 OCR 兜底：文字由 OCR 识别，可能有个别错字"
         )
 
-    pages: list[dict[str, Any]] = []
+    page_entries: list[dict[str, Any]] = []
     all_tables: list[dict[str, Any]] = []
+    page_heights: dict[int, float] = {}
     for raw_page in result.get("pages") or []:
         page_no = int(raw_page.get("page") or 1)
+        try:
+            height = float(raw_page.get("height")) if raw_page.get("height") else None
+        except (TypeError, ValueError):
+            height = None
+        if height:
+            page_heights[page_no] = height
         blocks: list[dict[str, Any]] = []
         for rb in raw_page.get("blocks") or []:
             block_type = rb.get("block_type") or "body"
@@ -269,9 +268,31 @@ def build_artifact_from_stage1(
             caption_blocks=caption_blocks,
             channel=channel,
         )
+        all_tables.extend(table_drafts)
+        page_entries.append(
+            {
+                "page": page_no,
+                "width": raw_page.get("width"),
+                "height": raw_page.get("height"),
+                "blocks": blocks,
+                "table_drafts": table_drafts,
+                "formulas_raw": list(raw_page.get("formulas") or []),
+            }
+        )
+
+    # 跨页续表识别：先定稿 table_key / parent_table_key，再生成表格块与 pages[].tables
+    warnings.extend(
+        table_extractor.link_continued_tables(
+            all_tables, page_heights, document_id=document.document_id
+        )
+    )
+
+    pages: list[dict[str, Any]] = []
+    for entry in page_entries:
+        page_no = int(entry["page"])
+        blocks = list(entry["blocks"])
         extras: list[dict[str, Any]] = []
-        for draft in table_drafts:
-            all_tables.append(draft)
+        for draft in entry["table_drafts"]:
             extras.append(
                 {
                     "block_id": draft["table_id"],
@@ -291,10 +312,11 @@ def build_artifact_from_stage1(
                     "n_rows": draft["n_rows"],
                     "n_cols": draft["n_cols"],
                     "quality": draft["quality"],
+                    "parent_table_key": draft["parent_table_key"],
                 }
             )
         formulas: list[dict[str, Any]] = []
-        for fidx, rf in enumerate(raw_page.get("formulas") or []):
+        for fidx, rf in enumerate(entry["formulas_raw"]):
             if not isinstance(rf, dict):
                 continue
             fid = rf.get("block_id") or f"p{page_no - 1}_f{fidx}"
@@ -324,11 +346,11 @@ def build_artifact_from_stage1(
         pages.append(
             {
                 "page": page_no,
-                "width": raw_page.get("width"),
-                "height": raw_page.get("height"),
+                "width": entry["width"],
+                "height": entry["height"],
                 "markdown": None,
                 "blocks": merged,
-                "tables": [d["table_key"] for d in table_drafts],
+                "tables": [d["table_key"] for d in entry["table_drafts"]],
                 "formulas": formulas,
                 "headings": [],
             }
@@ -343,7 +365,7 @@ def build_artifact_from_stage1(
             {
                 "block_id": b["block_id"],
                 "level": b.get("level"),
-                "text": b["text"],
+                "text": " ".join(str(b.get("text") or "").split()),
             }
             for b in page["blocks"]
             if b.get("block_type") in ("title", "heading") and b.get("text")

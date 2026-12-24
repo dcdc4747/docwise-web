@@ -1,14 +1,17 @@
-"""结构化 Markdown 与标题面包屑（`decoupling-v1.1` / W1-C1）。
+"""结构化 Markdown 与标题面包屑（`decoupling-v1.1` / W1-C1，W2-C1 增强）。
 
 只做纯结构变换，不读库、不调用任何模型、不依赖翻译：
 
 - 标题层级（`level`）：**能明确判出来的才给**——题名固定 1 级；章节标题按编号
   深度推断（`1.` → 2 级、`1.1` → 3 级、`1.1.1` → 4 级；中文 `一、` → 2 级、
-  `（一）` → 3 级；字母 `A.` → 2 级）；判不出的章节标题按 2 级处理（不瞎猜更深）；
+  `（一）` → 3 级；`第一章` → 2 级、`第二节` → 3 级；罗马数字 `II.` → 2 级；
+  字母 `A.` → 2 级）；判不出的章节标题按 2 级处理（不瞎猜更深）；
 - 标题面包屑（`heading_path`）：按层级栈维护；题名（`title`）不进入章节栈
-  （它是文档标题，不是章节）；正文/图注/表格/公式块继承当前章节路径；
-- 锚点（`markdown_anchor`）：标题/表格用自身 `block_id`，正文块用 `page-{page}`；
-  文档 Markdown 里对应位置有 `<a id="..."></a>`，方便 `SourceLocator` 定位。
+  （它是文档标题，不是章节）；正文/图注/表格/公式块继承当前章节路径；标题文本
+  折成单行（多行标题不会把换行带进面包屑）；
+- 锚点（`markdown_anchor`）：标题/表格/图注/公式/图用自身 `block_id`，正文块用
+  `page-{page}`；文档 Markdown 里对应位置有 `<a id="..."></a>`，方便
+  `SourceLocator` 定位（页锚点 `page-{page}` 每页只输出一次）。
 """
 
 from __future__ import annotations
@@ -16,22 +19,33 @@ from __future__ import annotations
 import re
 from typing import Any
 
-# 西文编号：`1. Introduction` / `1.1 Background` / `1.1.1 Detail`
+# 西文编号：`1. Introduction` / `1.1 Background` / `1.1.1 Detail` / `1) Methods`
 _NUM_HEADING_RE = re.compile(r"^\s*(\d+(?:\.\d+){0,8})[.、)．]?(?:\s+|(?=[^\d.\s]))")
 # 字母编号：`A. Introduction` / `B) Methods`
 _LETTER_HEADING_RE = re.compile(r"^\s*[A-Z][.)．]\s+\S")
+# 罗马数字编号：`I. INTRODUCTION` / `II. Methods`
+_ROMAN_HEADING_RE = re.compile(r"^\s*[IVXLC]+[.、)．]\s+\S")
 # 中文编号：`一、` / `（一）` / `(1)`
 _CJK_LEVEL_RE = re.compile(r"^\s*[一二三四五六七八九十]+[、.．]\s*\S")
 _CJK_PAREN_RE = re.compile(r"^\s*[（(]\s*[一二三四五六七八九十\d]+\s*[）)]\s*\S")
+# 章/节/部分：`第一章` → 2 级、`第二节` → 3 级、`第一部分` → 2 级
+_CHAPTER_RE = re.compile(r"^\s*第\s*[一二三四五六七八九十百千\d]+\s*章\s*\S?")
+_SECTION_CN_RE = re.compile(r"^\s*第\s*[一二三四五六七八九十百千\d]+\s*节\s*\S?")
+_PART_CN_RE = re.compile(r"^\s*第\s*[一二三四五六七八九十百千\d]+\s*部分\s*\S?")
 
 _MAX_LEVEL = 6
+
+
+def _one_line(text: Any) -> str:
+    """折成单行（空白折叠），避免多行标题/图注破坏 Markdown 与面包屑。"""
+    return " ".join(str(text or "").split())
 
 
 def heading_level(text: str | None, block_type: str | None) -> int:
     """推断标题层级（1 起）；推不出时给保守值，不编造更深层级。"""
     if block_type == "title":
         return 1
-    raw = (text or "").strip()
+    raw = _one_line(text)
     match = _NUM_HEADING_RE.match(raw)
     if match:
         depth = match.group(1).count(".") + 1
@@ -39,6 +53,12 @@ def heading_level(text: str | None, block_type: str | None) -> int:
     if _CJK_PAREN_RE.match(raw):
         return min(3, _MAX_LEVEL)
     if _CJK_LEVEL_RE.match(raw):
+        return min(2, _MAX_LEVEL)
+    if _SECTION_CN_RE.match(raw):
+        return min(3, _MAX_LEVEL)
+    if _CHAPTER_RE.match(raw) or _PART_CN_RE.match(raw):
+        return min(2, _MAX_LEVEL)
+    if _ROMAN_HEADING_RE.match(raw):
         return min(2, _MAX_LEVEL)
     if _LETTER_HEADING_RE.match(raw):
         return min(2, _MAX_LEVEL)
@@ -56,7 +76,7 @@ def assign_heading_paths(pages: list[dict[str, Any]]) -> list[dict[str, Any]]:
         page_no = int(page.get("page") or 1)
         for block in page.get("blocks") or []:
             block_type = block.get("block_type") or "body"
-            text = (block.get("text") or "").strip()
+            text = _one_line(block.get("text"))
             block_id = block.get("block_id") or ""
             if block_type == "title":
                 block["level"] = 1
@@ -97,7 +117,7 @@ def assign_heading_paths(pages: list[dict[str, Any]]) -> list[dict[str, Any]]:
                     )
                 continue
             block["heading_path"] = [item[1] for item in stack]
-            if block_type == "table":
+            if block_type in ("table", "caption", "formula", "figure"):
                 block["markdown_anchor"] = block_id or f"page-{page_no}"
             else:
                 block["markdown_anchor"] = f"page-{page_no}"
@@ -138,15 +158,17 @@ def render_page_markdown(page: dict[str, Any]) -> str:
             continue
         anchor = _anchor(block, page_no)
         if block_type == "title":
-            line = f"# {text}"
+            line = f"# {_one_line(text)}"
         elif block_type == "heading":
             level = int(block.get("level") or 2)
             level = max(1, min(level, _MAX_LEVEL))
-            line = f"{'#' * level} {text}"
+            line = f"{'#' * level} {_one_line(text)}"
+        elif block_type == "caption":
+            line = _one_line(text)
         elif block_type == "figure":
-            line = f"[图] {text}"
+            line = f"[图] {_one_line(text)}"
         else:
-            # caption / body：保持原文，不加伪造标记
+            # body：保持原文，不加伪造标记
             line = text
         parts.append(f"{anchor}\n{line}" if anchor else line)
     return "\n\n".join(parts)
