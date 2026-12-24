@@ -39,7 +39,7 @@ BUILDER_NAME = "evidence-builder"
 BUILDER_VERSION = "evidence-builder-1.0.0"
 
 _TABLE_KEY_RE = re.compile(r"^tbl:(?P<doc>\d+):(?P<tail>.+)$")
-_AUTO_TABLE_TAIL_RE = re.compile(r"^p\d+:\d+$")
+_AUTO_TABLE_TAIL_RE = re.compile(r"^p\d+:(?:v?\d+)$")
 _CONTINUED_TAIL_RE = re.compile(r"^(?P<num>.+?):p\d+(?::\d+)?$")
 _TABLE_CAP_TAIL_RE = re.compile(
     r"^\s*(?:table|tab\.?|表)\s*([A-Za-z]?\.?\d+(?:\.\d+)?)\s*(.*)$",
@@ -117,6 +117,7 @@ def table_number_from_key(table_key: str | None) -> str | None:
     """从 table_key 解析表号；自动键 `tbl:{doc}:p{page}:{seq}` 返回 None。
 
     - `tbl:{doc}:p{page}:{seq}` → None（无表题自动键，不得把页码当表号）；
+    - `tbl:{doc}:p{page}:v{seq}` → None（W3-C1 视觉表自动键，同样不是表号）；
     - `tbl:{doc}:{number}:p{page}`（及 `:p{page}:{suffix}`）→ `{number}`；
     - `tbl:{doc}:{number}` → `{number}`。
     """

@@ -241,6 +241,11 @@ interface Table {
 - **独立生命周期**：Table 属于 ParseArtifact 版本；修正表格通过新 ParseArtifact/新 Table 版本，不原地改历史；删除随 ParseArtifact/Document（见 §10）。
 - **证据状态**：结构化解析（Docling/MinerU）产出默认 `unverified`；视觉补读可标 `visual_only`/`conflict`；只有显式核验才升 `verified_*`。
 - **W2-C1 追加形状（A 已确认，只追加，不改既有字段语义）**：跨页续表 `table_key = tbl:{document_id}:{table_number}:p{page}`（根表仍 `tbl:{document_id}:{table_number}`），续表 `parent_table_key` 指向根表；表格块追加 `parent_table_key`；续表 `header_rows=[]` 表示本页无表头，消费方（B）应沿 `parent_table_key` 用 `parsers.resolve_header_rows` 继承根表表头，**不得从表体文本/Markdown 反推表头**。
+- **W3-C1 追加形状与口径（A 已确认，只追加，不改既有字段语义）**：
+  - 视觉表自动键：视觉补读未传入既有 `table_key` 时，视觉 Table 使用 `table_key = tbl:{document_id}:p{page}:v{seq}`（`seq` 从 1 起，`v` 前缀与文字层自动键 `tbl:{document_id}:p{page}:{seq}` 区分）；`table_number` 保持 NULL，**不得把 `p{page}:v{seq}` 当表号**（`table_number_from_key` / `_is_auto_table_key` 已同步识别该形状）；已有表格区域补读应传入既有 `table_key`/`table_number`。
+  - 视觉表状态：`source_channel="vision"`，`evidence_status` 封顶 `visual_only` / `conflict`（即使对应草稿为 `verified_cross_modal`，Table 也不升级为 `verified_*`）。
+  - `EvidenceDraft`（`parsers/evidence_draft.py`）是 **C 侧草稿形状，不入契约类型**（`contracts.py` 不新增）；入契约只经 `EvidenceDraft.to_evidence()`（契约 `Evidence`）与 `VisionDraftResult.table`（契约 `Table`）。草稿专用字段（`draft_kind/block_type/table_label/header_rows/parent_table_key/vision`）不写入 `evidence_items`。
+  - 视觉草稿/表格落库由写入路径（W3-B1 或后续）按 `(document_id, evidence_key)` 幂等实现：`source_channel="vision"`、保留草稿 `evidence_status`（不得降为 `unverified`、不得升为 `verified_*`）、视觉表沿 `parent_table_key` 继承表头且索引时不升级状态；视觉草稿不写 `task_blocks`。
 
 ---
 
@@ -586,3 +591,4 @@ class Indexer(Protocol):
 |---|---|---|---|
 | v1.0 | 2026-12-25 | 波次0 初始冻结：四个独立边界 + 统一 RetrievalService + 翻译退出证据生命周期 + WeKnora 扩展点 + 删除权限 + 迁移策略 | A |
 | v1.1 | 2026-12-25 | 记录负责人 §13 拍板（新表命名/Evidence 隐藏/Chunk 权限/译文视图/开关默认/main 策略/legacy 映射）；补充 `source_path/source_sha256` 兼容 NULL 与旧表结构化限制 | 负责人/助手代批 |
+| v1.1（W3 集成补充） | 2026-12-25 | §5 追加 W3-C1 视觉表自动键 `tbl:{doc}:p{page}:v{seq}`（只追加扩展）、视觉表状态封顶与 `EvidenceDraft` 不入契约（仅经 `to_evidence()`/`VisionDraftResult.table` 入契约）、视觉草稿落库口径 | A（集成时确认） |
