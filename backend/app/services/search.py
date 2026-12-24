@@ -156,3 +156,131 @@ def blocks_of(
         }
         for row in rows
     ]
+
+
+# ---- 任务内 FTS5 召回（B2 混合检索共用；口径与 ask._fts_search 一致） ----
+#
+# 口径：ASCII 词（≥3）原样 + CJK 去虚词后 3 字滑窗做 trigram MATCH；
+# 无命中时用 2 字滑窗做 LIKE 兜底。与 `routers/ask.py::_fts_search` 保持同一套
+# token 规则，避免「问答 FTS 查得到、混合检索 FTS 查不到」。
+_TASK_FTS_MAX_TOKENS = 16
+
+
+def task_query_tokens(question: str) -> list[str]:
+    """任务内 FTS 的 trigram 检索词（与 ask._query_tokens 同口径）。"""
+    tokens: list[str] = []
+    seen: set[str] = set()
+    for word in re.findall(r"[A-Za-z0-9]{3,}", question):
+        low = word.lower()
+        if low not in seen:
+            seen.add(low)
+            tokens.append(low)
+    for run in re.findall(r"[\u4e00-\u9fff]+", question):
+        cleaned = "".join(c for c in run if c not in _CJK_STOPWORDS)
+        for i in range(len(cleaned) - 2):
+            window = cleaned[i : i + 3]
+            if window not in seen:
+                seen.add(window)
+                tokens.append(window)
+    return tokens[:_TASK_FTS_MAX_TOKENS]
+
+
+def task_short_cjk_terms(question: str) -> list[str]:
+    """CJK 二字滑窗（trigram 查不了 2 字词时的 LIKE 兜底，与 ask 同口径）。"""
+    terms: list[str] = []
+    seen: set[str] = set()
+    for run in re.findall(r"[\u4e00-\u9fff]+", question):
+        cleaned = "".join(c for c in run if c not in _CJK_STOPWORDS)
+        for i in range(len(cleaned) - 1):
+            term = cleaned[i : i + 2]
+            if term not in seen:
+                seen.add(term)
+                terms.append(term)
+    return terms[:_TASK_FTS_MAX_TOKENS]
+
+
+def fts_hits_for_task(
+    db: Session,
+    *,
+    user_id: int,
+    task_id: int,
+    query: str,
+    limit: int = _DEFAULT_LIMIT,
+) -> list[dict]:
+    """在**本人、未删除、未归档**的指定任务内做 FTS5 召回，带 bm25 原始分。
+
+    返回 ``[{task_id, block_id, text, translated, score}]``：
+    - trigram 命中：``score = bm25(task_blocks_fts)``（越小越好，负值）；
+      排序 ``bm25 ASC, task_id ASC, block_id ASC``（确定性平局）；
+    - LIKE 兜底命中：没有 bm25，``score = 0.0``（占位，排序按 block_id 升序）。
+    索引未就绪（OperationalError）安全降级为空。
+    """
+    limit = max(1, min(int(limit or _DEFAULT_LIMIT), 20))
+    scope_sql = (
+        "JOIN tasks t ON t.id = tb.task_id "
+        "WHERE t.user_id = :user_id "
+        + _TRASH_SQL
+        + "AND t.archived_at IS NULL "
+        "AND tb.task_id = :task_id "
+    )
+    params: dict = {"user_id": user_id, "task_id": task_id, "limit": limit}
+
+    tokens = task_query_tokens(query)
+    if tokens:
+        params["q"] = " OR ".join(f'"{token}"' for token in tokens)
+        try:
+            rows = db.execute(
+                text(
+                    "SELECT tb.task_id, f.block_id, f.text, f.translated, "
+                    "bm25(task_blocks_fts) AS score "
+                    "FROM task_blocks_fts f "
+                    "JOIN task_blocks tb ON tb.id = f.rowid "
+                    + scope_sql
+                    + "AND task_blocks_fts MATCH :q "
+                    "ORDER BY bm25(task_blocks_fts) ASC, tb.task_id ASC, "
+                    "tb.block_id ASC LIMIT :limit"
+                ),
+                params,
+            ).all()
+        except OperationalError:
+            rows = []
+        hits = [_fts_hit(row, with_score=True) for row in rows]
+        if hits:
+            return hits
+
+    terms = task_short_cjk_terms(query)
+    if not terms:
+        return []
+    clauses = []
+    like_params: dict = {"user_id": user_id, "task_id": task_id, "limit": limit}
+    for idx, term in enumerate(terms):
+        key = f"p{idx}"
+        like_params[key] = f"%{term}%"
+        clauses.append(f"(tb.translated LIKE :{key} OR tb.text LIKE :{key})")
+    rows = db.execute(
+        text(
+            "SELECT tb.task_id, tb.block_id, tb.text, tb.translated "
+            "FROM task_blocks tb "
+            + scope_sql
+            + "AND (" + " OR ".join(clauses) + ") "
+            "ORDER BY tb.task_id ASC, tb.block_id ASC LIMIT :limit"
+        ),
+        like_params,
+    ).all()
+    return [_fts_hit(row, with_score=False) for row in rows]
+
+
+def _fts_hit(row, *, with_score: bool) -> dict:
+    if with_score:
+        task_id, block_id, raw, translated, score = row
+        score_value = float(score)
+    else:
+        task_id, block_id, raw, translated = row
+        score_value = 0.0
+    return {
+        "task_id": task_id,
+        "block_id": block_id,
+        "text": raw or "",
+        "translated": translated or "",
+        "score": score_value,
+    }
