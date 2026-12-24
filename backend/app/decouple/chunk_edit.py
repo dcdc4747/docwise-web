@@ -64,6 +64,7 @@ def _find_owned_chunk(
             models.Document.status == "active",
             models.Document.archived_at.is_(None),
             models.Document.deleted_at.is_(None),
+            models.ParseArtifact.is_current.is_(True),
         )
         .order_by(
             models.ParseArtifact.is_current.desc(),
@@ -80,6 +81,13 @@ def _next_revision(db: Session, chunk_key: str, current: int) -> int:
     return chunk_store._next_revision(db, chunk_key, current)
 
 
+def _ensure_editable(row: models.RetrievalChunk) -> None:
+    if not row.editable:
+        raise ChunkNotEditableError("表格块不可编辑，请通过重新解析修正")
+    if row.status != "active":
+        raise ChunkNotEditableError("已归档的检索块不可编辑")
+
+
 def edit_chunk(
     db: Session,
     *,
@@ -92,10 +100,8 @@ def edit_chunk(
     if text is None:
         raise ValueError("text 不能为空")
     row = _find_owned_chunk(db, user_id=user_id, chunk_key=chunk_key)
-    if not row.editable:
-        raise ChunkNotEditableError("表格块不可编辑，请通过重新解析修正")
-    if row.status != "active":
-        raise ChunkNotEditableError("已归档的检索块不可编辑")
+    _ensure_editable(row)
+    chunk_store.ensure_retrieval_fts(db)
     before = chunk_store.snapshot_chunk(row)
     revision = _next_revision(db, row.chunk_key, row.revision)
     now = utc_now()
@@ -131,6 +137,7 @@ def rollback_chunk(
 ) -> RetrievalChunk:
     """回滚到指定 revision → 生成新 revision（action=rollback），历史不删。"""
     row = _find_owned_chunk(db, user_id=user_id, chunk_key=chunk_key)
+    _ensure_editable(row)
     target = db.scalar(
         select(models.RetrievalChunkRevision).where(
             models.RetrievalChunkRevision.chunk_key == row.chunk_key,
@@ -142,8 +149,9 @@ def rollback_chunk(
     if revision >= row.revision:
         raise RollbackError("只能回滚到更早的修订")
     after_target: dict[str, Any] = dict(target.after_json or {})
-    if "text" not in after_target:
+    if "text" not in after_target or after_target.get("text") is None:
         raise RollbackError(f"修订快照缺少 text：r{revision}")
+    chunk_store.ensure_retrieval_fts(db)
 
     before = chunk_store.snapshot_chunk(row)
     new_revision = _next_revision(db, row.chunk_key, row.revision)
@@ -192,13 +200,47 @@ def set_chunk_locked(
     return chunk_store.chunk_to_contract(row)
 
 
+def archive_chunk(
+    db: Session,
+    *,
+    user_id: int,
+    chunk_key: str,
+) -> RetrievalChunk:
+    """软归档块（status="archived", index_state="stale"）；不硬删、保留修订历史。"""
+    row = _find_owned_chunk(db, user_id=user_id, chunk_key=chunk_key)
+    if row.status != "archived":
+        row.status = "archived"
+        row.index_state = "stale"
+        row.updated_at = utc_now()
+        db.flush()
+    return chunk_store.chunk_to_contract(row)
+
+
+def restore_chunk(
+    db: Session,
+    *,
+    user_id: int,
+    chunk_key: str,
+) -> RetrievalChunk:
+    """恢复软归档块（status="active", index_state="stale"）；不删除历史。"""
+    row = _find_owned_chunk(db, user_id=user_id, chunk_key=chunk_key)
+    if row.status != "active":
+        row.status = "active"
+        row.index_state = "stale"
+        row.updated_at = utc_now()
+        db.flush()
+    return chunk_store.chunk_to_contract(row)
+
+
 __all__ = [
     "ChunkNotEditableError",
     "ChunkNotFoundError",
     "DecoupleStoreError",
     "RevisionNotFoundError",
     "RollbackError",
+    "archive_chunk",
     "edit_chunk",
+    "restore_chunk",
     "rollback_chunk",
     "set_chunk_locked",
 ]

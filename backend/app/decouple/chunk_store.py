@@ -275,8 +275,30 @@ def _fts_exists(db: Session) -> bool:
     return row is not None
 
 
+def _fts_triggers_exist(db: Session) -> set[str]:
+    if not _is_sqlite(db):
+        return set()
+    rows = db.execute(
+        text(
+            "SELECT name FROM sqlite_master WHERE type = 'trigger' "
+            "AND name IN (:a, :b, :c)"
+        ),
+        {
+            "a": FTS_TRIGGERS[0],
+            "b": FTS_TRIGGERS[1],
+            "c": FTS_TRIGGERS[2],
+        },
+    ).fetchall()
+    return {str(row[0]) for row in rows}
+
+
 def ensure_retrieval_fts(db: Session) -> bool:
-    """确保 `retrieval_chunks_fts` 外部内容表与触发器存在；返回是否新建。"""
+    """确保 `retrieval_chunks_fts` 外部内容表与触发器存在；返回是否新建。
+
+    若 FTS 表已存在但触发器缺失（例如测试/重建过程中主表被重建导致触发器被
+    级联删除），或 FTS 表刚建好而主表已有数据，则触发一次 `rebuild` 以对齐索引，
+    避免旧索引残留导致 MATCH 命中已删除/旧文本。
+    """
     if not _is_sqlite(db):
         return False
     created = False
@@ -290,6 +312,7 @@ def ensure_retrieval_fts(db: Session) -> bool:
             )
         )
         created = True
+    had_triggers = _fts_triggers_exist(db)
     db.execute(
         text(
             f"CREATE TRIGGER IF NOT EXISTS {FTS_TRIGGERS[0]} "
@@ -318,6 +341,8 @@ def ensure_retrieval_fts(db: Session) -> bool:
             "VALUES (new.chunk_id, new.chunk_key, new.text, new.markdown); END"
         )
     )
+    if created or len(had_triggers) < len(FTS_TRIGGERS):
+        rebuild_fts(db)
     return created
 
 
@@ -430,15 +455,52 @@ def _new_chunk_row(
     )
 
 
-def _next_revision(db: Session, chunk_key: str, current: int) -> int:
-    max_rev = db.scalar(
+def _max_revision(db: Session, chunk_key: str) -> int | None:
+    return db.scalar(
         select(func.max(models.RetrievalChunkRevision.revision)).where(
             models.RetrievalChunkRevision.chunk_key == chunk_key
         )
     )
+
+
+def _initial_revision(db: Session, chunk_key: str) -> int:
+    """新块首次落库的 revision：跨 ParseArtifact 同 chunk_key 全局递增，不撞唯一键。"""
+    max_rev = _max_revision(db, chunk_key)
     if max_rev is None:
-        return max(1, int(current or 1))
-    return max(int(max_rev), int(current or 1)) + 1
+        return 1
+    return int(max_rev) + 1
+
+
+def _next_revision(db: Session, chunk_key: str, current: int) -> int:
+    """编辑/回滚/重建产生新 revision：恒大于历史最大值与当前行 revision。"""
+    max_rev = _max_revision(db, chunk_key)
+    return max(int(max_rev or 0), int(current or 0)) + 1
+
+
+def _is_user_edited(db: Session, row: models.RetrievalChunk) -> bool:
+    """当前行内容是否来自用户编辑/回滚（而非系统重建）。
+
+    跨 ParseArtifact 重建会沿用全局 revision 编号（`revision` 可能 >1 却并非
+    用户编辑），因此不能只看 `revision > 1`：取最近一次 `edit`/`rollback`
+    快照，比较其 `content_hash` 是否与当前行一致。用户编辑后被上游覆盖
+    （`preserve_edits=false`）的块 hash 不一致，不再视为用户编辑。
+    """
+    latest = db.scalar(
+        select(models.RetrievalChunkRevision)
+        .where(
+            models.RetrievalChunkRevision.chunk_key == row.chunk_key,
+            models.RetrievalChunkRevision.action.in_(("edit", "rollback")),
+        )
+        .order_by(models.RetrievalChunkRevision.revision.desc())
+        .limit(1)
+    )
+    if latest is None:
+        return False
+    after = latest.after_json or {}
+    snapshot_hash = str(after.get("content_hash") or "")
+    if not snapshot_hash and "text" in after:
+        snapshot_hash = _sha256(str(after.get("text") or ""))
+    return snapshot_hash == (row.content_hash or "")
 
 
 def _latest_revision_snapshot(
@@ -470,13 +532,31 @@ def _find_preserved_chunk(
             models.RetrievalChunk.document_id == document_id,
             models.RetrievalChunk.chunk_key == chunk_key,
             models.RetrievalChunk.parse_artifact_id != parse_artifact_id,
+            models.RetrievalChunk.status == "active",
         )
         .order_by(models.RetrievalChunk.chunk_id.desc())
     )
     for row in db.scalars(stmt).all():
-        if row.locked or (preserve_edits and row.revision > 1):
+        if row.locked or (preserve_edits and _is_user_edited(db, row)):
             return row
     return None
+
+
+def _has_upstream_conflict(
+    existing: Any, chunk: RetrievalChunk
+) -> bool:
+    """被保护块与上游新构建内容是否存在差异（文本/结构化视图/面包屑/表头）。"""
+    pairs = [
+        (existing.text or "", chunk.text or ""),
+        (existing.markdown, chunk.markdown),
+        (list(existing.heading_path or []), list(chunk.heading_path or [])),
+        (existing.header_context, chunk.header_context),
+        (
+            existing.content_hash or "",
+            chunk.content_hash or _sha256(chunk.text or ""),
+        ),
+    ]
+    return any(left != right for left, right in pairs)
 
 
 # ---------------------------------------------------------------------------
@@ -677,7 +757,7 @@ def persist_chunks(
             )
         )
         if existing is None:
-            revision = _next_revision(db, chunk.chunk_key, 1)
+            revision = _initial_revision(db, chunk.chunk_key)
             row = _new_chunk_row(
                 chunk,
                 document_id=document_id,
@@ -702,11 +782,8 @@ def persist_chunks(
                 row.heading_path = list(preserved.heading_path or [])
                 if preserved.header_context is not None:
                     row.header_context = preserved.header_context
-                row.locked = True
-                if (
-                    preserved.text != chunk.text
-                    or row.content_hash != (chunk.content_hash or "")
-                ):
+                row.locked = bool(preserved.locked)
+                if _has_upstream_conflict(preserved, chunk):
                     row.index_state = "stale"
                     report.skipped_locked += 1
                     report.errors.append(f"locked_conflict:{chunk.chunk_key}")
@@ -735,12 +812,11 @@ def persist_chunks(
             report.chunks.append(chunk_to_contract(row))
             continue
 
-        if existing.locked or (options.preserve_edits and existing.revision > 1):
+        if existing.locked or (
+            options.preserve_edits and _is_user_edited(db, existing)
+        ):
             report.skipped_locked += 1
-            if (
-                existing.text != chunk.text
-                or existing.content_hash != (chunk.content_hash or "")
-            ):
+            if _has_upstream_conflict(existing, chunk):
                 existing.index_state = "stale"
                 existing.updated_at = now
                 report.errors.append(f"locked_conflict:{chunk.chunk_key}")
@@ -777,23 +853,23 @@ def persist_chunks(
         report.updated += 1
         report.chunks.append(chunk_to_contract(existing))
 
-    # 旧块不在本次构建里：未锁定/未编辑的软归档（不硬删），保留历史
-    if built_keys:
-        built_set = set(built_keys)
-        rows = db.scalars(
-            select(models.RetrievalChunk).where(
-                models.RetrievalChunk.parse_artifact_id == parse_artifact_id
-            )
-        ).all()
-        for row in rows:
-            if row.chunk_key in built_set:
-                continue
-            if row.locked or (options.preserve_edits and row.revision > 1):
-                continue
-            if row.status != "archived":
-                row.status = "archived"
-                row.index_state = "stale"
-                row.updated_at = now
+    # 旧块不在本次构建里：未锁定/未用户编辑的软归档（不硬删），保留历史。
+    # 覆盖同文档全部 ParseArtifact：跨版本重建时被上游移除的旧块同样软归档。
+    built_set = set(built_keys)
+    rows = db.scalars(
+        select(models.RetrievalChunk).where(
+            models.RetrievalChunk.document_id == document_id
+        )
+    ).all()
+    for row in rows:
+        if row.chunk_key in built_set:
+            continue
+        if row.locked or _is_user_edited(db, row):
+            continue
+        if row.status != "archived":
+            row.status = "archived"
+            row.index_state = "stale"
+            row.updated_at = now
 
     db.flush()
     if options.rebuild_fts:
