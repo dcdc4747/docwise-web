@@ -1,0 +1,607 @@
+{
+ "engine": "mineru",
+ "version": "4.5.0",
+ "config": {
+  "version": "4.5.0",
+  "tier": "basic",
+  "parse_mode": "auto",
+  "image_analysis": false,
+  "small_backend": "onnx (default auto; no torch in venv)",
+  "vlm_engine": "not used (image_analysis=False, basic tier)",
+  "model_repo": "MinerU-4.5_models_onnx (basic tier; from ModelScope)",
+  "ocr": "PP-OCRv6 small ONNX (basic tier default; scan pages will be OCR'd)",
+  "license_expression_metadata": "LicenseRef-MinerU-Open-Source-License"
+ },
+ "python": "3.12.13",
+ "sanitized": true,
+ "note": "已脱敏：仅保留 D1–D15 代号、sha256 前缀、页码与计数/指标；正文预览、表格文本与图注已移除，原始产物在工作区外不入库。",
+ "pages": [
+  {
+   "engine": "mineru",
+   "version": "4.5.0",
+   "alias": "D3",
+   "sha12": "321b498a6bbb",
+   "page": 22,
+   "purpose": "table-heavy",
+   "status": "ok",
+   "error": null,
+   "config": {
+    "version": "4.5.0",
+    "tier": "basic",
+    "parse_mode": "auto",
+    "image_analysis": false,
+    "small_backend": "onnx (default auto; no torch in venv)",
+    "vlm_engine": "not used (image_analysis=False, basic tier)",
+    "model_repo": "MinerU-4.5_models_onnx (basic tier; from ModelScope)",
+    "ocr": "PP-OCRv6 small ONNX (basic tier default; scan pages will be OCR'd)",
+    "license_expression_metadata": "LicenseRef-MinerU-Open-Source-License"
+   },
+   "elapsed_s": 14.51,
+   "n_blocks": 6,
+   "label_counts": {
+    "header": 1,
+    "table": 4,
+    "footer": 1
+   },
+   "n_tables": 4,
+   "n_formulas": 0,
+   "n_inline_formulas": 4,
+   "n_pictures": 0,
+   "text_chars": 2480,
+   "table_shapes": [
+    [
+     10,
+     7
+    ],
+    [
+     10,
+     7
+    ],
+    [
+     10,
+     7
+    ],
+    [
+     10,
+     7
+    ]
+   ],
+   "n_cells": 280
+  },
+  {
+   "engine": "mineru",
+   "version": "4.5.0",
+   "alias": "D3",
+   "sha12": "321b498a6bbb",
+   "page": 13,
+   "purpose": "table",
+   "status": "ok",
+   "error": null,
+   "config": {
+    "version": "4.5.0",
+    "tier": "basic",
+    "parse_mode": "auto",
+    "image_analysis": false,
+    "small_backend": "onnx (default auto; no torch in venv)",
+    "vlm_engine": "not used (image_analysis=False, basic tier)",
+    "model_repo": "MinerU-4.5_models_onnx (basic tier; from ModelScope)",
+    "ocr": "PP-OCRv6 small ONNX (basic tier default; scan pages will be OCR'd)",
+    "license_expression_metadata": "LicenseRef-MinerU-Open-Source-License"
+   },
+   "elapsed_s": 1.1,
+   "n_blocks": 5,
+   "label_counts": {
+    "header": 1,
+    "paragraph_title": 1,
+    "table": 1,
+    "footer": 1,
+    "page_number": 1
+   },
+   "n_tables": 1,
+   "n_formulas": 0,
+   "n_inline_formulas": 0,
+   "n_pictures": 0,
+   "text_chars": 5973,
+   "table_shapes": [
+    [
+     49,
+     9
+    ]
+   ],
+   "n_cells": 441
+  },
+  {
+   "engine": "mineru",
+   "version": "4.5.0",
+   "alias": "D4",
+   "sha12": "c58d172a6326",
+   "page": 8,
+   "purpose": "table",
+   "status": "ok",
+   "error": null,
+   "config": {
+    "version": "4.5.0",
+    "tier": "basic",
+    "parse_mode": "auto",
+    "image_analysis": false,
+    "small_backend": "onnx (default auto; no torch in venv)",
+    "vlm_engine": "not used (image_analysis=False, basic tier)",
+    "model_repo": "MinerU-4.5_models_onnx (basic tier; from ModelScope)",
+    "ocr": "PP-OCRv6 small ONNX (basic tier default; scan pages will be OCR'd)",
+    "license_expression_metadata": "LicenseRef-MinerU-Open-Source-License"
+   },
+   "elapsed_s": 3.87,
+   "n_blocks": 15,
+   "label_counts": {
+    "page_number": 1,
+    "header": 1,
+    "table": 3,
+    "text": 3,
+    "paragraph_title": 4,
+    "ref_text": 2,
+    "footer": 1
+   },
+   "n_tables": 3,
+   "n_formulas": 0,
+   "n_inline_formulas": 0,
+   "n_pictures": 0,
+   "text_chars": 5091,
+   "table_shapes": [
+    [
+     9,
+     14
+    ],
+    [
+     7,
+     4
+    ],
+    [
+     6,
+     4
+    ]
+   ],
+   "n_cells": 178
+  },
+  {
+   "engine": "mineru",
+   "version": "4.5.0",
+   "alias": "D5",
+   "sha12": "880c3dc72cb9",
+   "page": 5,
+   "purpose": "table",
+   "status": "ok",
+   "error": null,
+   "config": {
+    "version": "4.5.0",
+    "tier": "basic",
+    "parse_mode": "auto",
+    "image_analysis": false,
+    "small_backend": "onnx (default auto; no torch in venv)",
+    "vlm_engine": "not used (image_analysis=False, basic tier)",
+    "model_repo": "MinerU-4.5_models_onnx (basic tier; from ModelScope)",
+    "ocr": "PP-OCRv6 small ONNX (basic tier default; scan pages will be OCR'd)",
+    "license_expression_metadata": "LicenseRef-MinerU-Open-Source-License"
+   },
+   "elapsed_s": 3.4,
+   "n_blocks": 7,
+   "label_counts": {
+    "table": 1,
+    "text": 4,
+    "paragraph_title": 1,
+    "image": 1
+   },
+   "n_tables": 1,
+   "n_formulas": 0,
+   "n_inline_formulas": 4,
+   "n_pictures": 1,
+   "text_chars": 4792,
+   "table_shapes": [
+    [
+     24,
+     13
+    ]
+   ],
+   "n_cells": 312
+  },
+  {
+   "engine": "mineru",
+   "version": "4.5.0",
+   "alias": "D1",
+   "sha12": "f192c6023d93",
+   "page": 4,
+   "purpose": "formula",
+   "status": "ok",
+   "error": null,
+   "config": {
+    "version": "4.5.0",
+    "tier": "basic",
+    "parse_mode": "auto",
+    "image_analysis": false,
+    "small_backend": "onnx (default auto; no torch in venv)",
+    "vlm_engine": "not used (image_analysis=False, basic tier)",
+    "model_repo": "MinerU-4.5_models_onnx (basic tier; from ModelScope)",
+    "ocr": "PP-OCRv6 small ONNX (basic tier default; scan pages will be OCR'd)",
+    "license_expression_metadata": "LicenseRef-MinerU-Open-Source-License"
+   },
+   "elapsed_s": 3.45,
+   "n_blocks": 27,
+   "label_counts": {
+    "page_number": 1,
+    "text": 15,
+    "equation": 9,
+    "paragraph_title": 2
+   },
+   "n_tables": 0,
+   "n_formulas": 9,
+   "n_inline_formulas": 22,
+   "n_pictures": 0,
+   "text_chars": 6579,
+   "table_shapes": [],
+   "n_cells": 0
+  },
+  {
+   "engine": "mineru",
+   "version": "4.5.0",
+   "alias": "D2",
+   "sha12": "5903800d274b",
+   "page": 4,
+   "purpose": "formula",
+   "status": "ok",
+   "error": null,
+   "config": {
+    "version": "4.5.0",
+    "tier": "basic",
+    "parse_mode": "auto",
+    "image_analysis": false,
+    "small_backend": "onnx (default auto; no torch in venv)",
+    "vlm_engine": "not used (image_analysis=False, basic tier)",
+    "model_repo": "MinerU-4.5_models_onnx (basic tier; from ModelScope)",
+    "ocr": "PP-OCRv6 small ONNX (basic tier default; scan pages will be OCR'd)",
+    "license_expression_metadata": "LicenseRef-MinerU-Open-Source-License"
+   },
+   "elapsed_s": 2.36,
+   "n_blocks": 18,
+   "label_counts": {
+    "paragraph_title": 2,
+    "text": 10,
+    "equation": 5,
+    "page_number": 1
+   },
+   "n_tables": 0,
+   "n_formulas": 5,
+   "n_inline_formulas": 25,
+   "n_pictures": 0,
+   "text_chars": 2953,
+   "table_shapes": [],
+   "n_cells": 0
+  },
+  {
+   "engine": "mineru",
+   "version": "4.5.0",
+   "alias": "D7",
+   "sha12": "bc58e2d6bbef",
+   "page": 3,
+   "purpose": "formula-garbled",
+   "status": "ok",
+   "error": null,
+   "config": {
+    "version": "4.5.0",
+    "tier": "basic",
+    "parse_mode": "auto",
+    "image_analysis": false,
+    "small_backend": "onnx (default auto; no torch in venv)",
+    "vlm_engine": "not used (image_analysis=False, basic tier)",
+    "model_repo": "MinerU-4.5_models_onnx (basic tier; from ModelScope)",
+    "ocr": "PP-OCRv6 small ONNX (basic tier default; scan pages will be OCR'd)",
+    "license_expression_metadata": "LicenseRef-MinerU-Open-Source-License"
+   },
+   "elapsed_s": 2.91,
+   "n_blocks": 16,
+   "label_counts": {
+    "header": 2,
+    "text": 9,
+    "equation": 4,
+    "page_number": 1
+   },
+   "n_tables": 0,
+   "n_formulas": 4,
+   "n_inline_formulas": 5,
+   "n_pictures": 0,
+   "text_chars": 1684,
+   "table_shapes": [],
+   "n_cells": 0
+  },
+  {
+   "engine": "mineru",
+   "version": "4.5.0",
+   "alias": "D5",
+   "sha12": "880c3dc72cb9",
+   "page": 3,
+   "purpose": "formula+figure",
+   "status": "ok",
+   "error": null,
+   "config": {
+    "version": "4.5.0",
+    "tier": "basic",
+    "parse_mode": "auto",
+    "image_analysis": false,
+    "small_backend": "onnx (default auto; no torch in venv)",
+    "vlm_engine": "not used (image_analysis=False, basic tier)",
+    "model_repo": "MinerU-4.5_models_onnx (basic tier; from ModelScope)",
+    "ocr": "PP-OCRv6 small ONNX (basic tier default; scan pages will be OCR'd)",
+    "license_expression_metadata": "LicenseRef-MinerU-Open-Source-License"
+   },
+   "elapsed_s": 3.18,
+   "n_blocks": 11,
+   "label_counts": {
+    "image": 1,
+    "text": 8,
+    "equation": 2
+   },
+   "n_tables": 0,
+   "n_formulas": 2,
+   "n_inline_formulas": 23,
+   "n_pictures": 1,
+   "text_chars": 4425,
+   "table_shapes": [],
+   "n_cells": 0
+  },
+  {
+   "engine": "mineru",
+   "version": "4.5.0",
+   "alias": "D3",
+   "sha12": "321b498a6bbb",
+   "page": 9,
+   "purpose": "formula+chart",
+   "status": "ok",
+   "error": null,
+   "config": {
+    "version": "4.5.0",
+    "tier": "basic",
+    "parse_mode": "auto",
+    "image_analysis": false,
+    "small_backend": "onnx (default auto; no torch in venv)",
+    "vlm_engine": "not used (image_analysis=False, basic tier)",
+    "model_repo": "MinerU-4.5_models_onnx (basic tier; from ModelScope)",
+    "ocr": "PP-OCRv6 small ONNX (basic tier default; scan pages will be OCR'd)",
+    "license_expression_metadata": "LicenseRef-MinerU-Open-Source-License"
+   },
+   "elapsed_s": 3.2,
+   "n_blocks": 14,
+   "label_counts": {
+    "header": 1,
+    "chart": 2,
+    "text": 7,
+    "equation": 2,
+    "footer": 1,
+    "page_number": 1
+   },
+   "n_tables": 0,
+   "n_formulas": 2,
+   "n_inline_formulas": 8,
+   "n_pictures": 0,
+   "text_chars": 5516,
+   "table_shapes": [],
+   "n_cells": 0
+  },
+  {
+   "engine": "mineru",
+   "version": "4.5.0",
+   "alias": "D4",
+   "sha12": "c58d172a6326",
+   "page": 1,
+   "purpose": "figure",
+   "status": "ok",
+   "error": null,
+   "config": {
+    "version": "4.5.0",
+    "tier": "basic",
+    "parse_mode": "auto",
+    "image_analysis": false,
+    "small_backend": "onnx (default auto; no torch in venv)",
+    "vlm_engine": "not used (image_analysis=False, basic tier)",
+    "model_repo": "MinerU-4.5_models_onnx (basic tier; from ModelScope)",
+    "ocr": "PP-OCRv6 small ONNX (basic tier default; scan pages will be OCR'd)",
+    "license_expression_metadata": "LicenseRef-MinerU-Open-Source-License"
+   },
+   "elapsed_s": 1.24,
+   "n_blocks": 16,
+   "label_counts": {
+    "aside_text": 1,
+    "doc_title": 1,
+    "text": 5,
+    "image": 1,
+    "paragraph_title": 2,
+    "page_footnote": 5,
+    "footer": 1
+   },
+   "n_tables": 0,
+   "n_formulas": 0,
+   "n_inline_formulas": 0,
+   "n_pictures": 1,
+   "text_chars": 4759,
+   "table_shapes": [],
+   "n_cells": 0
+  },
+  {
+   "engine": "mineru",
+   "version": "4.5.0",
+   "alias": "D5",
+   "sha12": "880c3dc72cb9",
+   "page": 6,
+   "purpose": "figure",
+   "status": "ok",
+   "error": null,
+   "config": {
+    "version": "4.5.0",
+    "tier": "basic",
+    "parse_mode": "auto",
+    "image_analysis": false,
+    "small_backend": "onnx (default auto; no torch in venv)",
+    "vlm_engine": "not used (image_analysis=False, basic tier)",
+    "model_repo": "MinerU-4.5_models_onnx (basic tier; from ModelScope)",
+    "ocr": "PP-OCRv6 small ONNX (basic tier default; scan pages will be OCR'd)",
+    "license_expression_metadata": "LicenseRef-MinerU-Open-Source-License"
+   },
+   "elapsed_s": 1.37,
+   "n_blocks": 13,
+   "label_counts": {
+    "chart": 6,
+    "text": 6,
+    "paragraph_title": 1
+   },
+   "n_tables": 0,
+   "n_formulas": 0,
+   "n_inline_formulas": 11,
+   "n_pictures": 0,
+   "text_chars": 4096,
+   "table_shapes": [],
+   "n_cells": 0
+  },
+  {
+   "engine": "mineru",
+   "version": "4.5.0",
+   "alias": "D9",
+   "sha12": "41d0e7529fee",
+   "page": 1,
+   "purpose": "scan",
+   "status": "ok",
+   "error": null,
+   "config": {
+    "version": "4.5.0",
+    "tier": "basic",
+    "parse_mode": "auto",
+    "image_analysis": false,
+    "small_backend": "onnx (default auto; no torch in venv)",
+    "vlm_engine": "not used (image_analysis=False, basic tier)",
+    "model_repo": "MinerU-4.5_models_onnx (basic tier; from ModelScope)",
+    "ocr": "PP-OCRv6 small ONNX (basic tier default; scan pages will be OCR'd)",
+    "license_expression_metadata": "LicenseRef-MinerU-Open-Source-License"
+   },
+   "elapsed_s": 1.27,
+   "n_blocks": 8,
+   "label_counts": {
+    "doc_title": 1,
+    "image": 1,
+    "text": 4,
+    "page_number": 1,
+    "footer": 1
+   },
+   "n_tables": 0,
+   "n_formulas": 0,
+   "n_inline_formulas": 0,
+   "n_pictures": 1,
+   "text_chars": 817,
+   "table_shapes": [],
+   "n_cells": 0
+  },
+  {
+   "engine": "mineru",
+   "version": "4.5.0",
+   "alias": "D10",
+   "sha12": "6af528a5fb32",
+   "page": 3,
+   "purpose": "scan",
+   "status": "ok",
+   "error": null,
+   "config": {
+    "version": "4.5.0",
+    "tier": "basic",
+    "parse_mode": "auto",
+    "image_analysis": false,
+    "small_backend": "onnx (default auto; no torch in venv)",
+    "vlm_engine": "not used (image_analysis=False, basic tier)",
+    "model_repo": "MinerU-4.5_models_onnx (basic tier; from ModelScope)",
+    "ocr": "PP-OCRv6 small ONNX (basic tier default; scan pages will be OCR'd)",
+    "license_expression_metadata": "LicenseRef-MinerU-Open-Source-License"
+   },
+   "elapsed_s": 1.35,
+   "n_blocks": 11,
+   "label_counts": {
+    "text": 8,
+    "paragraph_title": 2,
+    "page_number": 1
+   },
+   "n_tables": 0,
+   "n_formulas": 0,
+   "n_inline_formulas": 0,
+   "n_pictures": 0,
+   "text_chars": 593,
+   "table_shapes": [],
+   "n_cells": 0
+  },
+  {
+   "engine": "mineru",
+   "version": "4.5.0",
+   "alias": "D3",
+   "sha12": "321b498a6bbb",
+   "page": 2,
+   "purpose": "plain",
+   "status": "ok",
+   "error": null,
+   "config": {
+    "version": "4.5.0",
+    "tier": "basic",
+    "parse_mode": "auto",
+    "image_analysis": false,
+    "small_backend": "onnx (default auto; no torch in venv)",
+    "vlm_engine": "not used (image_analysis=False, basic tier)",
+    "model_repo": "MinerU-4.5_models_onnx (basic tier; from ModelScope)",
+    "ocr": "PP-OCRv6 small ONNX (basic tier default; scan pages will be OCR'd)",
+    "license_expression_metadata": "LicenseRef-MinerU-Open-Source-License"
+   },
+   "elapsed_s": 2.27,
+   "n_blocks": 14,
+   "label_counts": {
+    "header": 1,
+    "text": 10,
+    "paragraph_title": 2,
+    "page_number": 1
+   },
+   "n_tables": 0,
+   "n_formulas": 0,
+   "n_inline_formulas": 13,
+   "n_pictures": 0,
+   "text_chars": 8039,
+   "table_shapes": [],
+   "n_cells": 0
+  },
+  {
+   "engine": "mineru",
+   "version": "4.5.0",
+   "alias": "D4",
+   "sha12": "c58d172a6326",
+   "page": 2,
+   "purpose": "plain",
+   "status": "ok",
+   "error": null,
+   "config": {
+    "version": "4.5.0",
+    "tier": "basic",
+    "parse_mode": "auto",
+    "image_analysis": false,
+    "small_backend": "onnx (default auto; no torch in venv)",
+    "vlm_engine": "not used (image_analysis=False, basic tier)",
+    "model_repo": "MinerU-4.5_models_onnx (basic tier; from ModelScope)",
+    "ocr": "PP-OCRv6 small ONNX (basic tier default; scan pages will be OCR'd)",
+    "license_expression_metadata": "LicenseRef-MinerU-Open-Source-License"
+   },
+   "elapsed_s": 1.14,
+   "n_blocks": 17,
+   "label_counts": {
+    "page_number": 1,
+    "header": 1,
+    "paragraph_title": 3,
+    "text": 11,
+    "footer": 1
+   },
+   "n_tables": 0,
+   "n_formulas": 0,
+   "n_inline_formulas": 0,
+   "n_pictures": 0,
+   "text_chars": 6937,
+   "table_shapes": [],
+   "n_cells": 0
+  }
+ ]
+}
