@@ -72,6 +72,35 @@ class Settings(BaseSettings):
     deepseek_model: str | None = None
     deepseek_base_url: str | None = None
 
+    # ---- 阶段1 外部免费资源（B2 混合检索 / C2 视觉补读）----
+    # 只读环境变量，不落日志、不回显；未配置时由各模块走降级/不可用状态。
+    siliconflow_api_key: str | None = None
+    siliconflow_base_url: str = "https://api.siliconflow.cn/v1"
+    zhipu_api_key: str | None = None
+    zhipu_base_url: str = "https://open.bigmodel.cn/api/paas/v4"
+
+    # ---- 阶段1 模块开关（默认关闭；验收通过后由 A 在集成提交里打开）----
+    # 契约见 docs/stage1/stage1_contract.md §11。各组只读，不得自行改本文件。
+    docwise_stage1_evidence_backfill: bool = False
+    docwise_stage1_hybrid_retrieval: bool = False
+    docwise_stage1_hybrid_embedding_model: str = "BAAI/bge-m3"
+    docwise_stage1_hybrid_rerank_model: str = "BAAI/bge-reranker-v2-m3"
+    docwise_stage1_hybrid_timeout_seconds: float = 10.0
+    docwise_stage1_hybrid_top_n: int = 8
+    docwise_stage1_hybrid_rrf_k: int = 60
+    docwise_stage1_vision_read: bool = False
+    docwise_stage1_vision_model: str = "glm-4v-flash"
+    docwise_stage1_structured_parser: bool = False
+    docwise_stage1_structured_parser_engine: str = "pymupdf"
+    docwise_stage1_mcp: bool = False
+    docwise_stage1_mcp_allowed_tools: str = "search_library,read_blocks"
+    docwise_stage1_zotero: bool = False
+    docwise_stage1_zotero_mode: str = "local_api"
+    # 日志脱敏是纯防御性改动，默认开；其余新功能默认关。
+    docwise_stage1_log_redact: bool = True
+    docwise_stage1_provider_resilience: bool = False
+    docwise_stage1_deepseek_json_repair: bool = False
+
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 
 

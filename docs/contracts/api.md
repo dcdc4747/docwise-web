@@ -113,8 +113,16 @@ type, region                                                 ← classify_blocks
 |---|---|---|---|
 | POST | `/api/tasks/{task_id}/ask` | `{question: 1–1000, focus_block_ids: string[] (≤20, 可空)}` | 200 `{answer, source_block_ids, mode}` |
 
-⚠️ **字段名是 `source_block_ids`，不是 `sources`**——已有人读错字段误报"0 出处"。`mode ∈ {full_context, fts}`。
+⚠️ **字段名是 `source_block_ids`，不是 `sources`**——已有人读错字段误报"0 出处"。
 **`source_block_ids` 已经过后端校验**（只保留本任务真实存在的块），前端**不许再自己过滤**。
+
+**2026-12-24 阶段1 追加（仅追加，不改既有字段；契约见 `docs/stage1/stage1_contract.md` §3.4）**：
+- `mode` 枚举由 `{full_context, fts}` 扩为 **`{full_context, fts, hybrid}`**；
+- 响应追加可选字段 `retrieval`（混合检索路径或降级时出现；`full_context` 可不带）：
+  `{requested, used, degraded, fallback_reason, stages: [{name, ok, n_in, n_out, ms}], error}`；
+  `used ∈ {full_context, hybrid_rerank, hybrid_rrf, fts}`；
+- 降级诚实口径：embedding 失败回退 FTS 时 `mode="fts"` 且 `retrieval.degraded=true`；rerank 失败时 `used="hybrid_rrf"`；
+- 不新增端点，端点总数不变。
 
 ---
 

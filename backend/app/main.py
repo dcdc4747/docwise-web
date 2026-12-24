@@ -344,6 +344,23 @@ def health(request: Request):
             "demo_autologin": bool(settings.docwise_demo_autologin),
             "session_days": settings.docwise_session_days,
         },
+        # 阶段1 功能开关（只读、公开、无敏感信息；前端据此决定是否显示入口/降级提示）
+        "features": {
+            "stage1_evidence_backfill": bool(settings.docwise_stage1_evidence_backfill),
+            "stage1_hybrid_retrieval": bool(settings.docwise_stage1_hybrid_retrieval),
+            "stage1_vision_read": bool(settings.docwise_stage1_vision_read),
+            "stage1_structured_parser": bool(
+                settings.docwise_stage1_structured_parser
+            ),
+            "stage1_mcp": bool(settings.docwise_stage1_mcp),
+            "stage1_zotero": bool(settings.docwise_stage1_zotero),
+            "stage1_provider_resilience": bool(
+                settings.docwise_stage1_provider_resilience
+            ),
+            "stage1_deepseek_json_repair": bool(
+                settings.docwise_stage1_deepseek_json_repair
+            ),
+        },
     }
     if db_error:
         payload["database_error"] = db_error
