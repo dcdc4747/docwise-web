@@ -285,11 +285,15 @@ def _finish_ask(
     called_model: bool = True,
     retrieval: dict | None = None,
     block_info: dict | None = None,
+    append: dict | None = None,
 ) -> dict:
     """问答收尾：**落一条台账**（N15 的服务端写入路径），再按契约形状返回。
 
     ⚠️ 台账写失败**不影响回答**：`record_ask` 自己容错（内部单开会话、异常只记日志），
     所以这里连返回值都不用判——用户照样拿到答案。
+
+    `append` 是解耦期**只追加**的可选字段（`evidence[]` / `chunks[]`）；旧字段
+    `answer/source_block_ids/mode/retrieval/verification` 语义与形状不变。
     """
     verification = None
     if block_info is not None:
@@ -309,6 +313,8 @@ def _finish_ask(
         payload["retrieval"] = retrieval
     if verification is not None:
         payload["verification"] = verification
+    if append:
+        payload.update(append)
     return payload
 
 
@@ -505,6 +511,189 @@ def _ask_hybrid(
     )
 
 
+def _ask_fts_legacy(
+    *,
+    db: Session,
+    user: User,
+    task_id: int,
+    question: str,
+    items: list[tuple[str, str]],
+    focus_ids: list[str],
+    focus_kwargs: dict,
+    hint: str,
+    block_by_id: dict | None = None,
+    block_info: dict | None = None,
+) -> dict:
+    """旧 FTS5 路径（默认现网行为；解耦路径异常时也回落到这里）。"""
+    hits = _fts_search(db, task_id, question)
+    if hits:
+        hits = [
+            (
+                block_id,
+                _annotate_text(
+                    text, getattr(block_by_id.get(block_id), "layout", None)
+                ),
+            )
+            for block_id, text in hits
+        ]
+    if not hits:
+        # 检索没召回 → **一次模型都没调**，如实兜底（台账也照这个事实记）
+        return _finish_ask(
+            user=user,
+            task_id=task_id,
+            question=question,
+            answer=_HONEST_NO_HIT,
+            source_ids=[],
+            mode="fts",
+            called_model=False,
+        )
+    # 锚点必须真的进上下文：用户明确指着这一段问，检索没召回就补进来
+    # （否则"锚点"只是一句空话）
+    hit_ids = {block_id for block_id, _ in hits}
+    anchor_rows = [
+        row for row in items if row[0] in focus_ids and row[0] not in hit_ids
+    ]
+    hits = anchor_rows + hits
+    result = _call_answer_question(hits, question, memory_hint=hint, **focus_kwargs)
+    return _finish_ask(
+        user=user,
+        task_id=task_id,
+        question=question,
+        answer=result["answer"],
+        source_ids=_keep_known_sources(
+            result["source_block_ids"], {block_id for block_id, _ in hits}
+        ),
+        mode="fts",
+        block_info=block_info,
+    )
+
+
+def _ask_decoupled(
+    *,
+    db: Session,
+    user: User,
+    task_id: int,
+    question: str,
+    items: list[tuple[str, str]],
+    focus_ids: list[str],
+    focus_kwargs: dict,
+    hint: str,
+    block_by_id: dict | None = None,
+    block_info: dict | None = None,
+) -> dict:
+    """解耦开关开启后的检索路径：经 `RetrievalService` facade（默认 legacy）。
+
+    - 旧字段 `answer/source_block_ids/mode/retrieval/verification` 语义不变；
+    - 只追加可选 `evidence[]` / `chunks[]`（映射自 `RetrievalResult`，保留
+      `legacy_block_id`）；
+    - `dual` 后端的影子对比在 `retrieval.stages` 里多一条 `dual_compare`；
+    - 检索异常/降级不 500：回落旧 FTS；引用/表号校验照旧走 `_finish_ask`。
+    """
+    from ..decouple.adapters import api_adapter
+    from ..decouple.contracts import RetrievalQuery
+    from ..decouple.retrieval_service import get_retrieval_service
+
+    hybrid_enabled = bool(settings.docwise_stage1_hybrid_retrieval)
+    requested_mode = "auto" if hybrid_enabled else "fts"
+    try:
+        service = get_retrieval_service()
+        document_id = api_adapter.resolve_document_id(db, task_id)
+        result = service.retrieve(
+            RetrievalQuery(
+                user_id=user.id,
+                query=question,
+                document_ids=[document_id],
+                mode=requested_mode,
+                top_k=_FTS_LIMIT,
+            )
+        )
+    except Exception:  # noqa: BLE001 - 检索异常不得让问答 500
+        logger.warning("解耦检索服务异常，降级旧 FTS5", exc_info=False)
+        if hybrid_enabled:
+            return _ask_hybrid_fallback(
+                db=db,
+                user=user,
+                task_id=task_id,
+                question=question,
+                items=items,
+                focus_ids=focus_ids,
+                focus_kwargs=focus_kwargs,
+                hint=hint,
+                reason="decouple_retrieval_unavailable",
+                block_by_id=block_by_id,
+                block_info=block_info,
+            )
+        return _ask_fts_legacy(
+            db=db,
+            user=user,
+            task_id=task_id,
+            question=question,
+            items=items,
+            focus_ids=focus_ids,
+            focus_kwargs=focus_kwargs,
+            hint=hint,
+            block_by_id=block_by_id,
+            block_info=block_info,
+        )
+
+    # 适配器把异常收敛成 degraded 空结果：混合路径按旧口径再降级一次 FTS
+    if not result.items and result.degraded and result.error and hybrid_enabled:
+        return _ask_hybrid_fallback(
+            db=db,
+            user=user,
+            task_id=task_id,
+            question=question,
+            items=items,
+            focus_ids=focus_ids,
+            focus_kwargs=focus_kwargs,
+            hint=hint,
+            reason=result.fallback_reason or "hybrid_unavailable",
+            block_by_id=block_by_id,
+            block_info=block_info,
+        )
+
+    retrieval_info = (
+        api_adapter.result_to_ask_retrieval(result) if hybrid_enabled else None
+    )
+    hits = api_adapter.hits_to_ask_items(result, block_by_id=block_by_id)
+    if not hits:
+        return _finish_ask(
+            user=user,
+            task_id=task_id,
+            question=question,
+            answer=_HONEST_NO_HIT,
+            source_ids=[],
+            mode="fts",
+            called_model=False,
+            retrieval=retrieval_info,
+        )
+    # 锚点必须真的进上下文（与旧路径同一口径）
+    hit_ids = {block_id for block_id, _ in hits}
+    anchor_rows = [
+        row for row in items if row[0] in focus_ids and row[0] not in hit_ids
+    ]
+    hits = anchor_rows + hits
+    result_answer = _call_answer_question(
+        hits, question, memory_hint=hint, **focus_kwargs
+    )
+    merged_block_info = dict(block_info or {})
+    merged_block_info.update(api_adapter.table_verification_info(result))
+    mode = api_adapter.ask_mode(result) if hybrid_enabled else "fts"
+    return _finish_ask(
+        user=user,
+        task_id=task_id,
+        question=question,
+        answer=result_answer["answer"],
+        source_ids=_keep_known_sources(
+            result_answer["source_block_ids"], {block_id for block_id, _ in hits}
+        ),
+        mode=mode,
+        retrieval=retrieval_info,
+        block_info=merged_block_info,
+        append=api_adapter.ask_append_payload(result),
+    )
+
+
 @router.post("/{task_id}/ask")
 def ask_paper(
     task_id: int,
@@ -558,6 +747,20 @@ def ask_paper(
             block_info=block_info,
         )
 
+    if settings.docwise_decouple_enabled:
+        return _ask_decoupled(
+            db=db,
+            user=user,
+            task_id=task_id,
+            question=question,
+            items=items,
+            focus_ids=focus_ids,
+            focus_kwargs=focus_kwargs,
+            hint=hint,
+            block_by_id=block_by_id,
+            block_info=block_info,
+        )
+
     if settings.docwise_stage1_hybrid_retrieval:
         return _ask_hybrid(
             db=db,
@@ -572,44 +775,15 @@ def ask_paper(
             block_info=block_info,
         )
 
-    hits = _fts_search(db, task_id, question)
-    if hits:
-        hits = [
-            (
-                block_id,
-                _annotate_text(
-                    text, getattr(block_by_id.get(block_id), "layout", None)
-                ),
-            )
-            for block_id, text in hits
-        ]
-    if not hits:
-        # 检索没召回 → **一次模型都没调**，如实兜底（台账也照这个事实记）
-        return _finish_ask(
-            user=user,
-            task_id=task_id,
-            question=question,
-            answer=_HONEST_NO_HIT,
-            source_ids=[],
-            mode="fts",
-            called_model=False,
-        )
-    # 锚点必须真的进上下文：用户明确指着这一段问，检索没召回就补进来
-    # （否则"锚点"只是一句空话）
-    hit_ids = {block_id for block_id, _ in hits}
-    anchor_rows = [
-        row for row in items if row[0] in focus_ids and row[0] not in hit_ids
-    ]
-    hits = anchor_rows + hits
-    result = _call_answer_question(hits, question, memory_hint=hint, **focus_kwargs)
-    return _finish_ask(
+    return _ask_fts_legacy(
+        db=db,
         user=user,
         task_id=task_id,
         question=question,
-        answer=result["answer"],
-        source_ids=_keep_known_sources(
-            result["source_block_ids"], {block_id for block_id, _ in hits}
-        ),
-        mode="fts",
+        items=items,
+        focus_ids=focus_ids,
+        focus_kwargs=focus_kwargs,
+        hint=hint,
+        block_by_id=block_by_id,
         block_info=block_info,
     )

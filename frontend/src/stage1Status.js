@@ -52,6 +52,7 @@ export function evidenceStatusOf(status, textSource) {
  */
 export function normalizeEvidence(turn, { textSource = '' } = {}) {
   const rawEvidence = Array.isArray(turn && turn.evidence) ? turn.evidence : []
+  const rawChunks = Array.isArray(turn && turn.chunks) ? turn.chunks : []
   const rawSources = Array.isArray(turn && turn.sources) ? turn.sources : []
   let rows = []
 
@@ -64,6 +65,25 @@ export function normalizeEvidence(turn, { textSource = '' } = {}) {
         page: pageOf(blockId, entry.page),
         status: evidenceStatusOf(entry.evidence_status || entry.status, textSource),
         source: String(entry.source || ''),
+      }
+    })
+  } else if (rawChunks.length) {
+    // 可选新字段 chunks[]（无 evidence[] 时回落；都没有再走旧 sources 兼容路径）
+    rows = rawChunks.map((item) => {
+      const entry = item && typeof item === 'object' ? item : {}
+      const blockId = String(
+        entry.legacy_block_id ||
+          entry.block_id ||
+          entry.blockId ||
+          entry.chunk_key ||
+          entry.id ||
+          '',
+      )
+      return {
+        blockId,
+        page: pageOf(blockId, entry.page),
+        status: evidenceStatusOf(entry.evidence_status || entry.status, textSource),
+        source: String(entry.source_channel || entry.source || ''),
       }
     })
   } else {
@@ -184,13 +204,22 @@ const FALLBACK_HINTS = {
   rerank_timeout: '重排服务超时',
   rerank_rate_limited: '重排服务限流',
   visual_unavailable: '未使用视觉补读',
+  hybrid_unavailable: '混合检索不可用',
+  retrieval_error: '检索服务异常',
+  decouple_retrieval_unavailable: '解耦检索服务不可用',
+  legacy_adapter_error: '旧检索适配器异常',
+  legacy_adapter_failed: '旧检索适配器异常',
+  legacy_library_scope_fts_only: '全库范围仅支持词法检索',
 }
 
 /** 降级原因 → 人话（不展示内部原始分）。 */
 export function fallbackDetail(reason, used) {
   const key = String(reason || '')
   const hint = FALLBACK_HINTS[key] || ''
-  const base = used === 'hybrid_rrf' ? '已降级为融合排序（RRF）' : '已降级为词法检索（FTS5）'
+  const base =
+    used === 'hybrid_rrf' || String(used).endsWith('_hybrid_rrf')
+      ? '已降级为融合排序（RRF）'
+      : '已降级为词法检索（FTS5）'
   return hint ? `${base}（${hint}）` : base
 }
 
@@ -220,6 +249,30 @@ export function deriveRetrievalStatus(turn) {
   return { degraded: false, label: '', detail: '', tone: 'muted', mode, used }
 }
 
+/** 可选新字段 `chunks[]` → 只读摘要（缺失时返回空数组，不编造）。 */
+export function normalizeChunks(turn) {
+  const raw = Array.isArray(turn && turn.chunks) ? turn.chunks : []
+  return raw
+    .filter((item) => item && typeof item === 'object')
+    .map((item) => {
+      const page = Number(item.page)
+      return {
+        chunkKey: String(item.chunk_key || ''),
+        blockId: String(
+          item.legacy_block_id || item.block_id || item.chunk_key || '',
+        ),
+        chunkType: String(item.chunk_type || ''),
+        page: Number.isFinite(page) && page > 0 ? page : null,
+        tableNumber: item.table_number ? String(item.table_number) : '',
+        headingPath: Array.isArray(item.heading_path)
+          ? item.heading_path.map(String)
+          : [],
+        evidenceStatus: String(item.evidence_status || ''),
+      }
+    })
+    .filter((row) => row.chunkKey || row.blockId)
+}
+
 /** 组合视图：组件直接渲染它，纯函数可单测。 */
 export function buildAnswerView(turn, { textSource = '' } = {}) {
   const evidence = normalizeEvidence(turn, { textSource })
@@ -227,6 +280,7 @@ export function buildAnswerView(turn, { textSource = '' } = {}) {
     answer: deriveAnswerStatus(turn, { textSource, evidence }),
     retrieval: deriveRetrievalStatus(turn),
     evidence,
+    chunks: normalizeChunks(turn),
   }
 }
 
