@@ -136,3 +136,33 @@ B1、B2、D1–D5（见 `stage1_ownership.md` 状态列）。
 - `scripts/check_contract.py`：**通过，锚点 90 = 代码 90 = 声明 90**
 - `scripts/scan_secrets.py --repo docwise-web`：**599 文件 / 0 命中**（跳过二进制 28）
 - 受保护未提交改动：`test_agent_core.py` / `style.css` sha256 与基线一致，未进入任何提交
+
+## 12. D5 前端配套
+
+- 状态：**已集成**（`stage1-implementation` @ `7b145aa`，原分支 `stage1/d5-frontend` @ `7551364`）
+- 修改文件：新增 `frontend/src/stage1Status.js`、`frontend/src/stores/useStage1.js`、`frontend/src/components/Stage1AnswerStatus.vue`、`Stage1ServiceStatus.vue`、`frontend/src/stage1.css`、3 个前端测试文件、`docs/stage1/D5_frontend.md`、`docs/stage1/screenshots/stage1_states_preview.png`；改 `frontend/src/main.js`（仅加一行 import）、`AgentChat.vue`、`stores/useAgent.js`、`ReadView.vue`、`MeView.vue`
+- 审查结论：**未改 `frontend/src/style.css`**（受保护）；未改 `mock/contract.js`、backend/**、契约；展示规则按契约 §10：未核验不吹成已核验、OCR 未核验、视觉补读、冲突、无依据拒答 vs 服务不可用、检索降级横幅（不显示原始分）、能力开关读 `/api/health.features`、Zotero mock 显式「非真实连接」；缺省字段兼容不报错
+- 测试真实结果（主仓集成后）：`npm test` **64 files / 792 passed**（基线 760 + 32）；`npm run build` **成功**（仅既有 chunk 体积提示）
+- 回退：`git revert 7551364`；后端 features 全 false 即无新入口；无 DB/接口破坏性变更
+- 遗留：`evidence[]/degraded[]/answer_status/refusal_reason` 公共字段按契约暂缓，前端按 `mode` + `retrieval` + `sources` + `text_source` 推导；`/api/agent/chat` 与 `/stream` 尚未下发 `retrieval`/`mode`（仅 `/api/tasks/{id}/ask` 已下发），AgentChat 的降级横幅待后续接线；截图为组件状态静态预览非真实后端 E2E
+- 结论：**通过**
+
+---
+
+## 13. 阶段1 最终总验收结果（2026-12-25 00:26）
+
+| 检查项 | 结果 |
+|---|---|
+| 后端全量 pytest（集成后 `7b145aa`） | **981 passed, 2 warnings**（153.87s；`--basetemp` 仓库外） |
+| 前端全量 vitest | **64 files / 792 passed**（基线 760 + 32） |
+| 前端构建 `vite build` | **成功** |
+| 契约闸 `scripts/check_contract.py` | **通过：锚点 90 = 代码 90 = 声明 90** |
+| ruff（整个 backend，含 scripts） | **All checks passed** |
+| 泄漏扫描 `scan_secrets.py` | **608 文件 / 0 命中**（跳过二进制 29） |
+| 检索指标独立复跑（集成代码，300 条） | hybrid_rerank R@5 **0.9322** / MRR@5 **0.8478** / nDCG@5 **0.8598**；hybrid_rrf R@5 **0.9078**；0 失败/0 重试；与 B2 交付差 ≤0.002 |
+| 故障注入相关测试 | **100 passed**（B2 降级矩阵、C2 视觉失败态、D4 Provider/JSON、A ask 503、D3 脱敏） |
+| 受保护未提交改动 | `test_agent_core.py` / `style.css` sha256 与基线一致；**未纳入任何提交** |
+| 未合并 `main` | `main` 仍为 `914b521`；阶段1仅在 `stage1-implementation` |
+| DeepSeek 真实调用 | **0 次**（阶段1全程；无需付费审批） |
+| 全局子 Agent 占用 | **0 / 4**（B/C/D 全部释放） |
+| 模块开关默认 | 全部 `false`（仅 `DOCWISE_STAGE1_LOG_REDACT` 默认 `true`） |
