@@ -1,0 +1,280 @@
+/**
+ * 阶段1 前端展示态的纯函数（D5，契约 §10）。
+ *
+ * 三条红线：
+ * 1. **不把检索到相关内容显示成答案已被证实**：没有后端给出的 `verified_*` 证据状态，
+ *    一律按「未核验」展示；`text_source="ocr"` 的出处按 `ocr_unverified` 展示。
+ * 2. **不编页码**：页码只能来自后端 `page` 或 `block_id` 的 `p{页序}_b*`；解析不出 → 「页码待定」。
+ * 3. **区分「无依据拒答」与「服务不可用」**：没有出处是拒答（不是故障）；有 `error` 才是服务不可用。
+ *
+ * 只消费契约里已批准/可选的字段：`mode`、`retrieval`（`used/degraded/fallback_reason`）、
+ * `sources`/`source_block_ids`、可选 `evidence[]`/`answer_status`、`text_source`、`/api/health.features`。
+ */
+
+import { parseBlockId } from './blockLabel'
+
+export const EVIDENCE_STATUS = {
+  verified_text: { label: '已核验（文字）', tone: 'ok' },
+  verified_cross_modal: { label: '已核验（交叉）', tone: 'ok' },
+  visual_only: { label: '仅视觉补读', tone: 'visual' },
+  ocr_unverified: { label: 'OCR 未核验', tone: 'warn' },
+  conflict: { label: '证据冲突', tone: 'danger' },
+  unverified: { label: '未核验', tone: 'muted' },
+}
+
+const VALID_STATUS = new Set(Object.keys(EVIDENCE_STATUS))
+
+const SOURCE_LABELS = {
+  'text-layer': '文字层',
+  ocr: 'OCR',
+  engine: '翻译引擎',
+  'text-layer-backfill': '文字层回填',
+  vision: '视觉补读',
+}
+
+/** 页序（0 起）→ 人读页码（1 起）；显式页码优先，其次由 block_id 推导，否则 null。 */
+export function pageOf(blockId, explicitPage) {
+  if (Number.isFinite(explicitPage) && explicitPage > 0) return Number(explicitPage)
+  const parsed = parseBlockId(blockId)
+  return parsed ? parsed.page + 1 : null
+}
+
+/** 证据状态：只认后端给的有效枚举；缺省按来源推导（ocr → ocr_unverified，其余 unverified）。 */
+export function evidenceStatusOf(status, textSource) {
+  if (VALID_STATUS.has(status)) return status
+  return textSource === 'ocr' ? 'ocr_unverified' : 'unverified'
+}
+
+/**
+ * 把一轮回答的出处整理成证据列表。
+ * 优先用后端可选字段 `turn.evidence[]`；没有就用 `turn.sources`（block_id 列表）推导，
+ * 且**绝不**把没有 `verified_*` 状态的出处标成已核验。
+ */
+export function normalizeEvidence(turn, { textSource = '' } = {}) {
+  const rawEvidence = Array.isArray(turn && turn.evidence) ? turn.evidence : []
+  const rawSources = Array.isArray(turn && turn.sources) ? turn.sources : []
+  let rows = []
+
+  if (rawEvidence.length) {
+    rows = rawEvidence.map((item) => {
+      const entry = item && typeof item === 'object' ? item : {}
+      const blockId = String(entry.block_id || entry.blockId || entry.id || '')
+      return {
+        blockId,
+        page: pageOf(blockId, entry.page),
+        status: evidenceStatusOf(entry.evidence_status || entry.status, textSource),
+        source: String(entry.source || ''),
+      }
+    })
+  } else {
+    rows = rawSources.map((src) => {
+      if (src && typeof src === 'object') {
+        const blockId = String(src.block_id || src.blockId || src.id || '')
+        return {
+          blockId,
+          page: pageOf(blockId, src.page),
+          status: evidenceStatusOf(src.evidence_status || src.status, textSource),
+          source: String(src.source || ''),
+        }
+      }
+      const blockId = String(src || '')
+      return {
+        blockId,
+        page: pageOf(blockId),
+        status: evidenceStatusOf('', textSource),
+        source: textSource === 'ocr' ? 'ocr' : '',
+      }
+    })
+  }
+
+  return rows
+    .filter((row) => row.blockId)
+    .map((row) => {
+      const meta = EVIDENCE_STATUS[row.status] || EVIDENCE_STATUS.unverified
+      return {
+        ...row,
+        statusLabel: meta.label,
+        tone: meta.tone,
+        pageLabel: row.page ? `第 ${row.page} 页` : '页码待定',
+        sourceLabel: SOURCE_LABELS[row.source] || '',
+      }
+    })
+}
+
+const ANSWER_VIEW = {
+  verified: {
+    kind: 'verified',
+    label: '已核验证据',
+    tone: 'ok',
+    hint: '出处与核验状态均由后端给出。',
+  },
+  unverified: {
+    kind: 'unverified',
+    label: '有出处 · 未核验',
+    tone: 'muted',
+    hint: '检索到出处不等于答案已被证实：以下出处尚未核验，请点回原文核对。',
+  },
+  conflict: {
+    kind: 'conflict',
+    label: '证据存在冲突',
+    tone: 'danger',
+    hint: '不同来源互相矛盾，请对照原文判断，不要直接采信结论。',
+  },
+  refused: {
+    kind: 'refused',
+    label: '无依据拒答',
+    tone: 'warn',
+    hint: '没有找到可引用的原文出处——这是无依据拒答，不是服务不可用。',
+  },
+  unavailable: {
+    kind: 'unavailable',
+    label: '服务不可用',
+    tone: 'error',
+    hint: '模型或检索服务暂时不可用，这不是「无依据拒答」；可以稍后重试。',
+  },
+  pending: {
+    kind: 'pending',
+    label: '生成中',
+    tone: 'muted',
+    hint: '',
+  },
+}
+
+/** 推导这一轮回答的展示态（已核验 / 未核验 / 冲突 / 无依据拒答 / 服务不可用）。 */
+export function deriveAnswerStatus(turn, { textSource = '', evidence = null } = {}) {
+  if (turn && turn.error) return { ...ANSWER_VIEW.unavailable }
+  const ev = evidence || normalizeEvidence(turn, { textSource })
+  const answer = String((turn && turn.text) || '').trim()
+  const explicit = String((turn && turn.answerStatus) || '')
+
+  if (explicit === 'verified') return { ...ANSWER_VIEW.verified }
+  if (explicit === 'unverified') return { ...ANSWER_VIEW.unverified }
+  if (explicit === 'conflict') return { ...ANSWER_VIEW.conflict }
+  if (explicit === 'refused') return { ...ANSWER_VIEW.refused }
+  if (explicit === 'unavailable') return { ...ANSWER_VIEW.unavailable }
+
+  if (!ev.length) {
+    if (!answer) {
+      if (turn && turn.done) {
+        return {
+          ...ANSWER_VIEW.unavailable,
+          hint: '服务没有返回答案，这不是「无依据拒答」；可以稍后重试。',
+        }
+      }
+      return { ...ANSWER_VIEW.pending }
+    }
+    return { ...ANSWER_VIEW.refused }
+  }
+  if (ev.some((item) => item.status === 'conflict')) {
+    return { ...ANSWER_VIEW.conflict }
+  }
+  const allVerified = ev.every(
+    (item) => item.status === 'verified_text' || item.status === 'verified_cross_modal',
+  )
+  if (allVerified) return { ...ANSWER_VIEW.verified }
+  return { ...ANSWER_VIEW.unverified }
+}
+
+const FALLBACK_HINTS = {
+  embedding_unavailable: '嵌入服务不可用',
+  embedding_rate_limited: '嵌入服务限流',
+  embedding_timeout: '嵌入服务超时',
+  embedding_config_missing: '未配置嵌入模型',
+  rerank_unavailable: '重排服务不可用',
+  rerank_timeout: '重排服务超时',
+  rerank_rate_limited: '重排服务限流',
+  visual_unavailable: '未使用视觉补读',
+}
+
+/** 降级原因 → 人话（不展示内部原始分）。 */
+export function fallbackDetail(reason, used) {
+  const key = String(reason || '')
+  const hint = FALLBACK_HINTS[key] || ''
+  const base = used === 'hybrid_rrf' ? '已降级为融合排序（RRF）' : '已降级为词法检索（FTS5）'
+  return hint ? `${base}（${hint}）` : base
+}
+
+/** 推导检索展示态：正常混合检索不吹成「已核验」；降级要如实说降级。 */
+export function deriveRetrievalStatus(turn) {
+  const retrieval = turn && turn.retrieval
+  const mode = String((turn && turn.mode) || '')
+  if (!retrieval || typeof retrieval !== 'object') {
+    return { degraded: false, label: '', detail: '', tone: 'muted', mode, used: '' }
+  }
+  const used = String(retrieval.used || '')
+  const reason = String(retrieval.fallback_reason || '')
+  if (retrieval.degraded) {
+    return {
+      degraded: true,
+      label: '检索已降级',
+      detail: fallbackDetail(reason, used),
+      tone: 'warn',
+      mode,
+      used,
+      reason,
+    }
+  }
+  if (mode === 'hybrid') {
+    return { degraded: false, label: '混合检索', detail: '', tone: 'ok', mode, used }
+  }
+  return { degraded: false, label: '', detail: '', tone: 'muted', mode, used }
+}
+
+/** 组合视图：组件直接渲染它，纯函数可单测。 */
+export function buildAnswerView(turn, { textSource = '' } = {}) {
+  const evidence = normalizeEvidence(turn, { textSource })
+  return {
+    answer: deriveAnswerStatus(turn, { textSource, evidence }),
+    retrieval: deriveRetrievalStatus(turn),
+    evidence,
+  }
+}
+
+/** 阶段1 能力开关（来自 `GET /api/health.features`；缺省一律「未启用」，不猜成已启用）。 */
+export const FEATURE_DEFS = [
+  { key: 'stage1_hybrid_retrieval', label: '混合检索' },
+  { key: 'stage1_evidence_backfill', label: '证据回填' },
+  { key: 'stage1_vision_read', label: '视觉补读' },
+  { key: 'stage1_structured_parser', label: '可选结构化解析' },
+  { key: 'stage1_mcp', label: 'MCP 连接器' },
+  { key: 'stage1_zotero', label: 'Zotero 连接器' },
+  { key: 'stage1_provider_resilience', label: 'Provider 故障降级' },
+  { key: 'stage1_deepseek_json_repair', label: 'DeepSeek JSON 修复重试' },
+]
+
+export function featureStates(features) {
+  const flags = features && typeof features === 'object' ? features : {}
+  return FEATURE_DEFS.map((def) => {
+    const enabled = flags[def.key] === true
+    return { ...def, enabled, text: enabled ? '已启用' : '未启用' }
+  })
+}
+
+const CONNECTOR_STATES = {
+  disabled: { label: '未启用', tone: 'muted' },
+  not_configured: { label: '未配置', tone: 'muted' },
+  unauthorized: { label: '未授权', tone: 'warn' },
+  unavailable: { label: '不可用', tone: 'warn' },
+  mock: { label: 'Mock 模拟（非真实连接）', tone: 'warn' },
+  ok: { label: '已连接', tone: 'ok' },
+}
+
+/** 连接器状态文案：mock 永远显式标「非真实连接」，不把未连接装成已连接。 */
+export function connectorStatusView(status) {
+  const data = status && typeof status === 'object' ? status : {}
+  const state = String(data.state || 'unknown')
+  const provider = String(data.provider || '')
+  const base = CONNECTOR_STATES[state] || { label: '状态未知', tone: 'muted' }
+  let label = base.label
+  if (state === 'ok' && provider === 'mock') label = 'Mock 模拟（非真实连接）'
+  const hints = []
+  if (provider === 'mock' && state !== 'mock') hints.push('Mock 数据，不代表真实库')
+  if (data.last_error) hints.push(String(data.last_error))
+  return {
+    state,
+    provider,
+    label,
+    tone: base.tone,
+    hint: hints.join('；'),
+  }
+}

@@ -486,7 +486,10 @@
 
         <!-- ============ 问答（与 agent 统一：它自己会查库） ============ -->
         <div class="tabpane" :class="{ on: assistTab === 'ask' }">
-          <AgentChat :scope="agentScope" />
+          <AgentChat
+            :scope="agentScope"
+            :text-source="(currentTask && currentTask.text_source) || ''"
+          />
         </div>
 
         <!-- ============ 导读 ============ -->

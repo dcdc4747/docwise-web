@@ -90,6 +90,12 @@
             <span>{{ turn.error }}</span>
             <button type="button" :disabled="busy" @click="retry(turn)">重试</button>
           </div>
+          <!-- 阶段1：出错时明确标「服务不可用」，与「无依据拒答」区分（D5） -->
+          <Stage1AnswerStatus
+            v-if="turn.error"
+            :turn="turn"
+            :text-source="textSource"
+          />
           <template v-else>
             <!-- 生成中：过程（思考 + 工具调用）**实时可见** -->
             <div
@@ -326,6 +332,13 @@
               <span v-if="toolSteps(turn).length">{{ toolSteps(turn).length }} 步</span>
             </div>
 
+            <!-- 阶段1：证据状态 / 页码 / 检索降级（D5，契约 §10） -->
+            <Stage1AnswerStatus
+              v-if="answerSettled(turn, i)"
+              :turn="turn"
+              :text-source="textSource"
+            />
+
             <template v-if="expandedStats.has(turn.id)">
             <div v-if="turn.sources.length || turn.dropped.length" class="agent-src">
               <span v-if="turn.sources.length">出处 {{ turn.sources.length }} 处</span>
@@ -420,6 +433,7 @@ const expandedStats = ref(new Set())
 
 import AiBadge from './AiBadge.vue'
 import MatrixTable from './MatrixTable.vue'
+import Stage1AnswerStatus from './Stage1AnswerStatus.vue'
 
 import { parseMatrix, summarizeToolResult } from '../agentResult'
 
@@ -445,6 +459,8 @@ const props = defineProps({
   scope: { type: Object, default: () => ({}) },
   // 场景：读懂 = read_ask（默认），写作 = write_compose
   scene: { type: String, default: 'read_ask' },
+  // 当前文献取字方式（`text_source`）：ocr 时出处按未核验展示（D5）
+  textSource: { type: String, default: '' },
 })
 const emit = defineEmits(['quick', 'apply-revision', 'apply-ops', 'draft-changed'])
 
