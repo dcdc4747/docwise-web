@@ -1,0 +1,21 @@
+{
+ "label": "invalid_limit",
+ "tool": "search_library",
+ "arguments": {
+  "query": "人工智能",
+  "limit": 99
+ },
+ "ok": false,
+ "is_error": true,
+ "result": {
+  "content": [
+   {
+    "type": "text",
+    "text": "<REDACTED_TOOL_OUTPUT>"
+   }
+  ],
+  "isError": true,
+  "resultType": "complete"
+ },
+ "text": "<REDACTED_TOOL_OUTPUT>"
+}

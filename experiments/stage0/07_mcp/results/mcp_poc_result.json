@@ -1,0 +1,660 @@
+{
+ "generated_at": "2026-12-24T13:33:08.984323+00:00",
+ "python": "3.13.14 (main, Jun 11 2026, 04:04:46) [MSC v.1944 64 bit (AMD64)]",
+ "executable": "<PYTHON_EXE>",
+ "sample": {
+  "query": {
+   "query": "生成式人工智能",
+   "limit": 3
+  },
+  "read": {
+   "task_id": 28,
+   "block_ids": [
+    "p0_b1",
+    "p0_b2"
+   ]
+  }
+ },
+ "db": {
+  "prod_path": "<PROD_DB_PATH>",
+  "prod_sha256_before": "201757fb23a6b48a65daa1f7b20b455e1f715046cf3521e3629db5697d3313ab",
+  "prod_size_bytes": 11341824,
+  "copy_path_pattern": "<TMP_COPY_DB>",
+  "copy_sha256": "3c59f0bfd8b0a97696de478ab64f31aa61c620fbf5afb4e843b91b07b7d0ec60",
+  "copy_equals_prod": false,
+  "prod_sha256_after": "201757fb23a6b48a65daa1f7b20b455e1f715046cf3521e3629db5697d3313ab"
+ },
+ "direct_handler": {
+  "search_library": {
+   "tool": "search_library",
+   "arguments": {
+    "query": "生成式人工智能",
+    "limit": 3
+   },
+   "output": {
+    "data": [
+     {
+      "task_id": 38,
+      "filename": "<DOC_FILE>",
+      "block_id": "p0_b2",
+      "snippet": "<REDACTED_SNIPPET>"
+     },
+     {
+      "task_id": 38,
+      "filename": "<DOC_FILE>",
+      "block_id": "p2_b37",
+      "snippet": "<REDACTED_SNIPPET>"
+     },
+     {
+      "task_id": 38,
+      "filename": "<DOC_FILE>",
+      "block_id": "p5_b3",
+      "snippet": "<REDACTED_SNIPPET>"
+     }
+    ],
+    "note": "只显示前 3 条，可能还有更多",
+    "summary": ""
+   },
+   "text_len": 377
+  },
+  "read_blocks": {
+   "tool": "read_blocks",
+   "arguments": {
+    "task_id": 28,
+    "block_ids": [
+     "p0_b1",
+     "p0_b2"
+    ]
+   },
+   "output": {
+    "data": [
+     {
+      "block_id": "p0_b1",
+      "text": "<REDACTED_TOOL_OUTPUT>"
+     },
+     {
+      "block_id": "p0_b2",
+      "text": "<REDACTED_TOOL_OUTPUT>"
+     }
+    ],
+    "note": "",
+    "summary": ""
+   },
+   "text_len": 223
+  }
+ },
+ "schema_compare": {
+  "search_library": {
+   "mcpserver_auto": {
+    "equal": false,
+    "diff_count": 4,
+    "diffs": [
+     {
+      "kind": "property_extra_fields_added_by_mcp",
+      "property": "limit",
+      "extra": {
+       "default": null
+      }
+     },
+     {
+      "kind": "property_extra_fields_added_by_mcp",
+      "property": "task_id",
+      "extra": {
+       "default": null
+      }
+     },
+     {
+      "kind": "additionalProperties_mismatch",
+      "original": false,
+      "mcp": null
+     },
+     {
+      "kind": "top_level_missing_in_mcp",
+      "field": "additionalProperties",
+      "value": false
+     }
+    ]
+   },
+   "lowlevel_exact": {
+    "equal": true,
+    "diff_count": 0,
+    "diffs": []
+   }
+  },
+  "read_blocks": {
+   "mcpserver_auto": {
+    "equal": false,
+    "diff_count": 3,
+    "diffs": [
+     {
+      "kind": "property_extra_fields_added_by_mcp",
+      "property": "block_ids",
+      "extra": {
+       "default": null
+      }
+     },
+     {
+      "kind": "additionalProperties_mismatch",
+      "original": false,
+      "mcp": null
+     },
+     {
+      "kind": "top_level_missing_in_mcp",
+      "field": "additionalProperties",
+      "value": false
+     }
+    ]
+   },
+   "lowlevel_exact": {
+    "equal": true,
+    "diff_count": 0,
+    "diffs": []
+   }
+  }
+ },
+ "mcpserver_inprocess": {
+  "probes": [
+   {
+    "label": "valid_search",
+    "tool": "search_library",
+    "arguments": {
+     "query": "生成式人工智能",
+     "limit": 3
+    },
+    "outcome": "returned",
+    "result": {
+     "content": [
+      {
+       "type": "text",
+       "text": "<REDACTED_TOOL_OUTPUT>"
+      }
+     ],
+     "isError": false,
+     "resultType": "complete"
+    },
+    "text": "<REDACTED_TOOL_OUTPUT>"
+   },
+   {
+    "label": "valid_read",
+    "tool": "read_blocks",
+    "arguments": {
+     "task_id": 28,
+     "block_ids": [
+      "p0_b1",
+      "p0_b2"
+     ]
+    },
+    "outcome": "returned",
+    "result": {
+     "content": [
+      {
+       "type": "text",
+       "text": "<REDACTED_TOOL_OUTPUT>"
+      }
+     ],
+     "isError": false,
+     "resultType": "complete"
+    },
+    "text": "<REDACTED_TOOL_OUTPUT>"
+   },
+   {
+    "label": "limit_above_max",
+    "tool": "search_library",
+    "arguments": {
+     "query": "人工智能",
+     "limit": 99
+    },
+    "outcome": "raised",
+    "error_type": "ToolError",
+    "error": "Error executing tool search_library: 1 validation error for search_libraryArguments\nlimit\n  Input should be less than or equal to 10 [type=less_than_equal]\n    For further information visit https://errors.pydantic.dev/2.14/v/less_than_equal",
+    "cause_type": "ValidationError",
+    "cause": "1 validation error for search_libraryArguments\nlimit\n  Input should be less than or equal to 10 [type=less_than_equal]\n    For further information visit https://errors.pydantic.dev/2.14/v/less_than_equal"
+   },
+   {
+    "label": "missing_required_query",
+    "tool": "search_library",
+    "arguments": {
+     "limit": 2
+    },
+    "outcome": "raised",
+    "error_type": "ToolError",
+    "error": "Error executing tool search_library: 1 validation error for search_libraryArguments\nquery\n  Field required [type=missing]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing",
+    "cause_type": "ValidationError",
+    "cause": "1 validation error for search_libraryArguments\nquery\n  Field required [type=missing]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"
+   },
+   {
+    "label": "unknown_extra_arg",
+    "tool": "search_library",
+    "arguments": {
+     "query": "生成式人工智能",
+     "limit": 1,
+     "bogus": 123
+    },
+    "outcome": "returned",
+    "result": {
+     "content": [
+      {
+       "type": "text",
+       "text": "<REDACTED_TOOL_OUTPUT>"
+      }
+     ],
+     "isError": false,
+     "resultType": "complete"
+    },
+    "text": "<REDACTED_TOOL_OUTPUT>"
+   },
+   {
+    "label": "wrong_type_limit",
+    "tool": "search_library",
+    "arguments": {
+     "query": "生成式人工智能",
+     "limit": "abc"
+    },
+    "outcome": "raised",
+    "error_type": "ToolError",
+    "error": "Error executing tool search_library: 1 validation error for search_libraryArguments\nlimit\n  Input should be a valid integer, unable to parse string as an integer [type=int_parsing]\n    For further information visit https://errors.pydantic.dev/2.14/v/int_parsing",
+    "cause_type": "ValidationError",
+    "cause": "1 validation error for search_libraryArguments\nlimit\n  Input should be a valid integer, unable to parse string as an integer [type=int_parsing]\n    For further information visit https://errors.pydantic.dev/2.14/v/int_parsing"
+   },
+   {
+    "label": "unknown_tool",
+    "tool": "delete_everything",
+    "arguments": {},
+    "outcome": "raised",
+    "error_type": "ToolError",
+    "error": "Unknown tool: delete_everything"
+   }
+  ]
+ },
+ "stdio": {
+  "mcpserver": {
+   "list_tools": [
+    {
+     "name": "search_library",
+     "description": "在用户自己的知识库里按关键词检索段落（跨所有文献）。返回 task_id / filename / block_id / 片段。回答里引用时用 block_id。",
+     "inputSchema": {
+      "properties": {
+       "query": {
+        "description": "检索词，中英文都行",
+        "type": "string"
+       },
+       "limit": {
+        "default": null,
+        "maximum": 10,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "task_id": {
+        "default": null,
+        "description": "可选：只在这一篇里查",
+        "type": "integer"
+       }
+      },
+      "required": [
+       "query"
+      ],
+      "type": "object"
+     },
+     "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+     }
+    },
+    {
+     "name": "read_blocks",
+     "description": "读某篇文献的指定段落原文（先用 search_library 拿到 block_id）。不给 block_ids 就读整篇前若干段。",
+     "inputSchema": {
+      "properties": {
+       "task_id": {
+        "type": "integer"
+       },
+       "block_ids": {
+        "default": null,
+        "description": "要读的块编号，最多 8 个",
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       }
+      },
+      "required": [
+       "task_id"
+      ],
+      "type": "object"
+     },
+     "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+     }
+    }
+   ],
+   "calls": [
+    {
+     "label": "search_library",
+     "tool": "search_library",
+     "arguments": {
+      "query": "生成式人工智能",
+      "limit": 3
+     },
+     "ok": true,
+     "is_error": false,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "<REDACTED_TOOL_OUTPUT>"
+       }
+      ],
+      "isError": false,
+      "resultType": "complete"
+     },
+     "text": "<REDACTED_TOOL_OUTPUT>"
+    },
+    {
+     "label": "read_blocks",
+     "tool": "read_blocks",
+     "arguments": {
+      "task_id": 28,
+      "block_ids": [
+       "p0_b1",
+       "p0_b2"
+      ]
+     },
+     "ok": true,
+     "is_error": false,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "<REDACTED_TOOL_OUTPUT>"
+       }
+      ],
+      "isError": false,
+      "resultType": "complete"
+     },
+     "text": "<REDACTED_TOOL_OUTPUT>"
+    },
+    {
+     "label": "invalid_limit",
+     "tool": "search_library",
+     "arguments": {
+      "query": "人工智能",
+      "limit": 99
+     },
+     "ok": false,
+     "is_error": true,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "<REDACTED_TOOL_OUTPUT>"
+       }
+      ],
+      "isError": true,
+      "resultType": "complete"
+     },
+     "text": "<REDACTED_TOOL_OUTPUT>"
+    },
+    {
+     "label": "extra_arg",
+     "tool": "search_library",
+     "arguments": {
+      "query": "生成式人工智能",
+      "limit": 1,
+      "bogus": 123
+     },
+     "ok": true,
+     "is_error": false,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "<REDACTED_TOOL_OUTPUT>"
+       }
+      ],
+      "isError": false,
+      "resultType": "complete"
+     },
+     "text": "<REDACTED_TOOL_OUTPUT>"
+    }
+   ]
+  },
+  "lowlevel": {
+   "list_tools": [
+    {
+     "name": "search_library",
+     "description": "在用户自己的知识库里按关键词检索段落（跨所有文献）。返回 task_id / filename / block_id / 片段。回答里引用时用 block_id。",
+     "inputSchema": {
+      "properties": {
+       "query": {
+        "type": "string",
+        "description": "检索词，中英文都行"
+       },
+       "limit": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 10
+       },
+       "task_id": {
+        "type": "integer",
+        "description": "可选：只在这一篇里查"
+       }
+      },
+      "required": [
+       "query"
+      ],
+      "type": "object",
+      "additionalProperties": false
+     },
+     "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+     }
+    },
+    {
+     "name": "read_blocks",
+     "description": "读某篇文献的指定段落原文（先用 search_library 拿到 block_id）。不给 block_ids 就读整篇前若干段。",
+     "inputSchema": {
+      "properties": {
+       "task_id": {
+        "type": "integer"
+       },
+       "block_ids": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "description": "要读的块编号，最多 8 个"
+       }
+      },
+      "required": [
+       "task_id"
+      ],
+      "type": "object",
+      "additionalProperties": false
+     },
+     "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+     }
+    }
+   ],
+   "calls": [
+    {
+     "label": "search_library",
+     "tool": "search_library",
+     "arguments": {
+      "query": "生成式人工智能",
+      "limit": 3
+     },
+     "ok": true,
+     "is_error": false,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "<REDACTED_TOOL_OUTPUT>"
+       }
+      ],
+      "isError": false,
+      "resultType": "complete"
+     },
+     "text": "<REDACTED_TOOL_OUTPUT>"
+    },
+    {
+     "label": "read_blocks",
+     "tool": "read_blocks",
+     "arguments": {
+      "task_id": 28,
+      "block_ids": [
+       "p0_b1",
+       "p0_b2"
+      ]
+     },
+     "ok": true,
+     "is_error": false,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "<REDACTED_TOOL_OUTPUT>"
+       }
+      ],
+      "isError": false,
+      "resultType": "complete"
+     },
+     "text": "<REDACTED_TOOL_OUTPUT>"
+    },
+    {
+     "label": "invalid_limit",
+     "tool": "search_library",
+     "arguments": {
+      "query": "人工智能",
+      "limit": 99
+     },
+     "ok": false,
+     "is_error": true,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "<REDACTED_TOOL_OUTPUT>"
+       }
+      ],
+      "isError": true,
+      "resultType": "complete"
+     },
+     "text": "<REDACTED_TOOL_OUTPUT>"
+    },
+    {
+     "label": "extra_arg",
+     "tool": "search_library",
+     "arguments": {
+      "query": "生成式人工智能",
+      "limit": 1,
+      "bogus": 123
+     },
+     "ok": false,
+     "is_error": true,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "<REDACTED_TOOL_OUTPUT>"
+       }
+      ],
+      "isError": true,
+      "resultType": "complete"
+     },
+     "text": "<REDACTED_TOOL_OUTPUT>"
+    }
+   ]
+  }
+ },
+ "call_log": {
+  "direct_handler_calls": 3,
+  "inprocess_mcp_calls": 7,
+  "stdio_sessions": 2,
+  "stdio_list_tools": 2,
+  "stdio_call_tool": 8,
+  "external_network_calls": 0,
+  "llm_calls": 0
+ },
+ "production_db_untouched": {
+  "sha256_equal": true,
+  "size_equal": true,
+  "mtime_ns_equal": true,
+  "note": "PoC 仅在系统临时目录副本上运行；副本已删除，不在仓库留大文件"
+ },
+ "original_toolspecs": {
+  "search_library": {
+   "name": "search_library",
+   "description": "在用户自己的知识库里按关键词检索段落（跨所有文献）。返回 task_id / filename / block_id / 片段。回答里引用时用 block_id。",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "检索词，中英文都行"
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10
+     },
+     "task_id": {
+      "type": "integer",
+      "description": "可选：只在这一篇里查"
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "additionalProperties": false
+   },
+   "max_result_chars": 4000,
+   "timeout_ms": 20000
+  },
+  "read_blocks": {
+   "name": "read_blocks",
+   "description": "读某篇文献的指定段落原文（先用 search_library 拿到 block_id）。不给 block_ids 就读整篇前若干段。",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "task_id": {
+      "type": "integer"
+     },
+     "block_ids": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "要读的块编号，最多 8 个"
+     }
+    },
+    "required": [
+     "task_id"
+    ],
+    "additionalProperties": false
+   },
+   "max_result_chars": 4000,
+   "timeout_ms": 20000
+  }
+ },
+ "read_budget_carry_over": {
+  "second_read_in_same_process": {
+   "data": [],
+   "note": "这次要读的段都已经读过了，用前面的内容回答；确实需要重读请说明原因。",
+   "summary": ""
+  },
+  "note": "同进程第二次读同段落被 _budget.py 的进程内 ReadBudget 拦截：MCP 长驻进程需按会话隔离预算"
+ }
+}

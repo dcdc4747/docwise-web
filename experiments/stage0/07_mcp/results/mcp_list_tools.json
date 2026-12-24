@@ -1,0 +1,64 @@
+[
+ {
+  "name": "search_library",
+  "description": "在用户自己的知识库里按关键词检索段落（跨所有文献）。返回 task_id / filename / block_id / 片段。回答里引用时用 block_id。",
+  "inputSchema": {
+   "properties": {
+    "query": {
+     "description": "检索词，中英文都行",
+     "type": "string"
+    },
+    "limit": {
+     "default": null,
+     "maximum": 10,
+     "minimum": 1,
+     "type": "integer"
+    },
+    "task_id": {
+     "default": null,
+     "description": "可选：只在这一篇里查",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "query"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "read_blocks",
+  "description": "读某篇文献的指定段落原文（先用 search_library 拿到 block_id）。不给 block_ids 就读整篇前若干段。",
+  "inputSchema": {
+   "properties": {
+    "task_id": {
+     "type": "integer"
+    },
+    "block_ids": {
+     "default": null,
+     "description": "要读的块编号，最多 8 个",
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    }
+   },
+   "required": [
+    "task_id"
+   ],
+   "type": "object"
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ }
+]

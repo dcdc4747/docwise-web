@@ -1,0 +1,99 @@
+{
+  "_poc_note": "SYNTHETIC FIXTURE — 阶段0 0.7 PoC 构造的模拟 Zotero Web API 响应，不是真实用户库数据，不含任何真实密钥/账号。",
+  "library": {"type": "user", "id": "poc-user-0001", "name": "PoC Synthetic Library", "api_base": "https://api.zotero.org"},
+  "items": [
+    {
+      "key": "ABCD1234",
+      "version": 11,
+      "library": {"type": "user", "id": "poc-user-0001", "name": "PoC Synthetic Library"},
+      "links": {"self": {"href": "https://api.zotero.org/users/poc-user-0001/items/ABCD1234", "type": "application/json"}},
+      "meta": {"creatorSummary": "Zhang, S.", "parsedDate": "2025-03-01", "numChildren": 1},
+      "data": {
+        "key": "ABCD1234",
+        "version": 11,
+        "itemType": "journalArticle",
+        "title": "Synthetic Study of Retrieval-Augmented Reading (PoC Fixture)",
+        "creators": [
+          {"creatorType": "author", "firstName": "San", "lastName": "Zhang"},
+          {"creatorType": "author", "firstName": "Si", "lastName": "Li"}
+        ],
+        "date": "2025-03-01",
+        "publicationTitle": "Journal of Synthetic Benchmarks",
+        "volume": "12",
+        "issue": "3",
+        "pages": "101-120",
+        "DOI": "10.0000/synthetic.0001",
+        "url": "https://example.invalid/synthetic/0001",
+        "abstractNote": "This is a synthetic abstract for offline PoC only.",
+        "tags": [{"tag": "synthetic"}, {"tag": "poc"}],
+        "collections": ["COLL0001"],
+        "relations": {},
+        "dateAdded": "2025-03-02T08:00:00Z",
+        "dateModified": "2025-03-02T08:00:00Z"
+      }
+    },
+    {
+      "key": "BOOK0001",
+      "version": 7,
+      "library": {"type": "user", "id": "poc-user-0001", "name": "PoC Synthetic Library"},
+      "links": {"self": {"href": "https://api.zotero.org/users/poc-user-0001/items/BOOK0001", "type": "application/json"}},
+      "meta": {"creatorSummary": "Wang, W.", "parsedDate": "2024", "numChildren": 0},
+      "data": {
+        "key": "BOOK0001",
+        "version": 7,
+        "itemType": "book",
+        "title": "Synthetic Handbook of Literature Tools (PoC Fixture)",
+        "creators": [{"creatorType": "author", "firstName": "Wu", "lastName": "Wang"}],
+        "date": "2024",
+        "publisher": "PoC Press",
+        "ISBN": "978-0-000000-00-0",
+        "tags": [{"tag": "synthetic"}],
+        "collections": ["COLL0001"],
+        "relations": {},
+        "dateAdded": "2025-02-01T08:00:00Z",
+        "dateModified": "2025-02-01T08:00:00Z"
+      }
+    }
+  ],
+  "collections": [
+    {
+      "key": "COLL0001",
+      "version": 5,
+      "library": {"type": "user", "id": "poc-user-0001", "name": "PoC Synthetic Library"},
+      "links": {"self": {"href": "https://api.zotero.org/users/poc-user-0001/collections/COLL0001", "type": "application/json"}},
+      "meta": {"numItems": 2},
+      "data": {
+        "key": "COLL0001",
+        "version": 5,
+        "name": "PoC 合成专题（非真实数据）",
+        "parentCollection": false,
+        "relations": {}
+      }
+    }
+  ],
+  "children": {
+    "ABCD1234": [
+      {
+        "key": "ATTACH01",
+        "version": 3,
+        "library": {"type": "user", "id": "poc-user-0001", "name": "PoC Synthetic Library"},
+        "links": {"self": {"href": "https://api.zotero.org/users/poc-user-0001/items/ATTACH01", "type": "application/json"}},
+        "meta": {"numChildren": 0},
+        "data": {
+          "key": "ATTACH01",
+          "version": 3,
+          "itemType": "attachment",
+          "title": "Full Text PDF (Synthetic)",
+          "linkMode": "imported_file",
+          "contentType": "application/pdf",
+          "filename": "synthetic_paper.pdf",
+          "parentItem": "ABCD1234",
+          "tags": [],
+          "relations": {},
+          "dateAdded": "2025-03-02T08:01:00Z",
+          "dateModified": "2025-03-02T08:01:00Z"
+        }
+      }
+    ]
+  }
+}

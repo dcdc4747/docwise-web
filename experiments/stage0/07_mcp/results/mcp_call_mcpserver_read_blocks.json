@@ -1,0 +1,24 @@
+{
+ "label": "read_blocks",
+ "tool": "read_blocks",
+ "arguments": {
+  "task_id": 28,
+  "block_ids": [
+   "p0_b1",
+   "p0_b2"
+  ]
+ },
+ "ok": true,
+ "is_error": false,
+ "result": {
+  "content": [
+   {
+    "type": "text",
+    "text": "<REDACTED_TOOL_OUTPUT>"
+   }
+  ],
+  "isError": false,
+  "resultType": "complete"
+ },
+ "text": "<REDACTED_TOOL_OUTPUT>"
+}

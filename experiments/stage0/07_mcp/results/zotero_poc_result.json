@@ -1,0 +1,250 @@
+{
+ "generated_at": "2026-12-24T13:35:03.547061+00:00",
+ "disclaimer": "本机无真实 Zotero 库/无 API Key：真实连接=0；SQLite 与 pyzotero 流程均为离线模拟，不冒充真实用户库。",
+ "environment": {
+  "local_db_candidates": [
+   {
+    "path": "<CANDIDATE_PATH>",
+    "exists": false
+   },
+   {
+    "path": "<CANDIDATE_PATH>",
+    "exists": false
+   },
+   {
+    "path": "<CANDIDATE_PATH>",
+    "exists": false
+   },
+   {
+    "path": "<CANDIDATE_PATH>",
+    "exists": false
+   },
+   {
+    "path": "<CANDIDATE_PATH>",
+    "exists": false
+   }
+  ],
+  "any_local_db_found": false,
+  "zotero_desktop_install": {
+   "which_zotero": null,
+   "program_files_zotero": false,
+   "program_files_x86_zotero": false
+  },
+  "env_keys_presence_only": {
+   "ZOTERO_API_KEY": false,
+   "ZOTERO_LIBRARY_ID": false,
+   "ZOTERO_LIBRARY_TYPE": false,
+   "ZOTERO_LOCAL": false,
+   "PYZOTERO_LOCAL_API_KEY": false,
+   "PYZOTERO_LOCAL_SERVER_ID": false
+  },
+  "note": "只检查键名是否存在；未读取/输出任何值，结果中不含 Key"
+ },
+ "real_probes": {
+  "local_api": {
+   "kind": "REAL_LOCAL_ATTEMPT",
+   "endpoint": "http://127.0.0.1:23119/api/users/0/items",
+   "success": false,
+   "error_type": "ConnectError",
+   "error": "[WinError 10061] 由于目标计算机积极拒绝，无法连接。"
+  },
+  "external_unauth": {
+   "kind": "REAL_EXTERNAL_UNAUTHENTICATED_PROBE",
+   "method": "GET",
+   "intended_url": "https://api.zotero.org/users/0/items",
+   "api_key_sent": false,
+   "success": false,
+   "error_type": "UnsupportedParamsError",
+   "error": "\nCode: 400\nURL: https://api.zotero.org/users/0/items?limit=1&format=json&locale=en-US\nMethod: GET\nResponse: Invalid user ID",
+   "response_status": 400,
+   "actual_url": "https://api.zotero.org/users/0/items?limit=1&format=json&locale=en-US"
+  }
+ },
+ "offline_mock_pyzotero": {
+  "kind": "OFFLINE_MOCK_PYZOTERO",
+  "transport": "httpx2.MockTransport（完全离线，无真实网络请求）",
+  "pyzotero_version": "1.18.0",
+  "httpx2_version": "2.18.2",
+  "library_id": "poc-user-0001 (synthetic)",
+  "api_key_provided": false,
+  "requests_seen": [
+   {
+    "method": "GET",
+    "url": "https://api.zotero.org/users/poc-user-0001/items",
+    "query_keys": [
+     "format",
+     "limit",
+     "locale"
+    ],
+    "has_authorization_header": false
+   },
+   {
+    "method": "GET",
+    "url": "https://api.zotero.org/users/poc-user-0001/collections",
+    "query_keys": [
+     "format",
+     "limit",
+     "locale"
+    ],
+    "has_authorization_header": false
+   },
+   {
+    "method": "GET",
+    "url": "https://api.zotero.org/users/poc-user-0001/items/ABCD1234/children",
+    "query_keys": [
+     "format",
+     "limit",
+     "locale"
+    ],
+    "has_authorization_header": false
+   }
+  ],
+  "items_count": 2,
+  "items_normalized": [
+   {
+    "key": "ABCD1234",
+    "itemType": "journalArticle",
+    "title": "Synthetic Study of Retrieval-Augmented Reading (PoC Fixture)",
+    "creators": [
+     "Zhang, San",
+     "Li, Si"
+    ],
+    "DOI": "10.0000/synthetic.0001"
+   },
+   {
+    "key": "BOOK0001",
+    "itemType": "book",
+    "title": "Synthetic Handbook of Literature Tools (PoC Fixture)",
+    "creators": [
+     "Wang, Wu"
+    ],
+    "DOI": null
+   }
+  ],
+  "collections_normalized": [
+   {
+    "key": "COLL0001",
+    "name": "PoC 合成专题（非真实数据）",
+    "numItems": 2
+   }
+  ],
+  "children_normalized": [
+   {
+    "key": "ATTACH01",
+    "itemType": "attachment",
+    "title": "Full Text PDF (Synthetic)",
+    "contentType": "application/pdf",
+    "linkMode": "imported_file",
+    "filename": "<DOC_FILE>",
+    "parentItem": "ABCD1234"
+   }
+  ],
+  "all_methods_get": true,
+  "authorization_header_sent": false
+ },
+ "synthetic_sqlite": {
+  "kind": "SYNTHETIC_SQLITE_READONLY",
+  "db_path_kind": "temp synthetic zotero.sqlite (非真实用户库)",
+  "items": [
+   {
+    "itemID": 1,
+    "key": "ABCD1234",
+    "typeName": "journalArticle",
+    "title": "Synthetic Study of Retrieval-Augmented Reading (PoC Fixture)",
+    "date": "2025-03-01",
+    "doi": "10.0000/synthetic.0001",
+    "publicationTitle": "Journal of Synthetic Benchmarks",
+    "publisher": null
+   },
+   {
+    "itemID": 2,
+    "key": "BOOK0001",
+    "typeName": "book",
+    "title": "Synthetic Handbook of Literature Tools (PoC Fixture)",
+    "date": "2024",
+    "doi": null,
+    "publicationTitle": null,
+    "publisher": "PoC Press"
+   }
+  ],
+  "authors": [
+   {
+    "key": "ABCD1234",
+    "creatorType": "author",
+    "lastName": "Zhang",
+    "firstName": "San",
+    "orderIndex": 0
+   },
+   {
+    "key": "ABCD1234",
+    "creatorType": "author",
+    "lastName": "Li",
+    "firstName": "Si",
+    "orderIndex": 1
+   },
+   {
+    "key": "BOOK0001",
+    "creatorType": "author",
+    "lastName": "Wang",
+    "firstName": "Wu",
+    "orderIndex": 0
+   }
+  ],
+  "collections": [
+   {
+    "key": "COLL0001",
+    "collectionName": "PoC 合成专题（非真实数据）",
+    "itemKey": "ABCD1234"
+   },
+   {
+    "key": "COLL0001",
+    "collectionName": "PoC 合成专题（非真实数据）",
+    "itemKey": "BOOK0001"
+   }
+  ],
+  "attachments": [
+   {
+    "parentKey": "ABCD1234",
+    "attachmentKey": "ATTACH01",
+    "linkMode": 0,
+    "contentType": "application/pdf",
+    "path": "<CANDIDATE_PATH>"
+   }
+  ],
+  "write_attempt_blocked_by_readonly": true,
+  "write_error": "attempt to write a readonly database",
+  "fixture_file": "fixtures\\zotero_sample_fixture.json"
+ },
+ "pyzotero_bundled_mcp_static": {
+  "file": "<VENV_PACKAGE_FILE>",
+  "exists": true,
+  "started_by_poc": false,
+  "tool_names_static": [
+   "search",
+   "get_item",
+   "get_children",
+   "list_collections",
+   "list_tags",
+   "get_fulltext",
+   "get_notes",
+   "get_annotations",
+   "export_bibtex",
+   "find_duplicates",
+   "find_by_citation_key",
+   "find_related",
+   "get_citations",
+   "get_references",
+   "search_semantic_scholar"
+  ],
+  "tool_count": 15,
+  "has_write_calls_static_hint": true,
+  "local_key_env": "PYZOTERO_LOCAL_API_KEY"
+ },
+ "call_log": {
+  "local_zotero_api_attempts": 1,
+  "external_network_attempts": 1,
+  "external_network_with_api_key": 0,
+  "llm_calls": 0,
+  "real_zotero_library_connections": 0
+ }
+}

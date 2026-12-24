@@ -1,0 +1,22 @@
+{
+ "label": "extra_arg",
+ "tool": "search_library",
+ "arguments": {
+  "query": "生成式人工智能",
+  "limit": 1,
+  "bogus": 123
+ },
+ "ok": true,
+ "is_error": false,
+ "result": {
+  "content": [
+   {
+    "type": "text",
+    "text": "<REDACTED_TOOL_OUTPUT>"
+   }
+  ],
+  "isError": false,
+  "resultType": "complete"
+ },
+ "text": "<REDACTED_TOOL_OUTPUT>"
+}

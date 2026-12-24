@@ -1,0 +1,112 @@
+[
+ {
+  "label": "valid_search",
+  "tool": "search_library",
+  "arguments": {
+   "query": "生成式人工智能",
+   "limit": 3
+  },
+  "outcome": "returned",
+  "result": {
+   "content": [
+    {
+     "type": "text",
+     "text": "<REDACTED_TOOL_OUTPUT>"
+    }
+   ],
+   "isError": false,
+   "resultType": "complete"
+  },
+  "text": "<REDACTED_TOOL_OUTPUT>"
+ },
+ {
+  "label": "valid_read",
+  "tool": "read_blocks",
+  "arguments": {
+   "task_id": 28,
+   "block_ids": [
+    "p0_b1",
+    "p0_b2"
+   ]
+  },
+  "outcome": "returned",
+  "result": {
+   "content": [
+    {
+     "type": "text",
+     "text": "<REDACTED_TOOL_OUTPUT>"
+    }
+   ],
+   "isError": false,
+   "resultType": "complete"
+  },
+  "text": "<REDACTED_TOOL_OUTPUT>"
+ },
+ {
+  "label": "limit_above_max",
+  "tool": "search_library",
+  "arguments": {
+   "query": "人工智能",
+   "limit": 99
+  },
+  "outcome": "raised",
+  "error_type": "ToolError",
+  "error": "Error executing tool search_library: 1 validation error for search_libraryArguments\nlimit\n  Input should be less than or equal to 10 [type=less_than_equal]\n    For further information visit https://errors.pydantic.dev/2.14/v/less_than_equal",
+  "cause_type": "ValidationError",
+  "cause": "1 validation error for search_libraryArguments\nlimit\n  Input should be less than or equal to 10 [type=less_than_equal]\n    For further information visit https://errors.pydantic.dev/2.14/v/less_than_equal"
+ },
+ {
+  "label": "missing_required_query",
+  "tool": "search_library",
+  "arguments": {
+   "limit": 2
+  },
+  "outcome": "raised",
+  "error_type": "ToolError",
+  "error": "Error executing tool search_library: 1 validation error for search_libraryArguments\nquery\n  Field required [type=missing]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing",
+  "cause_type": "ValidationError",
+  "cause": "1 validation error for search_libraryArguments\nquery\n  Field required [type=missing]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"
+ },
+ {
+  "label": "unknown_extra_arg",
+  "tool": "search_library",
+  "arguments": {
+   "query": "生成式人工智能",
+   "limit": 1,
+   "bogus": 123
+  },
+  "outcome": "returned",
+  "result": {
+   "content": [
+    {
+     "type": "text",
+     "text": "<REDACTED_TOOL_OUTPUT>"
+    }
+   ],
+   "isError": false,
+   "resultType": "complete"
+  },
+  "text": "<REDACTED_TOOL_OUTPUT>"
+ },
+ {
+  "label": "wrong_type_limit",
+  "tool": "search_library",
+  "arguments": {
+   "query": "生成式人工智能",
+   "limit": "abc"
+  },
+  "outcome": "raised",
+  "error_type": "ToolError",
+  "error": "Error executing tool search_library: 1 validation error for search_libraryArguments\nlimit\n  Input should be a valid integer, unable to parse string as an integer [type=int_parsing]\n    For further information visit https://errors.pydantic.dev/2.14/v/int_parsing",
+  "cause_type": "ValidationError",
+  "cause": "1 validation error for search_libraryArguments\nlimit\n  Input should be a valid integer, unable to parse string as an integer [type=int_parsing]\n    For further information visit https://errors.pydantic.dev/2.14/v/int_parsing"
+ },
+ {
+  "label": "unknown_tool",
+  "tool": "delete_everything",
+  "arguments": {},
+  "outcome": "raised",
+  "error_type": "ToolError",
+  "error": "Unknown tool: delete_everything"
+ }
+]
