@@ -62,3 +62,15 @@ B1、B2、D1–D5（见 `stage1_ownership.md` 状态列）。
 - 回退：开关默认 false → 完全走现网 FTS 路径；`git revert 74bee7b`；无迁移
 - 遗留：开关开启时对归档任务问答会因检索排除归档而无命中（契约 §3.1 作用域要求；默认关闭不影响现网）；是否默认开启待负责人决定
 - 结论：**通过**；默认关闭
+
+## 7. D2 Zotero 只读连接器（无授权条件下的阶段性交付）
+
+- 状态：**已集成**（`stage1-implementation` @ `4988e80`，原分支 `stage1/d2-zotero` @ `465d281`）
+- 修改文件：新增 `backend/app/connectors/{__init__,zotero,zotero_mock}.py`、`backend/app/routers/connectors.py`、`backend/tests/test_zotero_connector.py`、`docs/stage1/D2_zotero.md`；A 集成改 `main.py`（注册 router）、`api.json`（N53–N55，总数 90）、`docs/contracts/api.md` §2.12、D2 文档/注释 N 号改 N53–N55
+- 接口：`ZoteroConnector`（status/list_items/search_metadata/preview_import/import_items）；状态 `disabled|not_configured|unauthorized|unavailable|mock|ok` + `provider=real|mock`；开关 `DOCWISE_STAGE1_ZOTERO`（**默认 false**）/ `DOCWISE_STAGE1_ZOTERO_MODE`；HTTP 端点 N53/N54/N55（需登录）
+- 审查结论：只读（测试断言全部 GET）；无 Key 时如实 `not_configured`/`disabled`；mock 显式标 `provider=mock` 不计真实；不落库（`persisted=false`）；Key 不泄漏；未改 config/models/db/前端/翻译线；受保护文件未动
+- 真实连接：**0 次**（本机无 Zotero 桌面端/本地库/Key）；真实授权验收清单见 `docs/stage1/D2_zotero.md` §6，**未声称真实连接完成**
+- 测试真实结果：`ruff check .` 通过；`check_contract.py` 90=90 通过；D2 21 passed（+contract/ask 共 36 passed）；交付时全量 776 passed
+- 回退：开关默认 false（0 网络请求）；`git revert 465d281`（并撤 N53–N55 注册与 api.json 条目）；无 DB 迁移
+- 遗留：真实库连接待用户授权后按清单验收；`import_items` 持久化方案待 A 裁决（阶段1不落库）；未引入 pyzotero
+- 结论：**通过（阶段性/无授权降级交付）**；默认关闭，真实库连接标记未验证
