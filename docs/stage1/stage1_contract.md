@@ -1,6 +1,6 @@
-# 阶段 1 接口契约 v1.0（冻结）
+# 阶段 1 接口契约 v1.1（冻结）
 
-- **冻结日期**：2026-12-24
+- **冻结日期**：2026-12-24（v1.0；v1.1 对齐 D 组提案，同日）
 - **基线**：`stage0-baseline` @ `6674a13`（**不合并 `main`**）
 - **唯一集成目标分支**：`stage1-implementation`
 - **契约管理者**：A（总集成与调度）；B/C/D 只能提变更提案，不能自行改本文件
@@ -319,7 +319,9 @@ def parse_document(pdf_path: str, *, engine: str = "pymupdf",
 
 ### 6.1 形态与接口
 
-- 新包 `backend/app/mcp/`（D1 独占），**不修改** `agent/contracts.py` / `registry.py` / `runtime.py` / 现有 routers。
+- 新包 `backend/app/mcp/`（D1 独占，含 `adapter.py` / `policy.py` / `audit.py`）、`backend/scripts/run_mcp_server.py`、`backend/tests/test_mcp_*.py`；**不修改** `agent/contracts.py` / `registry.py` / `runtime.py` / 现有 routers。
+- **唯一允许的 agent 侧改动**：`backend/app/agent/packs/_budget.py`（D1 独占）——仅把进程级 `(user_id, kind, task_id, draft_id)` 缓存改为按 `session_id` 隔离、默认行为向后兼容；不改 `packs/library.py` 等其他 pack。
+- **依赖**：D1 可在 `backend/pyproject.toml` 增加 `mcp==2.4.1`（MIT）与 `jsonschema`（mcp 传递依赖，固定版本并记录许可）；`uv.lock` 由 D1 用 `uv lock` 更新（本机无 uv 时在交付单注明，由 A 在集成时处理）；不得装 `fastmcp` 旧包。`.env.example` 由 A 维护，D1 不改。
 - 采用**低层 `mcp.server.lowlevel.Server`**（`mcp` 2.x），`on_list_tools` 直接透传 `ToolSpec.parameters`，保证 schema **1:1（0 diff，`additionalProperties:false` 不丢）**；用 `jsonschema` 按原 schema 校验参数，拒绝未知字段/越界/错误类型。
 - 工具来源：复用 `app.agent.packs` 的只读 `ToolSpec`；**只读白名单**显式列出，默认 `search_library`、`read_blocks`（可加 `list_tasks` 需 A 批准）；**禁止写工具**（`memory_write`、`format` 等）。
 - 身份与权限：`user_id` 与 `scope` 只能由服务端配置/已认证会话注入；**工具参数不接受 `user_id`**；不跨用户；`readOnlyHint` 只是提示不是安全边界。
@@ -354,11 +356,12 @@ class ZoteroConnector:
 
 ```json
 // ConnectorStatus
-{"state": "disabled", "mode": "local_api", "configured": false,
+{"state": "disabled", "provider": "mock", "mode": "local_api", "configured": false,
  "library_id": null, "last_error": null}
 ```
 
-- 状态枚举：`disabled | not_configured | unauthorized | unavailable | ok`。
+- 状态枚举：`disabled | not_configured | unauthorized | unavailable | mock | ok`。
+- `provider ∈ {mock, real}`：**mock 必须显式标 `provider="mock"`**，统计/日志/前端不得把 mock 计入真实成功率或显示成已连接真实库。
 - 模式：`local_api`（默认，本机 Zotero 7+ `127.0.0.1:23119`，只读，无需 Key）或 `web_api`（用户只读 Key，经环境变量/服务端加密配置，不落日志）。
 - **只读**：不写 Zotero；不默认下载附件全文/笔记/批注；只取元数据 + 集合 + 附件元信息。
 - 导入流程：`preview_import` 预览 → 用户确认 → `import_items`；去重键 `DOI + zotero_item_key`；写 DocWise 本地库前必须用户显式触发。
@@ -377,7 +380,7 @@ class ZoteroConnector:
 ### 8.1 统一接口
 
 ```python
-# backend/app/services/providers.py（D4 新文件；llm.py 适配它）
+# backend/app/providers/（D4 新包：errors.py / resilience.py / json_contract.py；llm.py 适配它）
 def chat(messages, *, model, max_tokens=2000, temperature=0.2,
          timeout: float = 60.0, retry: int = 2, json_mode: bool = False) -> ProviderResponse: ...
 def embed(texts: list[str], *, model: str, timeout: float = 30.0) -> list[list[float]]: ...
@@ -385,7 +388,7 @@ def rerank(query: str, docs: list[str], *, model: str, timeout: float = 30.0) ->
 ```
 
 - 错误类型（统一基类 `ProviderError`）：
-  `ProviderConfigError`（无 Key/配置缺失）、`ProviderAuthError`（401/403）、`ProviderRateLimitError`（429）、`ProviderTimeoutError`、`ProviderServerError`（5xx/连接失败）、`ProviderBadResponseError`（非 JSON/结构不符）。
+  `ProviderConfigError`（无 Key/配置缺失）、`ProviderAuthError`（401/403）、`ProviderRateLimitError`（429）、`ProviderTimeoutError`、`ProviderServerError`（5xx）、`ProviderConnectionError`（连接失败）、`ProviderBadResponseError`（非 JSON/结构不符）。
 - 重试：仅 429/5xx/超时，指数退避 + 抖动，最多 `retry` 次；401/400 不重试；熔断/冷却按 provider+model 维度，避免雪崩。
 - 日志/错误：只记录 provider、model、状态码、耗时、重试次数、降级标记；**绝不记录 Key/Authorization/请求头/完整提示词原文**。
 - 开关：`DOCWISE_STAGE1_PROVIDER_RESILIENCE`（默认 `false`）；`DOCWISE_STAGE1_DEEPSEEK_JSON_REPAIR`（默认 `false`）。
@@ -420,7 +423,7 @@ def rerank(query: str, docs: list[str], *, model: str, timeout: float = 30.0) ->
   - 覆盖应用日志、异常堆栈、uvicorn/httpx 日志；日志轮转沿用 `logging_setup.py`。
   - 开关 `DOCWISE_STAGE1_LOG_REDACT`（默认 `true`，纯防御性、不改变业务行为）；测试须用真实日志样本断言无 Key/无用户名路径泄漏。
 - **验收边界**：安全模块未通过测试不得宣称"安全验收通过"；AGPL 合规问题（阶段0 0.8 报告）仍由负责人单独拍板，不在阶段1擅自处置、不声称已合规。
-- 文件所有权：`backend/app/logging_setup.py`、`backend/app/agent/crypto.py`、`backend/app/agent/config_store.py` 归 D3；新增 `backend/tests/test_security_redaction.py`。
+- 文件所有权：`backend/app/logging_setup.py`、`backend/app/agent/crypto.py`、`backend/app/agent/config_store.py` 归 D3；新增 `backend/app/redact.py`（脱敏纯函数）、`backend/scripts/scan_secrets.py`（`git ls-files -z` 口径泄漏扫描）、`backend/tests/test_security_redaction.py` / `test_secret_scan.py`。`main.py` 已调用 `setup_logging()`，D3 只需在 `logging_setup.py` 内挂脱敏 Filter，**不需要改 `main.py`**。
 
 ---
 
@@ -446,7 +449,8 @@ def rerank(query: str, docs: list[str], *, model: str, timeout: float = 30.0) ->
 - **mock**：`frontend/src/mock/contract.js` 由 A 维护；D5 如需扩展 mock 形状，提给 A 改。
 - **样式**：`frontend/src/style.css` 受保护不得改；D5 新增样式放 `frontend/src/stage1.css`（由 D5 新建并在入口引入）。
 - **失败隔离**：前端改动失败/构建失败不得影响后端 API 正确性；D5 必须跑 `npm test` 与 `npm run build`。
-- 文件所有权：`frontend/src/**`（除 `style.css`）归 D5。
+- **v1.0 不新增的字段**：D 组提案的 `evidence[]` / `degraded[]` / `answer_status` / `refusal_reason` **暂不写入 v1.0**（避免与 B2 的 `ask.py` 集成冲突）；D5 先按 `mode` + `retrieval.degraded/fallback_reason` + `source_block_ids` 空/非空 + `text_source` 推导展示态。待 B2 集成后如确有必要，由 D 提 v1.1 变更提案，A 裁决后再追加。
+- 文件所有权：`frontend/src/**`（除 `style.css`）归 D5；允许 D5 在 `frontend/src/main.js` 增加 `import './stage1.css'` 一行；`frontend/src/mock/contract.js` 仍归 A。
 
 ---
 
@@ -471,6 +475,7 @@ def rerank(query: str, docs: list[str], *, model: str, timeout: float = 30.0) ->
 | D1 | `docwise_stage1_mcp_allowed_tools` | `search_library,read_blocks` | 只读白名单 |
 | D2 | `docwise_stage1_zotero` | `false` | Zotero 开关 |
 | D2 | `docwise_stage1_zotero_mode` | `local_api` | `local_api|web_api` |
+| D2 | `zotero_api_key` / `zotero_library_id` / `zotero_library_type` / `zotero_local` | 空 / 空 / `user` / `false` | 只读凭据与模式（A 预置；不打印值） |
 | D3 | `docwise_stage1_log_redact` | `true` | 日志脱敏（防御性默认开） |
 | D4 | `docwise_stage1_provider_resilience` | `false` | Provider 重试/降级 |
 | D4 | `docwise_stage1_deepseek_json_repair` | `false` | DeepSeek JSON 修复/重试 |
@@ -512,3 +517,4 @@ A 集成前检查：
 | 版本 | 日期 | 变更 | 批准 |
 |---|---|---|---|
 | v1.0 | 2026-12-24 | 初始冻结；批准 B 提案 1 方案 A（`mode` 扩 `hybrid` + 追加 `retrieval`）；B 提案 2 作为内部结构；B 提案 3 零 schema 变更 + 回填块编号保留 `p{页}_b{9000+seq}` 形状 | A |
+| v1.1 | 2026-12-24 | 对齐 D 组提案：MCP 允许 D1 改 `agent/packs/_budget.py`（仅会话隔离）与 `pyproject.toml`（mcp/jsonschema）；Zotero 状态加 `mock` 与 `provider` 字段；Provider 包路径改 `backend/app/providers/`；安全新增 `redact.py`/`scan_secrets.py`（不改 main.py）；`ask` 额外字段 `evidence/degraded/answer_status` 暂缓到 B2 集成后评估；开关统一用 A 预置的 `DOCWISE_STAGE1_*` | A |

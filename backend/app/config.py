@@ -78,6 +78,11 @@ class Settings(BaseSettings):
     siliconflow_base_url: str = "https://api.siliconflow.cn/v1"
     zhipu_api_key: str | None = None
     zhipu_base_url: str = "https://open.bigmodel.cn/api/paas/v4"
+    # Zotero 只读连接器（D2）：无凭据时连接器如实返回 not_configured，不影响基础问答
+    zotero_api_key: str | None = None
+    zotero_library_id: str | None = None
+    zotero_library_type: str = "user"
+    zotero_local: bool = False
 
     # ---- 阶段1 模块开关（默认关闭；验收通过后由 A 在集成提交里打开）----
     # 契约见 docs/stage1/stage1_contract.md §11。各组只读，不得自行改本文件。
