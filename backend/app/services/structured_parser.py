@@ -1,0 +1,1198 @@
+"""Docling / MinerU 可选结构化解析服务（阶段1 / C1）。
+
+契约：`docs/stage1/stage1_contract.md` §5。要点：
+
+- **PyMuPDF 仍是默认文本层主通道**（`engine="pymupdf"`，零新依赖，复用现有
+  `backend/scripts/extract_blocks.py` 的逐页切块与 OCR 兜底口径）；
+- `docling` / `mineru` 是可选结构化引擎：仅在已安装且可用时启用，跑在独立虚拟环境
+  子进程里（不在后端依赖表里加重型依赖、不自动下载模型）；
+- 开关：`DOCWISE_STAGE1_STRUCTURED_PARSER`（默认 `false`，由 `app.config.settings`
+  预置）；引擎选择 `DOCWISE_STAGE1_STRUCTURED_PARSER_ENGINE`（默认 `pymupdf`）；
+- 失败/不可用如实返回 `status ∈ {ok, unavailable, unsupported, error}`，**不静默
+  退回后声称用了 Docling**；调用方（A 的适配层）可继续使用 PyMuPDF 现网结果；
+- 表格/公式带质量标记（`quality.trust ∈ {structured_unverified, suspect}`），
+  **结构化结果永不标 verified**；
+- 输出仅作可选结构化通道（表格/公式/标题层级补充），不写 `task_blocks`、不改库。
+"""
+
+from __future__ import annotations
+
+# ruff: noqa: E501 - 内嵌子进程 runner 脚本按原样保留，不按 88 列硬折
+import hashlib
+import json
+import os
+import re
+import subprocess
+import tempfile
+import time
+from pathlib import Path
+
+from ..blocktypes import classify_blocks
+from ..config import settings
+from ..engine.paths import engine_python
+
+SCHEMA_VERSION = "stage1.parse.v1"
+SUPPORTED_ENGINES = ("pymupdf", "docling", "mineru")
+_BLOCK_TYPES = ("title", "heading", "caption", "body")
+_STRUCTURED_TIMEOUT_SECONDS = 240.0
+_PYMUPDF_TIMEOUT_SECONDS = 600.0
+
+# ---------------------------------------------------------------------------
+# 配置读取（只读 settings / 环境变量，不改 config.py）
+# ---------------------------------------------------------------------------
+
+
+def _env_bool(name: str, default: bool) -> bool:
+    raw = os.environ.get(name)
+    if raw is None:
+        return default
+    value = raw.strip().lower()
+    if value in ("1", "true", "yes", "on"):
+        return True
+    if value in ("0", "false", "no", "off", ""):
+        return False
+    return default
+
+
+def switch_enabled() -> bool:
+    """可选结构化解析总开关（默认关）。"""
+    default = bool(getattr(settings, "docwise_stage1_structured_parser", False))
+    return _env_bool("DOCWISE_STAGE1_STRUCTURED_PARSER", default)
+
+
+def configured_engine() -> str:
+    """当前配置的引擎（开关关闭时回退 pymupdf）。"""
+    raw = os.environ.get("DOCWISE_STAGE1_STRUCTURED_PARSER_ENGINE")
+    if raw is None:
+        raw = getattr(
+            settings, "docwise_stage1_structured_parser_engine", "pymupdf"
+        )
+    engine = (raw or "pymupdf").strip().lower()
+    if engine not in SUPPORTED_ENGINES:
+        return "pymupdf"
+    if engine != "pymupdf" and not switch_enabled():
+        return "pymupdf"
+    return engine
+
+
+def _python_for(engine: str) -> str | None:
+    if engine == "pymupdf":
+        return os.environ.get("DOCWISE_STAGE1_STRUCTURED_PARSER_PYTHON") or (
+            engine_python()
+        )
+    if engine == "docling":
+        return os.environ.get("DOCWISE_STAGE1_DOCLING_PYTHON") or os.environ.get(
+            "DOCWISE_STAGE1_STRUCTURED_PARSER_DOCLING_PYTHON"
+        )
+    if engine == "mineru":
+        return os.environ.get("DOCWISE_STAGE1_MINERU_PYTHON") or os.environ.get(
+            "DOCWISE_STAGE1_STRUCTURED_PARSER_MINERU_PYTHON"
+        )
+    return None
+
+
+# ---------------------------------------------------------------------------
+# 子进程运行器（脚本内容内嵌，运行时写到临时目录；不在仓库新增脚本文件）
+# ---------------------------------------------------------------------------
+
+_RUNNER_COMMON = r'''
+import json, sys, time, traceback
+from pathlib import Path
+
+def peak_rss_mb():
+    try:
+        if sys.platform == "win32":
+            import ctypes
+            from ctypes import wintypes
+            class C(ctypes.Structure):
+                _fields_ = [("cb", wintypes.DWORD), ("PageFaultCount", wintypes.DWORD),
+                    ("PeakWorkingSetSize", ctypes.c_size_t), ("WorkingSetSize", ctypes.c_size_t),
+                    ("QuotaPeakPagedPoolUsage", ctypes.c_size_t), ("QuotaPagedPoolUsage", ctypes.c_size_t),
+                    ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t), ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+                    ("PagefileUsage", ctypes.c_size_t), ("PeakPagefileUsage", ctypes.c_size_t)]
+            c = C(); c.cb = ctypes.sizeof(C)
+            k = ctypes.windll.kernel32; p = ctypes.windll.psapi
+            k.GetCurrentProcess.restype = wintypes.HANDLE
+            p.GetProcessMemoryInfo.argtypes = [wintypes.HANDLE, ctypes.POINTER(C), wintypes.DWORD]
+            p.GetProcessMemoryInfo.restype = wintypes.BOOL
+            if p.GetProcessMemoryInfo(k.GetCurrentProcess(), ctypes.byref(c), c.cb):
+                return round(c.PeakWorkingSetSize / 1048576, 1)
+            return None
+        import resource
+        u = resource.getrusage(resource.RUSAGE_SELF)
+        return round(u.ru_maxrss / (1048576 if sys.platform == "darwin" else 1024), 1)
+    except Exception:
+        return None
+
+def parse_pages(spec):
+    return [int(x) for x in (spec or "").split(",") if x.strip()]
+'''
+
+_PYMUPDF_RUNNER = r'''
+import argparse, json, os, sys, time
+from pathlib import Path
+sys.path.insert(0, os.environ.get("DOCWISE_PARSER_BACKEND_SCRIPTS", ""))
+import fitz
+import extract_blocks
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--input", required=True)
+    ap.add_argument("--output", required=True)
+    ap.add_argument("--pages", default="")
+    a = ap.parse_args()
+    t0 = time.perf_counter()
+    out = {"engine": "pymupdf", "version": getattr(fitz, "VersionBind", "unknown"),
+           "mode": "text-layer", "pages": [], "errors": {}, "elapsed_ms": 0, "peak_rss_mb": None}
+    try:
+        pages = parse_pages(a.pages)
+        with fitz.open(a.input) as doc:
+            total = doc.page_count
+            sel = [p for p in pages if 1 <= p <= total] if pages else list(range(1, total + 1))
+            rects = {}
+            for p in sel:
+                pg = doc.load_page(p - 1)
+                rects[p] = (round(float(pg.rect.width), 1), round(float(pg.rect.height), 1))
+            raw_pages = []
+            any_text = False
+            for p in sel:
+                pg = doc.load_page(p - 1)
+                blocks = []
+                for raw in extract_blocks._page_blocks(pg, p - 1):
+                    lay = raw.get("layout") or {}
+                    bbox = [lay.get("x0"), lay.get("y0"), lay.get("x1"), lay.get("y1")] \
+                        if all(k in lay for k in ("x0", "y0", "x1", "y1")) else None
+                    blocks.append({"block_id": raw["block_id"], "text": raw["text"],
+                                   "layout": lay or None, "bbox": bbox})
+                if blocks:
+                    any_text = True
+                raw_pages.append({"page": p, "width": rects[p][0], "height": rects[p][1], "blocks": blocks})
+            if not any_text:
+                out["mode"] = "ocr"
+                ocr_blocks, reason = extract_blocks._ocr_fallback(Path(a.input))
+                if not ocr_blocks:
+                    out["errors"]["_doc"] = reason or "OCR 未识别出文字"
+                grouped = {p: [] for p in sel}
+                for raw in ocr_blocks:
+                    bid = raw.get("block_id") or "p0_b0"
+                    try:
+                        pno = int(bid.split("_")[0][1:]) + 1
+                    except Exception:
+                        pno = 1
+                    grouped.setdefault(pno, []).append({"block_id": raw["block_id"], "text": raw["text"],
+                                                         "layout": raw.get("layout"), "bbox": None})
+                raw_pages = [{"page": p, "width": rects[p][0], "height": rects[p][1],
+                              "blocks": grouped.get(p, [])} for p in sel]
+            out["pages"] = raw_pages
+    except Exception as exc:
+        out["errors"]["_doc"] = f"{type(exc).__name__}: {exc}"
+        traceback.print_exc()
+    out["elapsed_ms"] = int((time.perf_counter() - t0) * 1000)
+    out["peak_rss_mb"] = peak_rss_mb()
+    Path(a.output).write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
+    return 0 if not out["errors"].get("_doc") else 1
+
+if __name__ == "__main__":
+    sys.exit(main())
+'''
+
+_DOCLING_RUNNER = r'''
+import argparse, json, sys, time, traceback
+from pathlib import Path
+
+def bbox_of(prov):
+    for item in prov or []:
+        box = item.get("bbox") or {}
+        if box:
+            return [round(float(box.get(k, 0.0)), 2) for k in ("l", "t", "r", "b")]
+    return None
+
+def table_rows(tbl):
+    data = tbl.get("data") or {}
+    n_rows = int(data.get("num_rows") or 0)
+    n_cols = int(data.get("num_cols") or 0)
+    rows = [["" for _ in range(n_cols)] for _ in range(n_rows)]
+    cells = []
+    for c in data.get("table_cells") or []:
+        r0 = int(c.get("start_row_offset_idx", 0)); c0 = int(c.get("start_col_offset_idx", 0))
+        r1 = int(c.get("end_row_offset_idx", r0 + 1)); c1 = int(c.get("end_col_offset_idx", c0 + 1))
+        txt = (c.get("text") or "").strip()
+        cells.append({"text": txt, "r0": r0, "c0": c0, "r1": r1, "c1": c1,
+                      "column_header": bool(c.get("column_header")),
+                      "row_header": bool(c.get("row_header"))})
+        if 0 <= r0 < n_rows and 0 <= c0 < n_cols:
+            rows[r0][c0] = txt
+    return n_rows, n_cols, rows, cells
+
+def walk_body(d):
+    refs = {"#/texts/": "text", "#/tables/": "table", "#/pictures/": "picture", "#/groups/": "group"}
+    def resolve(ref):
+        for pre, kind in refs.items():
+            if ref.startswith(pre):
+                return kind, int(ref[len(pre):])
+        return None, None
+    texts = d.get("texts") or []; tables = d.get("tables") or []
+    pictures = d.get("pictures") or []; groups = d.get("groups") or []
+    out = []; seen = set()
+    def visit(ref):
+        if not ref or ref in seen:
+            return
+        seen.add(ref)
+        kind, idx = resolve(ref)
+        if kind == "group" and idx < len(groups):
+            for ch in groups[idx].get("children") or []:
+                visit(ch.get("$ref"))
+        elif kind == "text" and idx < len(texts):
+            out.append(("text", idx))
+        elif kind == "table" and idx < len(tables):
+            out.append(("table", idx))
+        elif kind == "picture" and idx < len(pictures):
+            out.append(("picture", idx))
+    for ch in (d.get("body") or {}).get("children") or []:
+        visit(ch.get("$ref"))
+    return out
+
+def kind_of(label):
+    if label == "formula":
+        return "formula"
+    if label in ("caption", "footnote"):
+        return "caption"
+    if label == "section_header":
+        return "heading"
+    if label == "title":
+        return "title"
+    if label == "table":
+        return "table"
+    if label in ("picture", "figure"):
+        return "figure"
+    return "text"
+
+def parse_page(converter, pdf_path, page_no):
+    t0 = time.perf_counter()
+    res = converter.convert(pdf_path, page_range=(page_no, page_no))
+    raw = res.document.export_to_dict()
+    pages_obj = raw.get("pages") or {}
+    pg = next(iter(pages_obj.values()), {}) if pages_obj else {}
+    size = pg.get("size") or {}
+    width, height = size.get("width"), size.get("height")
+    texts = raw.get("texts") or []; tables = raw.get("tables") or []
+    pictures = raw.get("pictures") or []
+    by_ref = {t.get("self_ref"): t for t in texts}
+    blocks = []
+    def add_text(item, idx):
+        label = item.get("label") or "text"
+        kind = kind_of(label)
+        text = item.get("text") or ""
+        item_out = {"raw_index": idx, "label": label, "kind": kind, "text": text,
+                    "bbox": bbox_of(item.get("prov")), "captions": [], "table": None, "formula": None}
+        if kind == "formula":
+            item_out["formula"] = {"latex": text}
+        blocks.append(item_out)
+    for kind, idx in walk_body(raw):
+        if kind == "text":
+            add_text(texts[idx], idx)
+        elif kind == "table":
+            tb = tables[idx]
+            n_rows, n_cols, rows, cells = table_rows(tb)
+            caps = []
+            for cref in tb.get("captions") or []:
+                ct = by_ref.get(cref.get("$ref"))
+                if ct:
+                    caps.append(ct.get("text") or "")
+            md = "\n".join("| " + " | ".join(c.replace("|", "\\|") for c in row) + " |" for row in rows)
+            blocks.append({"raw_index": idx, "label": tb.get("label") or "table", "kind": "table",
+                           "text": md, "bbox": bbox_of(tb.get("prov")), "captions": caps,
+                           "table": {"n_rows": n_rows, "n_cols": n_cols, "rows": rows,
+                                     "cells": cells, "markdown": md}, "formula": None})
+        elif kind == "picture":
+            pb = pictures[idx]
+            caps = []
+            for cref in pb.get("captions") or []:
+                ct = by_ref.get(cref.get("$ref"))
+                if ct:
+                    caps.append(ct.get("text") or "")
+            blocks.append({"raw_index": idx, "label": pb.get("label") or "picture", "kind": "figure",
+                           "text": " ".join(caps), "bbox": bbox_of(pb.get("prov")), "captions": caps,
+                           "table": None, "formula": None})
+    if height:
+        ph = float(height)
+        for b in blocks:
+            bb = b.get("bbox")
+            if bb and bb[1] > bb[3]:
+                b["bbox"] = [bb[0], round(ph - bb[1], 2), bb[2], round(ph - bb[3], 2)]
+    return {"page": page_no, "width": round(float(width), 1) if width else None,
+            "height": round(float(height), 1) if height else None, "blocks": blocks,
+            "elapsed_ms": int((time.perf_counter() - t0) * 1000)}
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--input", required=True); ap.add_argument("--output", required=True)
+    ap.add_argument("--pages", default="")
+    a = ap.parse_args()
+    t0 = time.perf_counter()
+    out = {"engine": "docling", "version": None, "mode": "structured", "pages": [],
+           "errors": {}, "elapsed_ms": 0, "peak_rss_mb": None}
+    try:
+        import docling
+        from docling.datamodel.base_models import InputFormat
+        from docling.datamodel.pipeline_options import PdfPipelineOptions
+        from docling.document_converter import DocumentConverter, PdfFormatOption
+        out["version"] = getattr(docling, "__version__", None) or "unknown"
+        opts = PdfPipelineOptions()
+        opts.do_ocr = False
+        opts.ocr_options.force_full_page_ocr = False
+        opts.do_table_structure = True
+        opts.table_structure_options.do_cell_matching = True
+        opts.do_formula_enrichment = True
+        opts.do_code_enrichment = False
+        opts.do_picture_classification = False
+        opts.do_picture_description = False
+        opts.do_chart_extraction = False
+        opts.generate_page_images = False
+        opts.generate_picture_images = False
+        opts.enable_remote_services = False
+        opts.allow_external_plugins = False
+        converter = DocumentConverter(format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=opts)})
+        pages = parse_pages(a.pages) or [1]
+        for p in pages:
+            try:
+                out["pages"].append(parse_page(converter, a.input, p))
+            except Exception as exc:
+                out["errors"][str(p)] = f"{type(exc).__name__}: {exc}"
+                traceback.print_exc()
+    except Exception as exc:
+        out["errors"]["_doc"] = f"{type(exc).__name__}: {exc}"
+        traceback.print_exc()
+    out["elapsed_ms"] = int((time.perf_counter() - t0) * 1000)
+    out["peak_rss_mb"] = peak_rss_mb()
+    Path(a.output).write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
+    return 0 if not out["errors"].get("_doc") else 1
+
+if __name__ == "__main__":
+    sys.exit(main())
+'''
+
+_MINERU_RUNNER = r'''
+import argparse, json, re, sys, time, traceback
+from html.parser import HTMLParser
+from pathlib import Path
+
+class TableHTML(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.rows = []; self._row = None; self._cell = None
+    def handle_starttag(self, tag, attrs):
+        if tag == "tr":
+            self._row = []
+        elif tag in ("td", "th") and self._row is not None:
+            self._cell = []
+    def handle_endtag(self, tag):
+        if tag in ("td", "th") and self._cell is not None and self._row is not None:
+            self._row.append("".join(self._cell).strip()); self._cell = None
+        elif tag == "tr" and self._row is not None:
+            self.rows.append(self._row); self._row = None
+    def handle_data(self, data):
+        if self._cell is not None:
+            self._cell.append(data)
+
+def html_rows(html):
+    p = TableHTML(); p.feed(html or "")
+    rows = p.rows; n_cols = max((len(r) for r in rows), default=0)
+    for r in rows:
+        r.extend([""] * (n_cols - len(r)))
+    return rows, n_cols
+
+def flatten(content, inline):
+    if content is None:
+        return ""
+    if isinstance(content, str):
+        return content
+    parts = []
+    for item in content:
+        if isinstance(item, str):
+            parts.append(item); continue
+        ctype = item.get("type"); inner = item.get("content")
+        if ctype in ("equation_inline", "equation_block"):
+            if isinstance(inner, str):
+                inline.append(inner)
+                parts.append((" $" + inner + "$ ") if ctype == "equation_inline" else (" $$" + inner + "$$ "))
+            else:
+                parts.append(flatten(inner, inline))
+        elif ctype == "text":
+            parts.append(inner if isinstance(inner, str) else flatten(inner, inline))
+        elif ctype in ("image", "figure"):
+            parts.append("")
+        else:
+            parts.append(flatten(inner, inline) if inner is not None else "")
+    return "".join(parts)
+
+KIND_MAP = {"paragraph_title": "heading", "title": "title", "header": "text", "footer": "text",
+            "page_number": "text", "figure": "figure", "image": "figure", "caption": "caption",
+            "list": "text", "table_caption": "caption", "figure_caption": "caption",
+            "equation": "formula", "formula": "formula", "table": "table"}
+
+def parse_page(parser, pdf_path, page_no):
+    t0 = time.perf_counter()
+    res = parser.parse(pdf_path, page_range=str(page_no))
+    raw = res.to_dict()
+    pages = raw.get("pages") or []
+    pg = pages[0] if pages else {"blocks": []}
+    blocks = []
+    for raw_index, blk in enumerate(pg.get("blocks") or []):
+        btype = blk.get("type") or "text"
+        kind = KIND_MAP.get(btype, "text")
+        bbox = blk.get("bbox")
+        content = blk.get("content")
+        item = {"raw_index": raw_index, "label": btype, "kind": kind, "text": "",
+                "bbox": bbox, "captions": [], "table": None, "formula": None}
+        if kind == "formula":
+            latex = content if isinstance(content, str) else flatten(content, [])
+            item["text"] = latex; item["formula"] = {"latex": latex}
+        elif kind == "table":
+            caps = []; htmls = []
+            for part in content or []:
+                if not isinstance(part, dict):
+                    continue
+                pt = part.get("type")
+                if pt == "table_caption":
+                    caps.append(flatten(part.get("content"), []).strip())
+                elif pt == "table_body":
+                    body = part.get("content")
+                    htmls.append(body if isinstance(body, str) else flatten(body, []))
+            html = "\n".join(htmls)
+            rows, n_cols = html_rows(html)
+            md = "\n".join("| " + " | ".join((c or "").replace("|", "\\|") for c in row) + " |" for row in rows)
+            item["captions"] = caps; item["text"] = md
+            item["table"] = {"n_rows": len(rows), "n_cols": n_cols, "rows": rows,
+                             "cells": [], "markdown": md}
+        else:
+            inline = []
+            text = flatten(content, inline).strip()
+            item["text"] = re.sub(r"data:image/[^;)\"']+;base64,[A-Za-z0-9+/=]+",
+                                  "data:image/<omitted>;base64,<omitted>", text)
+        blocks.append(item)
+    return {"page": page_no, "bbox_space": "normalized", "width": None, "height": None,
+            "blocks": blocks, "elapsed_ms": int((time.perf_counter() - t0) * 1000)}
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--input", required=True); ap.add_argument("--output", required=True)
+    ap.add_argument("--pages", default=""); ap.add_argument("--tier", default="basic")
+    a = ap.parse_args()
+    t0 = time.perf_counter()
+    out = {"engine": "mineru", "version": None, "mode": "structured", "pages": [],
+           "errors": {}, "elapsed_ms": 0, "peak_rss_mb": None}
+    try:
+        import importlib.metadata
+        import mineru
+        from mineru.parser import MinerUParser
+        try:
+            out["version"] = importlib.metadata.version("mineru")
+        except Exception:
+            out["version"] = getattr(mineru, "__version__", None) or "unknown"
+        parser = MinerUParser(tier=a.tier, parse_mode="auto", image_analysis=False)
+        for p in (parse_pages(a.pages) or [1]):
+            try:
+                out["pages"].append(parse_page(parser, a.input, p))
+            except Exception as exc:
+                out["errors"][str(p)] = f"{type(exc).__name__}: {exc}"
+                traceback.print_exc()
+    except Exception as exc:
+        out["errors"]["_doc"] = f"{type(exc).__name__}: {exc}"
+        traceback.print_exc()
+    out["elapsed_ms"] = int((time.perf_counter() - t0) * 1000)
+    out["peak_rss_mb"] = peak_rss_mb()
+    Path(a.output).write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
+    return 0 if not out["errors"].get("_doc") else 1
+
+if __name__ == "__main__":
+    sys.exit(main())
+'''
+
+
+_SIZES_RUNNER = r'''
+import argparse, json, sys
+from pathlib import Path
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--input", required=True); ap.add_argument("--output", required=True)
+    ap.add_argument("--pages", default="")
+    a = ap.parse_args()
+    out = {"sizes": {}, "error": None}
+    try:
+        import fitz
+        with fitz.open(a.input) as doc:
+            for p in [int(x) for x in a.pages.split(",") if x.strip()]:
+                if 1 <= p <= doc.page_count:
+                    r = doc.load_page(p - 1).rect
+                    out["sizes"][str(p)] = [round(float(r.width), 1), round(float(r.height), 1)]
+    except Exception as exc:
+        out["error"] = f"{type(exc).__name__}: {exc}"
+    Path(a.output).write_text(json.dumps(out), encoding="utf-8")
+
+if __name__ == "__main__":
+    main()
+'''
+
+
+def _page_sizes(pdf_path: Path, page_nos: list[int]) -> dict[int, tuple]:
+    """用 PyMuPDF 子进程取页尺寸（MinerU 的 0–1 归一化 bbox 需要换算成点）。"""
+    python = _python_for("pymupdf")
+    if not python or not Path(python).exists() or not page_nos:
+        return {}
+    with tempfile.TemporaryDirectory(prefix="docwise_sizes_") as tmp:
+        runner = Path(tmp) / "sizes.py"
+        out = Path(tmp) / "sizes.json"
+        runner.write_text(_SIZES_RUNNER, encoding="utf-8")
+        env = os.environ.copy()
+        env["PYTHONIOENCODING"] = "utf-8"
+        env["PYTHONUTF8"] = "1"
+        try:
+            subprocess.run(
+                [
+                    python,
+                    str(runner),
+                    "--input",
+                    str(pdf_path),
+                    "--output",
+                    str(out),
+                    "--pages",
+                    ",".join(str(p) for p in page_nos),
+                ],
+                env=env,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                timeout=60,
+                check=False,
+            )
+            data = json.loads(out.read_text(encoding="utf-8"))
+        except Exception:  # noqa: BLE001 - 取不到尺寸就不换算，绝不编坐标
+            return {}
+    return {
+        int(k): (v[0], v[1]) for k, v in (data.get("sizes") or {}).items()
+    }
+
+
+class _ParseFailure(RuntimeError):
+    def __init__(self, kind: str, message: str) -> None:
+        super().__init__(message)
+        self.kind = kind  # "unavailable" | "error"
+        self.message = message
+
+
+def _runner_code(engine: str) -> str:
+    body = {
+        "pymupdf": _PYMUPDF_RUNNER,
+        "docling": _DOCLING_RUNNER,
+        "mineru": _MINERU_RUNNER,
+    }[engine]
+    return _RUNNER_COMMON + "\n" + body
+
+
+def _run_engine(
+    engine: str,
+    pdf_path: Path,
+    pages: list[int] | None,
+    python: str,
+) -> dict:
+    """把内嵌 runner 写到临时目录并执行；返回 runner 的 JSON。"""
+    script = _runner_code(engine)
+    page_arg = ",".join(str(p) for p in pages) if pages else ""
+    timeout = (
+        _PYMUPDF_TIMEOUT_SECONDS
+        if engine == "pymupdf"
+        else _STRUCTURED_TIMEOUT_SECONDS * max(1, len(pages) if pages else 1)
+    )
+    with tempfile.TemporaryDirectory(prefix="docwise_parse_") as tmp:
+        tmp_dir = Path(tmp)
+        runner_path = tmp_dir / "runner.py"
+        out_path = tmp_dir / "result.json"
+        runner_path.write_text(script, encoding="utf-8")
+        cmd = [
+            python,
+            str(runner_path),
+            "--input",
+            str(pdf_path),
+            "--output",
+            str(out_path),
+        ]
+        if page_arg:
+            cmd.extend(["--pages", page_arg])
+        env = os.environ.copy()
+        env["PYTHONIOENCODING"] = "utf-8"
+        env["PYTHONUTF8"] = "1"
+        env["PYTHONUNBUFFERED"] = "1"
+        env["DOCWISE_PARSER_BACKEND_SCRIPTS"] = str(
+            Path(__file__).resolve().parents[2] / "scripts"
+        )
+        if engine == "docling":
+            env.setdefault("HF_HUB_OFFLINE", "1")
+            env.setdefault("TRANSFORMERS_OFFLINE", "1")
+        try:
+            proc = subprocess.run(
+                cmd,
+                env=env,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                timeout=timeout,
+                check=False,
+            )
+        except subprocess.TimeoutExpired as exc:
+            raise _ParseFailure(
+                "error", f"{engine} 解析超时（>{timeout:.0f}s）"
+            ) from exc
+        except OSError as exc:
+            raise _ParseFailure("unavailable", f"无法启动 {engine} 子进程：{exc}") from exc
+        output = (proc.stdout or b"").decode("utf-8", errors="replace")
+        if not out_path.exists():
+            tail = output[-400:].strip()
+            kind = "unavailable" if "No module named" in tail else "error"
+            raise _ParseFailure(
+                kind, f"{engine} 未产出结果（退出码 {proc.returncode}）：{tail}"
+            )
+        try:
+            payload = json.loads(out_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise _ParseFailure("error", f"{engine} 结果不是合法 JSON：{exc}") from exc
+    if not isinstance(payload, dict):
+        raise _ParseFailure("error", f"{engine} 结果不是 JSON 对象")
+    doc_error = (payload.get("errors") or {}).get("_doc")
+    if doc_error:
+        kind = (
+            "unavailable"
+            if any(
+                token in doc_error
+                for token in ("ModuleNotFoundError", "ImportError", "ProxyError")
+            )
+            else "error"
+        )
+        raise _ParseFailure(kind, f"{engine} 引擎报错：{doc_error}")
+    return payload
+
+
+# ---------------------------------------------------------------------------
+# 质量检查（浅层、可解释；永不产出 verified）
+# ---------------------------------------------------------------------------
+
+_NUM_CELL_RE = re.compile(r"^[+-]?[\d,]+(?:\.\d+)?(?:\s*[%％])?$|^[+-]?\.\d+$")
+
+
+def _is_numeric_cell(text: str) -> bool:
+    cleaned = text.replace("−", "-").replace("–", "-").strip()
+    if not cleaned or cleaned.lower() in ("-", "—", "–", "n/a", "na", "null"):
+        return False
+    return bool(_NUM_CELL_RE.match(cleaned))
+
+
+def _check_table(rows) -> dict:
+    """检查表格网格：返回 `{n_rows, n_cols, quality}`。"""
+    if not isinstance(rows, list):
+        rows = []
+    grid: list[list[str]] = []
+    for row in rows:
+        if isinstance(row, list):
+            grid.append(["" if c is None else str(c).strip() for c in row])
+        elif row is None:
+            grid.append([])
+        else:
+            grid.append([str(row).strip()])
+    n_rows = len(grid)
+    n_cols = max((len(r) for r in grid), default=0)
+    issues: list[str] = []
+    if n_rows == 0 or n_cols == 0:
+        return {
+            "n_rows": n_rows,
+            "n_cols": n_cols,
+            "quality": {"trust": "suspect", "issues": ["empty_table"]},
+        }
+    if n_cols == 1 and n_rows >= 3:
+        issues.append("single_column")
+    for r, row in enumerate(grid):
+        if len(row) != n_cols:
+            if "ragged_rows" not in issues:
+                issues.append("ragged_rows")
+            issues.append(
+                "header_missing_cells" if r == 0 else f"missing_cells_row:{r}"
+            )
+        if r > 0 and n_cols > 1 and all(not c for c in row):
+            issues.append(f"empty_row:{r}")
+    for c in range(n_cols):
+        column = [grid[r][c] if c < len(grid[r]) else "" for r in range(n_rows)]
+        if all(not cell for cell in column):
+            issues.append(f"empty_column:{c}")
+            continue
+        body = column[1:] if n_rows > 1 else column
+        non_empty = [cell for cell in body if cell]
+        if len(non_empty) >= 4:
+            numeric = sum(1 for cell in non_empty if _is_numeric_cell(cell))
+            outliers = [
+                cell
+                for cell in non_empty
+                if not _is_numeric_cell(cell) and len(cell) >= 12
+            ]
+            if numeric / len(non_empty) >= 0.6 and outliers:
+                issues.append(f"numeric_column_outlier:{c}")
+    if n_rows >= 2 and n_cols >= 2:
+        header = [cell for cell in grid[0] if cell]
+        if len(header) != len(set(header)):
+            issues.append("duplicate_header")
+    return {
+        "n_rows": n_rows,
+        "n_cols": n_cols,
+        "quality": {
+            "trust": "suspect" if issues else "structured_unverified",
+            "issues": issues,
+        },
+    }
+
+
+def _check_formula(latex: str | None) -> dict:
+    text = (latex or "").strip()
+    issues: list[str] = []
+    if not text:
+        issues.append("empty_formula")
+    else:
+        if text.count("{") != text.count("}"):
+            issues.append("unbalanced_braces")
+        if text.count("$") % 2 != 0:
+            issues.append("unbalanced_dollar")
+        if len(text) > 2000:
+            issues.append("formula_too_long")
+    return {
+        "latex": text,
+        "quality": {
+            "trust": "suspect" if issues else "structured_unverified",
+            "issues": issues,
+        },
+    }
+
+
+def _check_bbox(bbox, width, height) -> list[str]:
+    if bbox is None:
+        return []
+    if not isinstance(bbox, (list, tuple)) or len(bbox) != 4:
+        return ["bbox_invalid"]
+    try:
+        x0, y0, x1, y1 = (float(v) for v in bbox)
+    except (TypeError, ValueError):
+        return ["bbox_invalid"]
+    issues: list[str] = []
+    if x1 < x0 or y1 < y0:
+        issues.append("bbox_inverted")
+    tol = 1.0
+    if x0 < -tol or y0 < -tol:
+        issues.append("bbox_out_of_page")
+    elif width and x1 > float(width) + tol:
+        issues.append("bbox_out_of_page")
+    elif height and y1 > float(height) + tol:
+        issues.append("bbox_out_of_page")
+    return issues
+
+
+def _map_block_type(label: str | None, kind: str | None) -> str:
+    label = (label or "").lower()
+    kind = (kind or "").lower()
+    if kind == "title" or label == "title":
+        return "title"
+    if kind == "heading" or label in ("section_header", "paragraph_title"):
+        return "heading"
+    if kind == "caption" or label in (
+        "caption",
+        "footnote",
+        "table_caption",
+        "figure_caption",
+    ):
+        return "caption"
+    return "body"
+
+
+# ---------------------------------------------------------------------------
+# 归一化：runner 原始输出 → 契约 ParseResult 的 pages
+# ---------------------------------------------------------------------------
+
+
+def _normalize_pymupdf(payload: dict, selected: list[int] | None):
+    raw_pages = payload.get("pages") or []
+    flat: list[dict] = []
+    for rp in raw_pages:
+        page_no = int(rp.get("page") or rp.get("page_no") or 1)
+        for idx, rb in enumerate(rp.get("blocks") or []):
+            flat.append(
+                {
+                    "_page": page_no,
+                    "_idx": idx,
+                    "block_id": rb.get("block_id")
+                    or f"p{page_no - 1}_b{idx}",
+                    "text": rb.get("text") or "",
+                    "layout": rb.get("layout"),
+                }
+            )
+    if flat:
+        try:
+            classify_blocks(flat)
+        except Exception:  # noqa: BLE001 - 分级失败按正文处理
+            for item in flat:
+                item.setdefault("type", "body")
+    grouped: dict[int, list[dict]] = {}
+    for item in flat:
+        grouped.setdefault(item["_page"], []).append(item)
+    pages: list[dict] = []
+    warnings: list[str] = []
+    for rp in raw_pages:
+        page_no = int(rp.get("page") or rp.get("page_no") or 1)
+        if selected and page_no not in selected:
+            continue
+        blocks: list[dict] = []
+        for order, item in enumerate(grouped.get(page_no, [])):
+            layout = item.get("layout") or {}
+            bbox = (
+                [layout.get("x0"), layout.get("y0"), layout.get("x1"), layout.get("y1")]
+                if all(k in layout for k in ("x0", "y0", "x1", "y1"))
+                else None
+            )
+            block_type = item.get("type") or "body"
+            if block_type not in _BLOCK_TYPES:
+                block_type = "body"
+            for issue in _check_bbox(bbox, rp.get("width"), rp.get("height")):
+                warnings.append(f"第 {page_no} 页第 {order} 块坐标异常：{issue}")
+            blocks.append(
+                {
+                    "block_id": item.get("block_id") or f"p{page_no - 1}_b{order}",
+                    "text": item.get("text") or "",
+                    "bbox": bbox,
+                    "block_type": block_type,
+                }
+            )
+        pages.append(
+            {
+                "page": page_no,
+                "width": rp.get("width"),
+                "height": rp.get("height"),
+                "blocks": blocks,
+                "tables": [],
+                "formulas": [],
+            }
+        )
+    return pages, warnings
+
+
+def _normalize_structured(
+    payload: dict,
+    engine: str,
+    selected: list[int] | None,
+    pdf_path: Path | None = None,
+):
+    raw_by_page = {
+        int(p.get("page") or p.get("page_no") or 1): p
+        for p in payload.get("pages") or []
+    }
+    errors = payload.get("errors") or {}
+    page_nos = sorted(raw_by_page) or (selected or [])
+    pages: list[dict] = []
+    warnings: list[str] = []
+    need_sizes = [
+        p
+        for p in page_nos
+        if (raw_by_page.get(p) or {}).get("bbox_space") == "normalized"
+        and (
+            not (raw_by_page.get(p) or {}).get("width")
+            or not (raw_by_page.get(p) or {}).get("height")
+        )
+    ]
+    sizes = _page_sizes(pdf_path, need_sizes) if (pdf_path and need_sizes) else {}
+    for page_no in page_nos:
+        if selected and page_no not in selected:
+            continue
+        rp = raw_by_page.get(page_no)
+        if rp is None:
+            err = errors.get(str(page_no))
+            if err:
+                warnings.append(f"{engine} 第 {page_no} 页解析失败：{err}")
+            continue
+        width = rp.get("width")
+        height = rp.get("height")
+        if (not width or not height) and page_no in sizes:
+            width, height = sizes[page_no]
+        bbox_space = rp.get("bbox_space") or "pt-top-left"
+        blocks: list[dict] = []
+        tables: list[dict] = []
+        formulas: list[dict] = []
+        for idx, rb in enumerate(rp.get("blocks") or []):
+            kind = rb.get("kind") or "text"
+            label = rb.get("label")
+            bbox = rb.get("bbox")
+            if bbox is not None and bbox_space == "normalized":
+                if width and height:
+                    try:
+                        x0, y0, x1, y1 = (float(v) for v in bbox)
+                        bbox = [
+                            round(x0 * width, 1),
+                            round(y0 * height, 1),
+                            round(x1 * width, 1),
+                            round(y1 * height, 1),
+                        ]
+                    except (TypeError, ValueError):
+                        bbox = None
+                else:
+                    bbox = None
+            for issue in _check_bbox(bbox, width, height):
+                warnings.append(
+                    f"{engine} 第 {page_no} 页第 {idx} 块坐标异常：{issue}"
+                )
+            if kind == "table" and isinstance(rb.get("table"), dict):
+                raw_table = rb["table"]
+                check = _check_table(raw_table.get("rows"))
+                table_ref = {
+                    "task_id": None,
+                    "page": page_no,
+                    "table_id": f"p{page_no - 1}_t{len(tables)}",
+                    "block_id": f"p{page_no - 1}_b{idx}",
+                    "bbox": bbox,
+                    "caption_block_id": None,
+                    "markdown": raw_table.get("markdown") or rb.get("text") or "",
+                    "n_rows": check["n_rows"],
+                    "n_cols": check["n_cols"],
+                    "rows": raw_table.get("rows") or [],
+                    "cells": raw_table.get("cells") or [],
+                    "source": engine,
+                    "evidence_status": "unverified",
+                    "quality": check["quality"],
+                }
+                tables.append(table_ref)
+                if check["quality"]["issues"]:
+                    warnings.append(
+                        f"第 {page_no} 页表格 {table_ref['table_id']} 可疑："
+                        + ",".join(check["quality"]["issues"])
+                    )
+                continue
+            if kind == "formula":
+                latex = (
+                    (rb.get("formula") or {}).get("latex")
+                    if isinstance(rb.get("formula"), dict)
+                    else None
+                ) or rb.get("text") or ""
+                fcheck = _check_formula(latex)
+                formulas.append(
+                    {
+                        "block_id": f"p{page_no - 1}_f{len(formulas)}",
+                        "latex": fcheck["latex"],
+                        "bbox": bbox,
+                        "quality": fcheck["quality"],
+                    }
+                )
+                if fcheck["quality"]["issues"]:
+                    warnings.append(
+                        f"第 {page_no} 页公式 {len(formulas) - 1} 可疑："
+                        + ",".join(fcheck["quality"]["issues"])
+                    )
+                continue
+            text = (rb.get("text") or "").strip()
+            if not text:
+                continue
+            blocks.append(
+                {
+                    "block_id": f"p{page_no - 1}_b{idx}",
+                    "text": text,
+                    "bbox": bbox,
+                    "block_type": _map_block_type(label, kind),
+                }
+            )
+        pages.append(
+            {
+                "page": page_no,
+                "width": width,
+                "height": height,
+                "blocks": blocks,
+                "tables": tables,
+                "formulas": formulas,
+            }
+        )
+    return pages, warnings
+
+
+def _headings_of(pages: list[dict]) -> list[dict]:
+    out: list[dict] = []
+    for page in pages:
+        for block in page.get("blocks") or []:
+            if block.get("block_type") in ("title", "heading"):
+                out.append(
+                    {
+                        "block_id": block["block_id"],
+                        "level": None,
+                        "text": block["text"],
+                    }
+                )
+    return out
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _result(
+    *,
+    status: str,
+    engine: str,
+    engine_version: str | None = None,
+    pages: list[dict] | None = None,
+    warnings: list[str] | None = None,
+    elapsed_ms: int = 0,
+    source: dict | None = None,
+    metrics: dict | None = None,
+) -> dict:
+    pages = pages or []
+    return {
+        "status": status,
+        "engine": engine,
+        "engine_version": engine_version,
+        "pages": pages,
+        "headings": _headings_of(pages),
+        "references": None,
+        "warnings": warnings or [],
+        "elapsed_ms": elapsed_ms,
+        "schema_version": SCHEMA_VERSION,
+        "source": source or {},
+        "metrics": metrics or {},
+    }
+
+
+def parse_document(
+    pdf_path: str,
+    *,
+    engine: str = "pymupdf",
+    pages: list[int] | None = None,
+) -> dict:
+    """解析一份 PDF，返回契约 ParseResult（不抛引擎异常）。
+
+    - `engine="pymupdf"`（默认）：文本层主通道（无文字层时沿用现有本地 OCR 兜底）；
+    - `engine="docling" | "mineru"`：可选结构化引擎，要求开关开启且已配置独立 venv
+      解释器（`DOCWISE_STAGE1_DOCLING_PYTHON` / `DOCWISE_STAGE1_MINERU_PYTHON`）；
+    - `pages`：1 起人读页码列表；None 表示全部页。
+    """
+    started = time.perf_counter()
+    engine_name = (engine or "pymupdf").strip().lower()
+    pdf = Path(str(pdf_path))
+    selected: list[int] | None = None
+    if pages is not None:
+        try:
+            selected = sorted({int(p) for p in pages if int(p) >= 1})
+        except (TypeError, ValueError):
+            return _result(
+                status="unsupported",
+                engine=engine_name,
+                warnings=["pages 必须是 1 起页码的整数列表"],
+                elapsed_ms=int((time.perf_counter() - started) * 1000),
+            )
+    if engine_name not in SUPPORTED_ENGINES:
+        return _result(
+            status="unsupported",
+            engine=engine_name,
+            warnings=[
+                f"不支持的解析引擎：{engine_name}（可选 pymupdf / docling / mineru）"
+            ],
+            elapsed_ms=int((time.perf_counter() - started) * 1000),
+        )
+    if not pdf.exists():
+        return _result(
+            status="error",
+            engine=engine_name,
+            warnings=[f"源文件不存在：{pdf.name}"],
+            elapsed_ms=int((time.perf_counter() - started) * 1000),
+        )
+    source = {
+        "filename": pdf.name,
+        "sha256": _sha256(pdf),
+        "selected_pages": selected,
+    }
+    if engine_name != "pymupdf" and not switch_enabled():
+        return _result(
+            status="unavailable",
+            engine=engine_name,
+            warnings=[
+                "结构化解析开关未开启（DOCWISE_STAGE1_STRUCTURED_PARSER=false）"
+            ],
+            elapsed_ms=int((time.perf_counter() - started) * 1000),
+            source=source,
+        )
+    python = _python_for(engine_name)
+    if not python:
+        hint = {
+            "pymupdf": "未找到 PyMuPDF 环境（engine/.venv 未安装）",
+            "docling": "未配置 Docling 解释器（DOCWISE_STAGE1_DOCLING_PYTHON）",
+            "mineru": "未配置 MinerU 解释器（DOCWISE_STAGE1_MINERU_PYTHON）",
+        }[engine_name]
+        return _result(
+            status="unavailable",
+            engine=engine_name,
+            warnings=[hint],
+            elapsed_ms=int((time.perf_counter() - started) * 1000),
+            source=source,
+        )
+    if not Path(python).exists():
+        return _result(
+            status="unavailable",
+            engine=engine_name,
+            warnings=[f"{engine_name} 解释器不存在：{Path(python).name}"],
+            elapsed_ms=int((time.perf_counter() - started) * 1000),
+            source=source,
+        )
+    try:
+        payload = _run_engine(engine_name, pdf, selected, python)
+    except _ParseFailure as exc:
+        return _result(
+            status=exc.kind,
+            engine=engine_name,
+            warnings=[exc.message],
+            elapsed_ms=int((time.perf_counter() - started) * 1000),
+            source=source,
+        )
+
+    if engine_name == "pymupdf":
+        page_list, warnings = _normalize_pymupdf(payload, selected)
+    else:
+        page_list, warnings = _normalize_structured(
+            payload, engine_name, selected, pdf
+        )
+    errors = payload.get("errors") or {}
+    for page_no, err in errors.items():
+        if page_no != "_doc":
+            warnings.append(f"{engine_name} 第 {page_no} 页解析失败：{err}")
+    if selected:
+        page_list = [p for p in page_list if p["page"] in set(selected)]
+    status = "ok"
+    if not page_list:
+        status = "error"
+        warnings.append("没有解析出任何页面")
+    elif engine_name != "pymupdf":
+        total_chars = sum(
+            len(b.get("text") or "")
+            for p in page_list
+            for b in p.get("blocks") or []
+        ) + sum(len(t.get("markdown") or "") for p in page_list for t in p["tables"])
+        if total_chars == 0:
+            warnings.append(
+                f"{engine_name} 未解析出文本（可能无文字层且该引擎未启用 OCR）"
+            )
+    elapsed_ms = int((time.perf_counter() - started) * 1000)
+    return _result(
+        status=status,
+        engine=engine_name,
+        engine_version=payload.get("version"),
+        pages=page_list,
+        warnings=warnings,
+        elapsed_ms=elapsed_ms,
+        source={
+            **source,
+            "mode": payload.get("mode"),
+            "engine_elapsed_ms": payload.get("elapsed_ms"),
+        },
+        metrics={
+            "peak_rss_mb": payload.get("peak_rss_mb"),
+            "pages_total": len(page_list),
+        },
+    )
