@@ -17,6 +17,14 @@ from __future__ import annotations
 from ..contracts import Document, ParseArtifact, ParseOptions
 from .base import Parser, ParserError
 from .docling_parser import DoclingParser
+from .evidence_draft import (
+    EvidenceDraft,
+    VisionDraftResult,
+    artifact_text_layer,
+    drafts_from_artifact,
+    read_vision_drafts,
+    vision_drafts_from_result,
+)
 from .markdown_builder import (
     assign_heading_paths,
     heading_level,
@@ -87,6 +95,7 @@ def parse_document(
 __all__ = [
     "PARSER_CLASSES",
     "DoclingParser",
+    "EvidenceDraft",
     "MinerUParser",
     "OcrParser",
     "ParseArtifact",
@@ -94,11 +103,14 @@ __all__ = [
     "Parser",
     "ParserError",
     "PyMuPDFParser",
+    "VisionDraftResult",
     "VisionParser",
+    "artifact_text_layer",
     "assign_heading_paths",
     "available_parsers",
     "bind_table_captions",
     "build_artifact_from_stage1",
+    "drafts_from_artifact",
     "expand_merged_cell_spans",
     "extract_tables",
     "failure_artifact",
@@ -113,9 +125,11 @@ __all__ = [
     "parse_document",
     "parse_table_caption",
     "parse_table_caption_info",
+    "read_vision_drafts",
     "render_document_markdown",
     "render_page_markdown",
     "resolve_header_rows",
     "split_header_rows",
     "table_key_for",
+    "vision_drafts_from_result",
 ]

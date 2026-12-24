@@ -714,73 +714,68 @@ def _page_text_layer(db: Session, task: Task, task_id: int, page: int) -> str:
     return "\n".join(texts)
 
 
-def _budget_exceeded(task_id: int) -> bool:
+def _budget_exceeded(owner_key) -> bool:
+    """预算检查；`owner_key` 为任务 id（旧链路）或 `doc:{document_id}`（解耦链路）。"""
     day_key = date.today().isoformat()
     with _LOCK:
-        if _TASK_COUNTS.get(task_id, 0) >= MAX_IMAGES_PER_TASK:
+        if _TASK_COUNTS.get(owner_key, 0) >= MAX_IMAGES_PER_TASK:
             return True
         if _DAY_COUNTS.get(day_key, 0) >= MAX_IMAGES_PER_DAY:
             return True
     return False
 
 
-def _consume_budget(task_id: int) -> None:
+def _consume_budget(owner_key) -> None:
     day_key = date.today().isoformat()
     with _LOCK:
-        _TASK_COUNTS[task_id] = _TASK_COUNTS.get(task_id, 0) + 1
+        _TASK_COUNTS[owner_key] = _TASK_COUNTS.get(owner_key, 0) + 1
         _DAY_COUNTS[day_key] = _DAY_COUNTS.get(day_key, 0) + 1
 
 
-def read_region(
-    db: Session, *, user_id: int, task_id: int, req: VisionRequest
+def _validate_bbox(bbox) -> tuple[list[float] | None, str | None]:
+    if not isinstance(bbox, (list, tuple)) or len(bbox) != 4:
+        return None, "bbox 需要 4 个坐标"
+    try:
+        x0, y0, x1, y1 = (float(v) for v in bbox)
+    except (TypeError, ValueError):
+        return None, "bbox 坐标必须是数字"
+    if x1 <= x0 or y1 <= y0:
+        return None, "bbox 范围无效"
+    return [x0, y0, x1, y1], None
+
+
+def _read_region_core(
+    *,
+    owner_key,
+    page: int,
+    bbox: list[float],
+    question: str,
+    reason: str | None,
+    source_path: str | None,
+    text_layer_provider,
+    model: str,
 ) -> dict:
-    """读取任务某页/某区域的视觉补充证据；失败一律返回失败态，不抛异常。"""
-    model = _model()
-    page = int(req.page)
-    question = (req.question or "").strip()
-    if not question:
-        return _base_result(
-            page=page,
-            bbox=req.bbox,
-            model=model,
-            status="invalid_request",
-            error="问题不能为空",
-        )
-    task = db.get(Task, task_id)
-    if task is None or task.user_id != user_id:
-        return _base_result(
-            page=page,
-            bbox=req.bbox,
-            model=model,
-            status="invalid_request",
-            error="任务不存在或无权访问",
-        )
+    """视觉补读核心链路（开关/缓存/预算/渲染/模型/交叉核验/守卫/写缓存）。
+
+    `owner_key` 决定缓存与每 owner 预算：旧链路用 `task_id`（保持原行为与缓存键），
+    解耦链路用 `doc:{document_id}`（不依赖 Task/TaskBlock）。
+    """
     if not switch_enabled():
         return _base_result(
             page=page,
-            bbox=req.bbox,
+            bbox=bbox,
             model=model,
             status="disabled",
             error="视觉补读未开启",
         )
-    bbox, bbox_error = _resolve_bbox(db, task_id, req)
-    if bbox_error:
-        status = "no_region" if req.bbox is None else "invalid_request"
-        return _base_result(
-            page=page,
-            bbox=req.bbox,
-            model=model,
-            status=status,
-            error=bbox_error,
-        )
-    cache_key = (task_id, page, tuple(bbox) if bbox else None, model)
+    cache_key = (owner_key, page, tuple(bbox) if bbox else None, model)
     with _LOCK:
         cached = _CACHE.get(cache_key)
     if cached is not None:
         hit = json.loads(json.dumps(cached, ensure_ascii=False))
         hit["cached"] = True
         return hit
-    if not task.original_path or not Path(task.original_path).exists():
+    if not source_path or not Path(source_path).exists():
         return _base_result(
             page=page,
             bbox=bbox,
@@ -797,7 +792,7 @@ def read_region(
             status="unavailable",
             error="未配置视觉模型密钥",
         )
-    if _budget_exceeded(task_id):
+    if _budget_exceeded(owner_key):
         return _base_result(
             page=page,
             bbox=bbox,
@@ -806,9 +801,7 @@ def read_region(
             error="视觉补读已达到图片预算上限",
         )
     try:
-        image_bytes = _render_pdf_region(
-            task.original_path, page, bbox, DEFAULT_DPI
-        )
+        image_bytes = _render_pdf_region(source_path, page, bbox, DEFAULT_DPI)
     except _RenderError as exc:
         return _base_result(
             page=page,
@@ -819,10 +812,9 @@ def read_region(
         )
     size = _png_size(image_bytes)
     prompt = _build_prompt(
-        question, page, req.reason, size[0] if size else None,
-        size[1] if size else None,
+        question, page, reason, size[0] if size else None, size[1] if size else None
     )
-    _consume_budget(task_id)
+    _consume_budget(owner_key)
     try:
         raw = _call_model(
             image_bytes,
@@ -871,7 +863,7 @@ def read_region(
             status="invalid_response",
             error="视觉模型未给出有效答案",
         )
-    text_layer = _page_text_layer(db, task, task_id, page)
+    text_layer = text_layer_provider() or ""
     checks = _cross_check(
         parsed,
         text_layer,
@@ -908,3 +900,127 @@ def read_region(
     with _LOCK:
         _CACHE[cache_key] = json.loads(json.dumps(result, ensure_ascii=False))
     return result
+
+
+def read_region(
+    db: Session, *, user_id: int, task_id: int, req: VisionRequest
+) -> dict:
+    """读取任务某页/某区域的视觉补充证据；失败一律返回失败态，不抛异常。"""
+    model = _model()
+    page = int(req.page)
+    question = (req.question or "").strip()
+    if not question:
+        return _base_result(
+            page=page,
+            bbox=req.bbox,
+            model=model,
+            status="invalid_request",
+            error="问题不能为空",
+        )
+    task = db.get(Task, task_id)
+    if task is None or task.user_id != user_id:
+        return _base_result(
+            page=page,
+            bbox=req.bbox,
+            model=model,
+            status="invalid_request",
+            error="任务不存在或无权访问",
+        )
+    if not switch_enabled():
+        return _base_result(
+            page=page,
+            bbox=req.bbox,
+            model=model,
+            status="disabled",
+            error="视觉补读未开启",
+        )
+    bbox, bbox_error = _resolve_bbox(db, task_id, req)
+    if bbox_error:
+        status = "no_region" if req.bbox is None else "invalid_request"
+        return _base_result(
+            page=page,
+            bbox=req.bbox,
+            model=model,
+            status=status,
+            error=bbox_error,
+        )
+    return _read_region_core(
+        owner_key=task_id,
+        page=page,
+        bbox=bbox,
+        question=question,
+        reason=req.reason,
+        source_path=task.original_path,
+        text_layer_provider=lambda: _page_text_layer(db, task, task_id, page),
+        model=model,
+    )
+
+
+def read_region_for_document(
+    *,
+    document_id: int,
+    source_path: str | None,
+    page: int,
+    bbox: list[float] | None,
+    question: str,
+    reason: str | None = None,
+    text_layer: str = "",
+) -> dict:
+    """解耦链路：按文档 id + 源文件做单区域视觉补读（不读/不写 Task/TaskBlock）。
+
+    与 `read_region` 共用同一开关（`DOCWISE_STAGE1_VISION_READ`）、同一渲染/模型/
+    交叉核验/守卫与结果形状；缓存键按 `doc:{document_id}` 隔离，预算按文档
+    （每文档 `MAX_IMAGES_PER_TASK` 张、每日 `MAX_IMAGES_PER_DAY` 张共享计数）。
+    `text_layer` 由调用方从 ParseArtifact 文字层提供（OCR 产物应传空串，避免把
+    OCR 当原文升级为 cross_modal）。
+    """
+    model = _model()
+    try:
+        page_no = int(page)
+    except (TypeError, ValueError):
+        page_no = 0
+    if page_no < 1:
+        return _base_result(
+            page=page_no or 1,
+            bbox=bbox,
+            model=model,
+            status="invalid_request",
+            error="页码必须从 1 起",
+        )
+    question = (question or "").strip()
+    if not question:
+        return _base_result(
+            page=page_no,
+            bbox=bbox,
+            model=model,
+            status="invalid_request",
+            error="问题不能为空",
+        )
+    if bbox is None:
+        return _base_result(
+            page=page_no,
+            bbox=None,
+            model=model,
+            status="no_region",
+            error="未提供区域 bbox",
+        )
+    resolved, bbox_error = _validate_bbox(bbox)
+    if bbox_error:
+        return _base_result(
+            page=page_no,
+            bbox=bbox,
+            model=model,
+            status="invalid_request",
+            error=bbox_error,
+        )
+    owner_key = f"doc:{int(document_id)}"
+    return _read_region_core(
+        owner_key=owner_key,
+        page=page_no,
+        bbox=resolved,
+        question=question,
+        reason=reason,
+        source_path=source_path,
+        text_layer_provider=lambda: text_layer or "",
+        model=model,
+    )
