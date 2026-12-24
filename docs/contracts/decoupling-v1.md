@@ -198,6 +198,7 @@ interface ParsePage {
 - **Parser 失败**：`status ∈ {unavailable, error}`，如实写入 `warnings`，不产生半成品 Evidence；调用方回退旧 artifact（或旧 `task_blocks`）。
 - **不依赖翻译**：`ParseArtifact` 只读源 PDF/图片/OCR；翻译结果不写入 ParseArtifact。
 - **结构化 Markdown（WeKnora 预留）**：`markdown` 按页/标题/表格生成；锚点 `markdown_anchor` 可定位；允许为 `null`（旧迁移/解析器不支持）。
+- **W1-C1 追加字段（A 已确认，只追加，不改既有字段语义）**：`structure.tables`（表格草稿，可用 `parsers.extract_tables(artifact)` 转契约 `Table`）、`structure.headings[].page/anchor`、块上 `markdown_anchor/level`、表格块字段（`table_number/table_label/caption/caption_block_id/markdown/header_rows/rows/n_rows/n_cols/quality`）、公式块 `latex/quality`、`pages[].formulas[].quality`。
 
 ---
 
