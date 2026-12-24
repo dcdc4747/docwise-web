@@ -28,6 +28,7 @@ from .routers.block_events import router as block_events_router
 from .routers.check import router as check_router
 from .routers.collections import router as collections_router
 from .routers.collections import task_router as collections_task_router
+from .routers.connectors import router as connectors_router
 from .routers.draft_export import router as draft_export_router
 from .routers.drafts import router as drafts_router
 from .routers.ledger import router as ledger_router
@@ -289,6 +290,9 @@ app.include_router(memory_router)
 # 受控视觉补读（阶段1 / C2，契约 §4 / N52）。默认关闭；关闭时路由返回
 # status=disabled（200），不渲染、不发外部请求。同样必须在挂载前端之前。
 app.include_router(vision_router)
+# Zotero 只读连接器（阶段1 / D2，契约 §7 / N53–N55）。默认关闭；无授权时如实
+# 返回 not_configured/disabled，不影响基础问答。同样必须在挂载前端之前。
+app.include_router(connectors_router)
 
 
 def _database_writable() -> tuple[bool, str | None]:

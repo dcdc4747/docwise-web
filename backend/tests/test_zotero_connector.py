@@ -6,7 +6,7 @@
 - 真实 provider（注入 httpx.MockTransport，只发 GET、只读）与 mock 严格区分；
 - 元数据解析、分页、检索、预览、显式导入与去重（DOI + item_key）；
 - 凭据不泄漏到错误文本/响应；mock 不计真实成功率；
-- 路由 N47–N49 形状与登录要求（路由注册由 A 在 main.py 做，这里用测试 app 挂载）。
+- 路由 N53–N55 形状与登录要求（路由注册由 A 在 main.py 做，这里用测试 app 挂载）。
 """
 
 from __future__ import annotations
@@ -413,7 +413,7 @@ def test_create_connector_uses_mock_only_when_explicit(monkeypatch) -> None:
     assert isinstance(via_env, MockZoteroConnector)
 
 
-# ---- 路由 N47–N49（测试 app 挂载；正式注册由 A 做） ----
+# ---- 路由 N53–N55（测试 app 挂载；正式注册由 A 做） ----
 
 
 def _router_client(connector, monkeypatch) -> TestClient:

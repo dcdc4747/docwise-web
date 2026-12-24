@@ -437,9 +437,9 @@ task_id (可为 null), block_id, deleted_at, created_at
 | # | 方法 | 路径 | 请求 | 响应 | 状态 |
 |---|---|---|---|---|---|
 | **N52** | POST | `/api/tasks/{task_id}/vision-read` | `{page(1起), block_ids[]?, bbox[4]?, question, reason?}`（契约 `docs/stage1/stage1_contract.md` §4） | `200 VisionResult`；`status="unavailable"` 时 `503`（体仍为 `VisionResult`）；非本人 `404` | **已实现**（C2，默认关闭 `DOCWISE_STAGE1_VISION_READ=false`，关闭时 200 + `status="disabled"`、零外部请求） |
-| N53 | GET | `/api/connectors/zotero/status` | — | `ConnectorStatus` | 预留（D2，未实现，不得偷偷挂路由） |
-| N54 | POST | `/api/connectors/zotero/preview` | 预览参数 | `ImportPreview` | 预留（D2） |
-| N55 | POST | `/api/connectors/zotero/import` | 用户确认项 | `ImportResult` | 预留（D2） |
+| N53 | GET | `/api/connectors/zotero/status` | — | `ConnectorStatus`（含 `provider: real|mock`） | **已实现**（D2，默认关闭 `DOCWISE_STAGE1_ZOTERO=false`；需登录） |
+| N54 | POST | `/api/connectors/zotero/preview` | `{collection_key?, limit?}` | `ImportPreview` | **已实现**（D2，只读 GET；不写库） |
+| N55 | POST | `/api/connectors/zotero/import` | `{item_keys[]}` | `ImportResult`（`persisted=false`） | **已实现**（D2，阶段1不落库；mock 显式标注） |
 
 - `VisionResult` 字段与状态枚举见契约 §4；失败 `text=""`、中文 `error`、`evidence_status="unverified"`、不伪造视觉证据。
 - 新端点必须先更新本节与 `backend/.contract/api.json`（anchors + `declared_endpoint_count`），否则契约闸会红。

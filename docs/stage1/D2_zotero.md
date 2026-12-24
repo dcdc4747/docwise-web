@@ -3,7 +3,7 @@
 - 分支 / worktree：`stage1/d2-zotero` / `.stage1_worktrees/d2-zotero`（基线 `e671667`，契约 v1.1）
 - 开关：`DOCWISE_STAGE1_ZOTERO`（默认 `false`）、`DOCWISE_STAGE1_ZOTERO_MODE`（`local_api` 默认 / `web_api`）
 - 凭据（A 预置，只读使用、不打印值）：`settings.zotero_api_key` / `zotero_library_id` / `zotero_library_type` / `zotero_local`
-- 结论：**本机没有 Zotero 桌面端 / 本地库 / API Key，真实用户库连接数 = 0**；已交付只读连接器接口、配置校验、明确状态枚举（`disabled / not_configured / unauthorized / unavailable / mock / ok` + `provider: real|mock`）、显式 mock 适配器、只读策略、错误处理与路由（N47–N49，注册由 A 做）、契约测试；真实库验收清单见 §6。**未把 mock 计入真实成功率，未编造真实库检索结果，未声称真实连接完成。**
+- 结论：**本机没有 Zotero 桌面端 / 本地库 / API Key，真实用户库连接数 = 0**；已交付只读连接器接口、配置校验、明确状态枚举（`disabled / not_configured / unauthorized / unavailable / mock / ok` + `provider: real|mock`）、显式 mock 适配器、只读策略、错误处理与路由（N53–N55，注册由 A 做）、契约测试；真实库验收清单见 §6。**未把 mock 计入真实成功率，未编造真实库检索结果，未声称真实连接完成。**
 
 ## 1. 交付文件
 
@@ -12,7 +12,7 @@
 | `backend/app/connectors/__init__.py` | 包导出 |
 | `backend/app/connectors/zotero.py` | `ZoteroConnector`（真实只读：local API / Web API 只读 Key）、`ConnectorStatus` / `ZoteroItem` / `ZoteroPage` / `ImportPreview` / `ImportResult`、`create_connector`、进程内去重记忆 |
 | `backend/app/connectors/zotero_mock.py` | `MockZoteroConnector`：显式 `provider="mock"` / `state="mock"`，合成样本（每条 `source.mock=true`） |
-| `backend/app/routers/connectors.py` | 预留端点 N47 `GET /api/connectors/zotero/status`、N48 `POST /api/connectors/zotero/preview`、N49 `POST /api/connectors/zotero/import`（**未在 `main.py` 注册**，由 A 注册并更新 `api.json`） |
+| `backend/app/routers/connectors.py` | 预留端点 N53 `GET /api/connectors/zotero/status`、N54 `POST /api/connectors/zotero/preview`、N55 `POST /api/connectors/zotero/import`（A 已集成：在 `main.py` 注册并写入 `api.json`，契约闸 90=90） |
 | `backend/tests/test_zotero_connector.py` | 21 个用例：状态枚举、真实 provider（`httpx.MockTransport`）、只读 GET、错误映射、去重、mock 区分、路由形状与登录要求 |
 | `docs/stage1/D2_zotero.md` | 本说明 |
 
@@ -62,7 +62,7 @@ ZOTERO_LIBRARY_TYPE=user                    # user（默认）| group
 DOCWISE_STAGE1_ZOTERO_MOCK=true
 ```
 
-- 路由端点（N47–N49）需 A 在 `main.py` 注册 `app.routers.connectors.router` 并更新 `backend/.contract/api.json` 后生效；未注册前只走服务层。
+- 路由端点（N53–N55）已由 A 在 `main.py` 注册并更新 `backend/.contract/api.json`。
 - 本机当前状态：无 `zotero.sqlite`、无 Zotero 桌面端、无 `ZOTERO_*` 凭据 → 启用后真实连接器会如实返回 `not_configured`（local 缺 `ZOTERO_LOCAL` / web 缺 Key 与库 ID）。
 
 ## 4. 测试命令与真实结果

@@ -14,7 +14,7 @@
     "真实性来源：本清单的 anchors 是由 backend/scripts/check_contract.py --print 打出来的真实路由表逐条核对的，",
     "  不是从文档抄的 —— 手抄文档正是第一版把 25 个端点写成 23 个的原因。"
   ],
-  "declared_endpoint_count": 87,
+  "declared_endpoint_count": 90,
   "anchors": [
     {
       "method": "GET",
@@ -425,6 +425,21 @@
       "method": "POST",
       "path": "/api/tasks/{param}/vision-read",
       "note": "N52 阶段1 受控视觉补读（C2）：需登录与任务归属（404）；默认关闭时 200 + status=disabled 且零外部请求；unavailable 返回 503；失败 text=\"\"、不伪造证据"
+    },
+    {
+      "method": "GET",
+      "path": "/api/connectors/zotero/status",
+      "note": "N53 阶段1 Zotero 只读连接器状态（D2）：需登录；如实返回 disabled/not_configured/unauthorized/unavailable/mock/ok + provider=real|mock；默认关闭零网络请求"
+    },
+    {
+      "method": "POST",
+      "path": "/api/connectors/zotero/preview",
+      "note": "N54 Zotero 只读预览（D2）：{collection_key?, limit?} → 条目元数据与去重提示；不写库、不下载全文；未授权时如实返回状态与空结果"
+    },
+    {
+      "method": "POST",
+      "path": "/api/connectors/zotero/import",
+      "note": "N55 Zotero 显式导入（D2）：{item_keys[]} → 校验结果与去重；阶段1不落库（persisted=false）；mock 显式标 provider=mock"
     },
     {
       "method": "GET",

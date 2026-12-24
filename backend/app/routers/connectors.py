@@ -1,10 +1,10 @@
-"""连接器路由（D2，契约 §7.1 预留 N47–N49）。
+"""连接器路由（D2，契约 §7.1 预留 N53–N55）。
 
 ⚠️ 路由注册由 A 在 `main.py` 完成并同步 `backend/.contract/api.json`；
 本文件只定义 router，不改 `main.py`。端点：
-- N47 `GET  /api/connectors/zotero/status`
-- N48 `POST /api/connectors/zotero/preview`
-- N49 `POST /api/connectors/zotero/import`
+- N53 `GET  /api/connectors/zotero/status`
+- N54 `POST /api/connectors/zotero/preview`
+- N55 `POST /api/connectors/zotero/import`
 
 鉴权：需登录；Zotero 数据按用户隔离（进程内去重记忆按 `user_id` 分桶）。
 """
