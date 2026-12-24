@@ -34,3 +34,14 @@
 ## 4. 待集成模块
 
 B1、B2、D1–D5（见 `stage1_ownership.md` 状态列）。
+
+## 5. D1 MCP 只读适配层
+
+- 状态：**已集成**（`stage1-implementation` @ `8ccf97f`，原分支 `stage1/d1-mcp` @ `9177f02`）
+- 修改文件：新增 `backend/app/mcp/{__init__,adapter,policy,audit}.py`、`backend/scripts/run_mcp_server.py`、4 个 `test_mcp_*.py`、`docs/stage1/D1_mcp.md`；改 `backend/app/agent/packs/_budget.py`（仅 session_id 隔离 + 线程锁 + reset_session，旧路径兼容）、`backend/pyproject.toml`（mcp==2.4.1、jsonschema>=4.26,<5）
+- 接口：stdio 本地单用户只读适配层；`DOCWISE_STAGE1_MCP`（**默认 false**）；白名单 `search_library,read_blocks`（只能收窄）；身份由 `DOCWISE_STAGE1_MCP_USER_ID` 服务端注入；schema 1:1（`additionalProperties:false` 不丢）；返回 `{data,note,summary,truncated}` 合法 JSON；审计只记元信息
+- 审查结论：未触碰 `agent/contracts|registry|runtime`、现有 routers、config/main/api.json、前端、翻译线；写工具不可见；未知参数/冒充 user_id 拒绝；异常不泄漏 SQL/Key/路径；受保护文件未动
+- 测试真实结果：`ruff check .` 通过；`check_contract.py` 87=87 通过；D1 模块 **36 passed**；`test_agent_core.py` **29 passed**（`_budget.py` 改动回归）；交付时全量 791 passed
+- 回退：开关默认 false（脚本拒绝启动）；`git revert 9177f02`；无 DB 迁移
+- 遗留：`uv.lock` 未更新（本机 uv 写入受环境限制，CI `uv sync` 会解析新依赖；需在可写环境补跑 `uv lock`）；远程 HTTP/多用户认证未实现（不在阶段1承诺）；`list_tasks` 未开放
+- 结论：**通过**；默认关闭
