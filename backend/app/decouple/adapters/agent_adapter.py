@@ -133,7 +133,16 @@ def search_library(
     if not text:
         return []
     top_k = _clamp_limit(limit)
-    document_ids = [int(task_id)] if isinstance(task_id, int) else []
+    if isinstance(task_id, int):
+        # 旧 task_id → 新 document_id：已迁移走 documents.legacy_task_id，
+        # 未迁移按同号兼容（chunks 后端按 document_id 过滤，必须映射）。
+        if db is not None:
+            document_ids = [_document_id_for_task(db, task_id)]
+        else:
+            with SessionLocal() as probe:
+                document_ids = [_document_id_for_task(probe, task_id)]
+    else:
+        document_ids = []
     retrieval_service = service or get_retrieval_service()
     result = retrieval_service.retrieve(
         RetrievalQuery(
