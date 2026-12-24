@@ -25,6 +25,7 @@ from ..ledger import record_ask
 from ..llm import answer_question
 from ..memory import enrich, resolve_active
 from ..models import TaskBlock, User
+from ..providers import ProviderError
 from ..services import retrieval as retrieval_service
 
 logger = logging.getLogger(__name__)
@@ -140,6 +141,28 @@ def _keep_known_sources(ids: list[str], known: set[str]) -> list[str]:
             seen.add(block_id)
             kept.append(block_id)
     return kept
+
+
+def _call_answer_question(
+    items: list[tuple[str, str]],
+    question: str,
+    *,
+    memory_hint: str = "",
+    **focus_kwargs,
+) -> dict:
+    """调 DeepSeek 问答；Provider 失败统一映射为中文 503，不把异常栈/Key 抛给前端。"""
+    try:
+        return answer_question(
+            items, question, memory_hint=memory_hint, **focus_kwargs
+        )
+    except ProviderError as exc:
+        logger.warning(
+            "问答模型调用失败：code=%s provider=%s status=%s",
+            exc.code,
+            exc.provider,
+            exc.status,
+        )
+        raise HTTPException(status_code=503, detail=exc.user_message) from exc
 
 
 def _finish_ask(
@@ -259,7 +282,7 @@ def _ask_hybrid_fallback(
         row for row in items if row[0] in focus_ids and row[0] not in hit_ids
     ]
     hits = anchor_rows + hits
-    result = answer_question(hits, question, memory_hint=hint, **focus_kwargs)
+    result = _call_answer_question(hits, question, memory_hint=hint, **focus_kwargs)
     return _finish_ask(
         user=user,
         task_id=task_id,
@@ -330,7 +353,9 @@ def _ask_hybrid(
         row for row in items if row[0] in focus_ids and row[0] not in hit_ids
     ]
     hits = anchor_rows + hits
-    result_answer = answer_question(hits, question, memory_hint=hint, **focus_kwargs)
+    result_answer = _call_answer_question(
+        hits, question, memory_hint=hint, **focus_kwargs
+    )
     mode = "hybrid" if result.used in {"hybrid_rerank", "hybrid_rrf"} else "fts"
     return _finish_ask(
         user=user,
@@ -383,7 +408,9 @@ def ask_paper(
     mem = resolve_active(db, user.id)
     hint = enrich(mem["terms"], mem["cite"], "\n".join(text for _, text in items))
     if total_chars <= settings.docwise_ask_full_context_max_chars:
-        result = answer_question(items, question, memory_hint=hint, **focus_kwargs)
+        result = _call_answer_question(
+            items, question, memory_hint=hint, **focus_kwargs
+        )
         return _finish_ask(
             user=user,
             task_id=task_id,
@@ -424,7 +451,7 @@ def ask_paper(
         row for row in items if row[0] in focus_ids and row[0] not in hit_ids
     ]
     hits = anchor_rows + hits
-    result = answer_question(hits, question, memory_hint=hint, **focus_kwargs)
+    result = _call_answer_question(hits, question, memory_hint=hint, **focus_kwargs)
     return _finish_ask(
         user=user,
         task_id=task_id,
