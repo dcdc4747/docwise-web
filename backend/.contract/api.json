@@ -14,7 +14,7 @@
     "真实性来源：本清单的 anchors 是由 backend/scripts/check_contract.py --print 打出来的真实路由表逐条核对的，",
     "  不是从文档抄的 —— 手抄文档正是第一版把 25 个端点写成 23 个的原因。"
   ],
-  "declared_endpoint_count": 86,
+  "declared_endpoint_count": 87,
   "anchors": [
     {
       "method": "GET",
@@ -420,6 +420,11 @@
       "method": "POST",
       "path": "/api/agent/chat/stream",
       "note": "N51 流式（SSE）：`tool_call` / `tool_result` / `delta` / `final` / `error`；非流式仍保留在 N50"
+    },
+    {
+      "method": "POST",
+      "path": "/api/tasks/{param}/vision-read",
+      "note": "N52 阶段1 受控视觉补读（C2）：需登录与任务归属（404）；默认关闭时 200 + status=disabled 且零外部请求；unavailable 返回 503；失败 text=\"\"、不伪造证据"
     },
     {
       "method": "GET",

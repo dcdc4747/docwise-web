@@ -11,7 +11,7 @@
 | 文件 | 说明 |
 |---|---|
 | `backend/app/services/vision_read.py` | `VisionRequest`、`read_region(db, *, user_id, task_id, req)`、开关/模型/Key 读取、渲染、限速重试、缓存、预算、交叉核验 |
-| `backend/app/routers/vision.py` | 预留端点 N46 `POST /api/tasks/{task_id}/vision-read`（**由 A 在 `main.py` 注册并更新 `api.json`**；未注册前契约闸仍 86=86） |
+| `backend/app/routers/vision.py` | 预留端点 N52 `POST /api/tasks/{task_id}/vision-read`（A 已集成：在 `main.py` 注册并写入 `api.json`，契约闸 87=87） |
 | `backend/tests/test_vision_read.py` | 26 个单测（开关/校验/区域反推/交叉核验/冲突/失败态/重试/预算/缓存/路由） |
 | `docs/stage1/C2_vision_read.md` | 本报告 |
 
@@ -33,7 +33,7 @@
 - 缓存：键 `(task_id, page, bbox, model)`，命中返回 `cached=true` 且不再调用；**失败不缓存为成功**（仅缓存 `ok`）。
 - 预算：模块常量 `MAX_IMAGES_PER_TASK=3`、`MAX_IMAGES_PER_DAY=30`（按实际发图计数，缓存命中不扣），超限 `budget_exceeded`。
 - 限速/重试：超时 60s；429/5xx/超时/网络最多重试 2 次（退避 2/4s，上限 10s）；429 耗尽 → `rate_limited`，超时 → `timeout`，其它 → `unavailable`，坏 JSON/空答案 → `invalid_response`。
-- 路由 N46：`POST /api/tasks/{task_id}/vision-read`；`load_owned_task` 非本人 404；`status="unavailable"` 返回 503（响应体仍是 `VisionResult`）；`disabled` 返回 200（`status=disabled`）。
+- 路由 N52：`POST /api/tasks/{task_id}/vision-read`；`load_owned_task` 非本人 404；`status="unavailable"` 返回 503（响应体仍是 `VisionResult`）；`disabled` 返回 200（`status=disabled`）。
 
 ## 3. 测试命令与真实结果
 
@@ -89,4 +89,4 @@ cd backend
 
 - 运行时：`DOCWISE_STAGE1_VISION_READ=false`（默认）→ `disabled`，零外部请求；无缓存/预算副作用。
 - 代码：`git revert ee55742`（或删除 `backend/app/services/vision_read.py`、`backend/app/routers/vision.py`、`backend/tests/test_vision_read.py`）；**无数据库迁移、无公共契约变更、无新生产依赖**。
-- 若 A 已注册路由：撤销 `main.py` 注册与 `api.json` 的 N46 条目即可。
+- 若 A 已注册路由：撤销 `main.py` 注册与 `api.json` 的 N52 条目即可。

@@ -425,7 +425,7 @@ def test_budget_exceeded_per_day(tmp_path, monkeypatch):
     assert _read(task_id, bbox=[11, 21, 301, 401])["status"] == "budget_exceeded"
 
 
-# ---------- 路由（N46，A 注册后生效） ----------
+# ---------- 路由（N52，A 注册后生效） ----------
 
 
 def _router_client():

@@ -428,6 +428,22 @@ task_id (可为 null), block_id, deleted_at, created_at
 | `readingSize` | `small` / `normal` / `large` | 阅读区字号缩放 |
 | `reducedMotion` | `true` / `false` | "动效跟随系统" |
 
+---
+
+### 2.12 阶段1 新增端点（2026-12-24；视觉补读 N52，Zotero N53–N55 预留）
+
+> ⚠️ **N 号说明**：`N46–N51` 已被既有 Agent 端点占用（见 `backend/.contract/api.json` 的 `/api/agent/*` 条目），阶段1 从 **N52** 起排，避免撞号。
+
+| # | 方法 | 路径 | 请求 | 响应 | 状态 |
+|---|---|---|---|---|---|
+| **N52** | POST | `/api/tasks/{task_id}/vision-read` | `{page(1起), block_ids[]?, bbox[4]?, question, reason?}`（契约 `docs/stage1/stage1_contract.md` §4） | `200 VisionResult`；`status="unavailable"` 时 `503`（体仍为 `VisionResult`）；非本人 `404` | **已实现**（C2，默认关闭 `DOCWISE_STAGE1_VISION_READ=false`，关闭时 200 + `status="disabled"`、零外部请求） |
+| N53 | GET | `/api/connectors/zotero/status` | — | `ConnectorStatus` | 预留（D2，未实现，不得偷偷挂路由） |
+| N54 | POST | `/api/connectors/zotero/preview` | 预览参数 | `ImportPreview` | 预留（D2） |
+| N55 | POST | `/api/connectors/zotero/import` | 用户确认项 | `ImportResult` | 预留（D2） |
+
+- `VisionResult` 字段与状态枚举见契约 §4；失败 `text=""`、中文 `error`、`evidence_status="unverified"`、不伪造视觉证据。
+- 新端点必须先更新本节与 `backend/.contract/api.json`（anchors + `declared_endpoint_count`），否则契约闸会红。
+
 
 ---
 

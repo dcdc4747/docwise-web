@@ -1,6 +1,6 @@
-# 阶段 1 接口契约 v1.1（冻结）
+# 阶段 1 接口契约 v1.2（冻结）
 
-- **冻结日期**：2026-12-24（v1.0；v1.1 对齐 D 组提案，同日）
+- **冻结日期**：2026-12-24（v1.0；v1.1 对齐 D 组提案；v1.2 集成 C1/C2 后修订）
 - **基线**：`stage0-baseline` @ `6674a13`（**不合并 `main`**）
 - **唯一集成目标分支**：`stage1-implementation`
 - **契约管理者**：A（总集成与调度）；B/C/D 只能提变更提案，不能自行改本文件
@@ -34,7 +34,9 @@ type SourceChannel =
   | "ocr"                 // 本地 OCR（扫描件）
   | "engine"              // 翻译引擎段落（外文文献）
   | "text-layer-backfill" // B1 后端增量回填（来自源 PDF 文字层）
-  | "vision";             // 受控视觉补读
+  | "vision"              // 受控视觉补读
+  | "docling"             // C1 可选结构化解析：Docling（仅 TableRef/formula 等结构化产物）
+  | "mineru";             // C1 可选结构化解析：MinerU（仅结构化产物）
 
 type EvidenceStatus =
   | "verified_text"         // 文字层/引擎文本直接支撑
@@ -282,7 +284,8 @@ def read_region(db: Session, *, user_id: int, task_id: int,
 - 智谱 `glm-4v-flash` 按免费资源管理，仍须限速与故障隔离；Key 只读环境变量 `ZHIPU_API_KEY`，不落日志。
 - 开关：`DOCWISE_STAGE1_VISION_READ`（默认 `false`）；关闭时服务直接返回 `disabled`，不发起外部请求。
 - 预留端点（**实现时由 A 更新 `api.json`，未更新前代码不得偷偷挂路由**）：
-  - `N46 POST /api/tasks/{task_id}/vision-read` 请求同 `VisionRequest`，响应同 `VisionResult`；需登录与任务归属；`404` 非本人；`503` 服务不可用。
+  - `N52 POST /api/tasks/{task_id}/vision-read` 请求同 `VisionRequest`，响应同 `VisionResult`；需登录与任务归属；`404` 非本人；`503` 服务不可用。（原草案写作 N46，因 N46–N51 已被既有 Agent 端点占用，v1.2 改为 N52）
+  - C2 追加字段 `failure_state="visual_unavailable"`（失败态）与 `checks`（成功态交叉核验明细）**批准为只追加字段**。
 - 验收：开关关闭零外部请求；mock 故障矩阵覆盖 `rate_limited/timeout/invalid_response/budget_exceeded`；正常路径小样本（免费模型，需记录调用量）；失败不影响文本证据。
 
 ---
@@ -312,6 +315,7 @@ def parse_document(pdf_path: str, *, engine: str = "pymupdf",
 - 若后续接入问答上下文，必须经 A 批准的适配层并保留来源/状态；失败/不可用 → 继续用 PyMuPDF 现网结果。
 - 开关：`DOCWISE_STAGE1_STRUCTURED_PARSER`（默认 `false`）；引擎选择 `DOCWISE_STAGE1_STRUCTURED_PARSER_ENGINE`（默认 `pymupdf`）。
 - 许可与体积须在交付报告里如实记录（Docling/MinerU 及传递依赖许可、模型体积、延迟）。
+- C1 追加字段 `schema_version` / `source` / `metrics` **批准为只追加字段**；`TableRef.source` 取引擎名（`pymupdf` / `docling` / `mineru`），`SourceChannel` 已在 v1.2 扩入 `docling`/`mineru`；`evidence_status` 恒 `unverified`（结构化结果不自动当已验证）。
 
 ---
 
@@ -367,10 +371,10 @@ class ZoteroConnector:
 - 导入流程：`preview_import` 预览 → 用户确认 → `import_items`；去重键 `DOI + zotero_item_key`；写 DocWise 本地库前必须用户显式触发。
 - 失败：未配置/未授权/未运行/超时/429/解析失败均返回明确状态与中文原因，**不影响基础问答**；无授权时 `state` 如实为 `not_configured` 或 `unauthorized`。
 - 开关：`DOCWISE_STAGE1_ZOTERO`（默认 `false`）；`DOCWISE_STAGE1_ZOTERO_MODE`（默认 `local_api`）；相关 Key 只用 `ZOTERO_API_KEY` 等环境变量（当前 `.env` 未配置，不得假设存在）。
-- 预留端点（实现时由 A 更新 `api.json`）：
-  - `N47 GET /api/connectors/zotero/status`
-  - `N48 POST /api/connectors/zotero/preview`
-  - `N49 POST /api/connectors/zotero/import`
+- 预留端点（实现时由 A 更新 `api.json`，未更新前代码不得偷偷挂路由）：
+  - `N53 GET /api/connectors/zotero/status`
+  - `N54 POST /api/connectors/zotero/preview`
+  - `N55 POST /api/connectors/zotero/import`
 - 真实 Zotero 库未安装/未授权时：交付离线 mock + 只读 SQLite 契约测试 + 真实连接探测（记录失败原因）+ 启用条件；**不得把 mock 当真实连接**。
 
 ---
@@ -518,3 +522,4 @@ A 集成前检查：
 |---|---|---|---|
 | v1.0 | 2026-12-24 | 初始冻结；批准 B 提案 1 方案 A（`mode` 扩 `hybrid` + 追加 `retrieval`）；B 提案 2 作为内部结构；B 提案 3 零 schema 变更 + 回填块编号保留 `p{页}_b{9000+seq}` 形状 | A |
 | v1.1 | 2026-12-24 | 对齐 D 组提案：MCP 允许 D1 改 `agent/packs/_budget.py`（仅会话隔离）与 `pyproject.toml`（mcp/jsonschema）；Zotero 状态加 `mock` 与 `provider` 字段；Provider 包路径改 `backend/app/providers/`；安全新增 `redact.py`/`scan_secrets.py`（不改 main.py）；`ask` 额外字段 `evidence/degraded/answer_status` 暂缓到 B2 集成后评估；开关统一用 A 预置的 `DOCWISE_STAGE1_*` | A |
+| v1.2 | 2026-12-24 | 集成 C1/C2 后修订：`SourceChannel` 扩入 `docling`/`mineru`（TableRef.source 裁决）；视觉端点 N46→**N52**（N46–N51 已被既有 Agent 端点占用）、Zotero 预留改 **N53–N55**；批准 C1 `schema_version/source/metrics` 与 C2 `failure_state/checks` 为只追加字段；登记 C1/C2 已集成 | A |

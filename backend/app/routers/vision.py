@@ -1,4 +1,4 @@
-"""受控视觉补读端点（阶段1 / C2，契约 §4 预留 N46）。
+"""受控视觉补读端点（阶段1 / C2，契约 §4 预留 N52）。
 
 `POST /api/tasks/{task_id}/vision-read`：请求同 `VisionRequest`，响应同
 `VisionResult`；需登录与任务归属（非本人 404）；`status=unavailable` 时返回 503

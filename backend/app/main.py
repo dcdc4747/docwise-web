@@ -38,6 +38,7 @@ from .routers.smart_collections import router as smart_collections_router
 from .routers.tags import router as tags_router
 from .routers.tags import task_router as tags_task_router
 from .routers.tasks import router as tasks_router
+from .routers.vision import router as vision_router
 from .timeutil import utc_now
 from .worker import TaskEventBus, TranslationWorker
 
@@ -285,6 +286,9 @@ app.include_router(block_events_router)
 # 记忆（M7）：跨文献的用法偏好（术语/译名偏好、引用习惯）。**契约外的新端点**，
 # 见 `routers/memory.py` 顶部那三条口径。同样在挂载之前。
 app.include_router(memory_router)
+# 受控视觉补读（阶段1 / C2，契约 §4 / N52）。默认关闭；关闭时路由返回
+# status=disabled（200），不渲染、不发外部请求。同样必须在挂载前端之前。
+app.include_router(vision_router)
 
 
 def _database_writable() -> tuple[bool, str | None]:
