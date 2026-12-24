@@ -31,6 +31,7 @@ from .contracts import (
     Table,
 )
 from .evidence_builder import looks_like_table_caption
+from .parsers.table_extractor import resolve_header_rows
 
 INDEXER_NAME = "chunk-indexer"
 INDEXER_VERSION = "chunk-indexer-1.0.0"
@@ -158,11 +159,16 @@ def _structure_heading_ids(artifact: Any) -> set[str]:
     return ids
 
 
-def _header_context(table: Table | None) -> str | None:
+def _header_context(
+    table: Table | None, tables_by_key: dict[str, Table] | None = None
+) -> str | None:
     if table is None:
         return None
+    rows = table.header_rows or []
+    if not rows and table.parent_table_key:
+        rows = resolve_header_rows(table, tables_by_key or {})
     lines: list[str] = []
-    for row in table.header_rows or []:
+    for row in rows:
         if isinstance(row, (list, tuple)):
             cells = [str(cell).strip() for cell in row if str(cell).strip()]
         else:
@@ -215,9 +221,10 @@ def _build_table_chunk(
     options: IndexOptions,
     parent_key: str | None,
     ordinal: int,
+    tables_by_key: dict[str, Table] | None = None,
 ) -> tuple[RetrievalChunk | None, list[RetrievalChunk], str | None]:
     """构造整表保护块 + 可选 table_row 子块；返回 (表块, 行块, 警告)。"""
-    header_ctx = _header_context(table)
+    header_ctx = _header_context(table, tables_by_key)
     body_parts: list[str] = []
     if table is not None:
         if table.raw_text:
@@ -545,6 +552,7 @@ def build_chunks(
                 options=options,
                 parent_key=parent_key,
                 ordinal=ord_,
+                tables_by_key=table_by_key,
             )
             if warning:
                 warnings.append(warning)
@@ -652,6 +660,7 @@ def build_chunks(
             options=options,
             parent_key=None,
             ordinal=ord_,
+            tables_by_key=table_by_key,
         )
         if warning:
             warnings.append(warning)

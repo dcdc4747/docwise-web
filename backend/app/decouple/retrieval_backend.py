@@ -42,7 +42,8 @@ from sqlalchemy.orm import Session
 from .. import models
 from ..config import settings
 from ..services import embeddings
-from ..services.evidence_coverage import normalize_table_id
+from ..services.evidence_coverage import normalize_table_id, parse_table_caption
+from ..services.search import task_query_tokens, task_short_cjk_terms
 from . import chunk_edit, chunk_store
 from .chunk_edit import ChunkNotFoundError
 from .contracts import (
@@ -53,7 +54,7 @@ from .contracts import (
     RetrievalQuery,
     RetrievalResult,
 )
-from .evidence_builder import EvidenceBuilder
+from .evidence_builder import EvidenceBuilder, table_number_from_key
 from .indexer import Indexer
 
 logger = logging.getLogger(__name__)
@@ -62,8 +63,13 @@ MAX_TOP_K = 20
 DEFAULT_TOP_K = 8
 DEFAULT_RRF_K = 60
 RERANK_DOC_MAX_CHARS = 1200
+# 译文召回匹配计数权重（与 FTS bm25 幅度相加排序；译文命中不伪造 bm25）
+_TRANSLATED_MATCH_WEIGHT = 0.5
+# FTS / 译文召回扫描候选上限（用于合并排序后再截断到 limit）
+_FTS_SCAN_MULTIPLIER = 4
+_MIN_SCAN_LIMIT = 32
+_TRANSLATION_KEY_BATCH = 400
 
-_CJK_STOPWORDS = set("的了吗呢么吧啊呀这那我你他她它在是有和与或就不都也很")
 _TABLE_QUERY_RE = re.compile(
     r"(?:\btable\b|\btab\.?\b|表)\s*([A-Za-z]?\.?\d+(?:\.\d+)?)",
     re.IGNORECASE,
@@ -71,31 +77,76 @@ _TABLE_QUERY_RE = re.compile(
 
 
 def _query_tokens(question: str) -> list[str]:
-    """问题 → trigram 兼容检索词（ASCII 词 ≥3 原样；CJK 去虚词后 3 字滑窗）。"""
-    tokens: list[str] = []
-    seen: set[str] = set()
-    for word in re.findall(r"[A-Za-z0-9]{3,}", question or ""):
-        low = word.lower()
-        if low not in seen:
-            seen.add(low)
-            tokens.append(low)
-    for run in re.findall(r"[\u4e00-\u9fff]{3,}", question or ""):
-        cleaned = "".join(ch for ch in run if ch not in _CJK_STOPWORDS)
-        for index in range(0, max(len(cleaned) - 2, 0)):
-            piece = cleaned[index:index + 3]
-            if piece and piece not in seen:
-                seen.add(piece)
-                tokens.append(piece)
-    return tokens[:16]
+    """问题 → trigram 兼容检索词（与 services.search.task_query_tokens 同口径）。"""
+    return task_query_tokens(question or "")
 
 
 def _short_cjk_terms(question: str) -> list[str]:
-    terms: list[str] = []
-    for run in re.findall(r"[\u4e00-\u9fff]{2,}", question or ""):
-        cleaned = "".join(ch for ch in run if ch not in _CJK_STOPWORDS)
-        if 2 <= len(cleaned) <= 3:
-            terms.append(cleaned)
-    return terms[:6]
+    """短 CJK 2 字滑窗（与 services.search.task_short_cjk_terms 同口径）。"""
+    return task_short_cjk_terms(question or "")
+
+
+def _dedup_terms(terms: Sequence[str]) -> list[str]:
+    out: list[str] = []
+    seen: set[str] = set()
+    for term in terms:
+        text = str(term or "")
+        if text and text not in seen:
+            seen.add(text)
+            out.append(text)
+    return out
+
+
+def _chunk_evidence_keys(chunk: Any) -> list[str]:
+    keys: list[str] = []
+    seen: set[str] = set()
+    for value in getattr(chunk, "evidence_keys", None) or []:
+        key = str(value or "").strip()
+        if key and key not in seen:
+            seen.add(key)
+            keys.append(key)
+    primary = str(getattr(chunk, "evidence_key", None) or "").strip()
+    if primary and primary not in seen:
+        keys.append(primary)
+    return keys
+
+
+def _chunk_translation_text(chunk: Any, by_key: dict[str, str]) -> str:
+    parts: list[str] = []
+    seen: set[str] = set()
+    for key in _chunk_evidence_keys(chunk):
+        text = (by_key.get(key) or "").strip()
+        if text and text not in seen:
+            seen.add(text)
+            parts.append(text)
+    return "\n".join(parts)
+
+
+def _caption_table_number(text: str | None) -> str | None:
+    parsed = parse_table_caption(text)
+    if parsed:
+        return parsed[0]
+    raw = str(text or "").strip()
+    if raw.startswith("续表"):
+        parsed = parse_table_caption(raw[1:])
+        if parsed:
+            return parsed[0]
+    return None
+
+
+def _effective_table_number(chunk: Any) -> str | None:
+    """块的有效表号（沿用阶段1口径）：字段 → 表键 → 表题文本。"""
+    number = getattr(chunk, "table_number", None)
+    if number:
+        return normalize_table_id(str(number)) or None
+    table_key = getattr(chunk, "table_key", None)
+    if table_key:
+        derived = table_number_from_key(str(table_key))
+        if derived:
+            return derived
+    if (getattr(chunk, "chunk_type", "") or "") == "caption":
+        return _caption_table_number(getattr(chunk, "text", None))
+    return None
 
 
 def _requested_table_ids(question: str) -> set[str]:
@@ -166,33 +217,41 @@ def _stage(name: str, *, ok: bool, n_in: int, n_out: int, started: float) -> dic
     }
 
 
-def _embed_text(chunk: Any) -> str:
-    """Dense 嵌入文本：标题面包屑（如有）+ chunk.text（表块已含表头补齐）。"""
+def _embed_text(chunk: Any, translation: str | None = None) -> str:
+    """Dense 嵌入文本：面包屑（如有）+ chunk.text + "\\n" + 译文（只读视图）。
+
+    对齐阶段1 legacy `combined_text = text + "\\n" + translated`；不改
+    `RetrievalChunk.text` 契约语义与 hit.text。
+    """
     body = (chunk.text or "").strip()
-    if not body:
+    translated = (translation or "").strip()
+    combined = body + ("\n" + translated if translated else "")
+    if not combined.strip():
         return ""
     path = " > ".join(
         str(item).strip()
         for item in (getattr(chunk, "heading_path", None) or [])
         if str(item).strip()
     )
-    return f"{path}\n{body}" if path else body
+    return f"{path}\n{combined}" if path else combined
 
 
-def _rerank_text(chunk: Any) -> str:
-    """重排文本：表体前置 `[Table E.5 表体]` / 表头，统一截断 ≤1200 字符。"""
+def _rerank_text(chunk: Any, translation: str | None = None) -> str:
+    """重排文本：表体前置 `[Table E.5 表体]` / 表头 + chunk.text + 译文，≤1200。"""
     body = (chunk.text or "").strip()
+    translated = (translation or "").strip()
+    combined = body + ("\n" + translated if translated else "")
     chunk_type = getattr(chunk, "chunk_type", "") or ""
-    table_number = getattr(chunk, "table_number", None)
+    table_number = _effective_table_number(chunk)
     if chunk_type in ("table", "table_row") and table_number:
         parts = [f"[Table {table_number} 表体]"]
         header = (getattr(chunk, "header_context", None) or "").strip()
         if header and header not in body:
             parts.append(f"表头: {header}")
-        if body:
-            parts.append(body)
+        if combined:
+            parts.append(combined)
         return "\n".join(parts)[:RERANK_DOC_MAX_CHARS]
-    return body[:RERANK_DOC_MAX_CHARS]
+    return combined[:RERANK_DOC_MAX_CHARS]
 
 
 def _safe_error(exc: BaseException) -> str:
@@ -345,39 +404,238 @@ class ChunksRetrievalService:
             name = f"tn{index}"
             names.append(f":{name}")
             params[name] = number
+        requested_set = set(requested_numbers)
         table_sql = (
-            "SELECT rc.chunk_id FROM retrieval_chunks rc "
+            "SELECT rc.chunk_id, rc.table_number, rc.chunk_type, "
+            "rc.ordinal, rc.chunk_key, rc.text "
+            "FROM retrieval_chunks rc "
             "JOIN documents d ON d.document_id = rc.document_id "
             "JOIN parse_artifacts pa "
             "ON pa.parse_artifact_id = rc.parse_artifact_id "
             f"WHERE {' AND '.join(conditions)} "
-            f"AND rc.table_number IN ({', '.join(names)}) "
+            f"AND (rc.table_number IN ({', '.join(names)}) "
+            "OR (rc.table_number IS NULL AND rc.chunk_type = 'caption')) "
             "ORDER BY CASE rc.chunk_type "
             "WHEN 'table' THEN 0 WHEN 'table_row' THEN 1 "
             "WHEN 'caption' THEN 2 ELSE 3 END, "
             "rc.ordinal ASC, rc.chunk_key ASC"
         )
+        type_rank = {"table": 0, "table_row": 1, "caption": 2}
+        matched: list[tuple[int, int, str, int]] = []
+        for row in db.execute(text(table_sql), params).fetchall():
+            chunk_id = int(row[0])
+            number = row[1]
+            chunk_type = str(row[2] or "")
+            ordinal = int(row[3] or 0)
+            chunk_key = str(row[4] or "")
+            if number is not None:
+                normalized = normalize_table_id(str(number))
+                if normalized not in requested_set:
+                    continue
+            else:
+                caption_number = _caption_table_number(row[5])
+                if not caption_number or caption_number not in requested_set:
+                    continue
+            matched.append(
+                (type_rank.get(chunk_type, 3), ordinal, chunk_key, chunk_id)
+            )
+        matched.sort(key=lambda item: (item[0], item[1], item[2]))
+        return [item[3] for item in matched]
+
+    def _load_chunk_translations(
+        self, db: Session, chunks: Sequence[Any]
+    ) -> dict[int, str]:
+        """加载块对应的只读译文视图（TranslationBinding.status='ok'，最新优先）。"""
+        keys: list[str] = []
+        seen: set[str] = set()
+        for chunk in chunks:
+            for key in _chunk_evidence_keys(chunk):
+                if key not in seen:
+                    seen.add(key)
+                    keys.append(key)
+        if not keys:
+            return {}
+        by_key: dict[str, str] = {}
+        for start in range(0, len(keys), _TRANSLATION_KEY_BATCH):
+            batch = keys[start : start + _TRANSLATION_KEY_BATCH]
+            rows = db.scalars(
+                select(models.TranslationBinding)
+                .where(
+                    models.TranslationBinding.evidence_key.in_(batch),
+                    models.TranslationBinding.status == "ok",
+                )
+                .order_by(
+                    models.TranslationBinding.translation_artifact_id.desc(),
+                    models.TranslationBinding.binding_id.desc(),
+                )
+            ).all()
+            for row in rows:
+                text = (row.translated_text or "").strip()
+                if text and row.evidence_key not in by_key:
+                    by_key[row.evidence_key] = text
+        out: dict[int, str] = {}
+        for chunk in chunks:
+            chunk_id = getattr(chunk, "chunk_id", None)
+            if chunk_id is None:
+                continue
+            text = _chunk_translation_text(chunk, by_key)
+            if text:
+                out[int(chunk_id)] = text
+        return out
+
+    def _translated_recall(
+        self,
+        db: Session,
+        query: RetrievalQuery,
+        terms: Sequence[str],
+        limit: int,
+        *,
+        order: str = "match",
+    ) -> list[tuple[int, int, str, int, float]]:
+        """译文只读视图召回：LIKE 匹配 query tokens/短词。
+
+        返回 `(chunk_id, document_id, chunk_key, ordinal, 匹配数)`；仅作用域内
+        active/current 块；译文命中分=匹配词数（不伪造 bm25）。
+        `order="ordinal"` 按文档顺序（document_id, ordinal, chunk_key）排序，
+        用于无强命中时的短词兜底（对齐阶段1 LIKE 兜底顺序）。
+        """
+        if not terms:
+            return []
+        conditions, params = self._scope_sql(query)
+        clauses: list[str] = []
+        for index, term in enumerate(terms):
+            name = f"tr{index}"
+            clauses.append(f"tb.translated_text LIKE :{name}")
+            params[name] = f"%{term}%"
+        sql = (
+            "SELECT rc.chunk_id, rc.document_id, rc.chunk_key, "
+            "rc.ordinal, tb.evidence_key, tb.translated_text, "
+            "tb.translation_artifact_id, tb.binding_id "
+            "FROM retrieval_chunks rc "
+            "JOIN documents d ON d.document_id = rc.document_id "
+            "JOIN parse_artifacts pa "
+            "ON pa.parse_artifact_id = rc.parse_artifact_id "
+            "JOIN translation_bindings tb ON tb.status = 'ok' AND ("
+            "tb.evidence_key = rc.evidence_key OR tb.evidence_key IN ("
+            "SELECT value FROM json_each(rc.evidence_keys))) "
+            f"WHERE ({' OR '.join(clauses)}) "
+            f"AND {' AND '.join(conditions)} "
+            "ORDER BY tb.translation_artifact_id DESC, tb.binding_id DESC"
+        )
+        fetched = db.execute(text(sql), params).fetchall()
+        latest: set[tuple[int, str]] = set()
+        matched_by_chunk: dict[int, set[str]] = {}
+        meta: dict[int, tuple[int, str, int]] = {}
+        for row in fetched:
+            chunk_id = int(row[0])
+            document_id = int(row[1])
+            chunk_key = str(row[2])
+            ordinal = int(row[3] or 0)
+            evidence_key = str(row[4] or "")
+            translated = str(row[5] or "")
+            pair = (chunk_id, evidence_key)
+            if pair in latest:
+                continue
+            latest.add(pair)
+            matched = {term for term in terms if term in translated}
+            if not matched:
+                continue
+            matched_by_chunk.setdefault(chunk_id, set()).update(matched)
+            meta[chunk_id] = (document_id, chunk_key, ordinal)
+        scored = [
+            (
+                float(len(matched)),
+                chunk_id,
+                meta[chunk_id][0],
+                meta[chunk_id][1],
+                meta[chunk_id][2],
+            )
+            for chunk_id, matched in matched_by_chunk.items()
+        ]
+        if order == "ordinal":
+            scored.sort(key=lambda item: (item[2], item[4], item[3]))
+        else:
+            scored.sort(key=lambda item: (-item[0], item[2], item[3]))
         return [
-            int(row[0]) for row in db.execute(text(table_sql), params).fetchall()
+            (chunk_id, document_id, chunk_key, ordinal, score)
+            for score, chunk_id, document_id, chunk_key, ordinal in scored[
+                : max(1, int(limit))
+            ]
+        ]
+
+    def _text_like_recall(
+        self,
+        db: Session,
+        query: RetrievalQuery,
+        terms: Sequence[str],
+        limit: int,
+        *,
+        order: str = "match",
+    ) -> list[tuple[int, int, str, int, float]]:
+        """短 CJK LIKE 兜底（仅 rc.text；返回 chunk_id/doc/key/ordinal/匹配数）。"""
+        if not terms:
+            return []
+        conditions, params = self._scope_sql(query)
+        clauses: list[str] = []
+        count_parts: list[str] = []
+        for index, term in enumerate(terms):
+            name = f"like{index}"
+            clauses.append(f"rc.text LIKE :{name}")
+            count_parts.append(
+                f"CASE WHEN rc.text LIKE :{name} THEN 1 ELSE 0 END"
+            )
+            params[name] = f"%{term}%"
+        params["limit"] = max(1, int(limit))
+        if order == "ordinal":
+            order_sql = "rc.document_id ASC, rc.ordinal ASC, rc.chunk_key ASC"
+        else:
+            order_sql = "hits DESC, rc.document_id ASC, rc.chunk_key ASC"
+        like_sql = (
+            "SELECT rc.chunk_id, rc.document_id, rc.chunk_key, rc.ordinal, "
+            f"({' + '.join(count_parts)}) AS hits "
+            "FROM retrieval_chunks rc "
+            "JOIN documents d ON d.document_id = rc.document_id "
+            "JOIN parse_artifacts pa "
+            "ON pa.parse_artifact_id = rc.parse_artifact_id "
+            f"WHERE ({' OR '.join(clauses)}) "
+            f"AND {' AND '.join(conditions)} "
+            f"ORDER BY {order_sql} "
+            "LIMIT :limit"
+        )
+        fetched = db.execute(text(like_sql), params).fetchall()
+        return [
+            (int(row[0]), int(row[1]), str(row[2]), int(row[3] or 0), float(row[4]))
+            for row in fetched
         ]
 
     def _fts_search(
         self, db: Session, query: RetrievalQuery, limit: int
     ) -> tuple[list[tuple[int, float]], bool]:
-        """FTS5 召回（trigram + 短 CJK LIKE 兜底）；返回 `(rows, ok)`。"""
+        """FTS5 召回（text/markdown bm25 + 译文只读视图召回 + 短 CJK LIKE 兜底）。
+
+        - `retrieval_chunks_fts` 仍只索引 chunk.text/markdown（不改 schema/触发器）；
+        - 译文召回走 `TranslationBinding.translated_text`（只读视图，按作用域收口）；
+        - 合并排序：FTS bm25 真实分与译文匹配计数（权重 0.5）相加后按分数降序，
+          平局 `(document_id, chunk_key)` 升序；FTS 命中保留 bm25 原分，译文命中
+          给匹配词数（不伪造 bm25）；最终最多返回 `limit` 行。
+        """
         if not chunk_store._fts_exists(db):
             return [], False
         conditions, params = self._scope_sql(query)
-        params["limit"] = max(1, int(limit))
-        rows: list[tuple[int, float]] = []
         tokens = _query_tokens(query.query)
         short_terms = _short_cjk_terms(query.query)
+        scan_limit = max(
+            max(1, int(limit)) * _FTS_SCAN_MULTIPLIER, _MIN_SCAN_LIMIT
+        )
         ok = True
+        fts_hits: list[tuple[int, int, str, float]] = []
         if tokens:
             fts_params = dict(params)
             fts_params["match"] = " OR ".join(f'"{token}"' for token in tokens)
+            fts_params["limit"] = scan_limit
             fts_sql = (
-                "SELECT rc.chunk_id, bm25(retrieval_chunks_fts) AS score "
+                "SELECT rc.chunk_id, rc.document_id, rc.chunk_key, "
+                "bm25(retrieval_chunks_fts) AS score "
                 "FROM retrieval_chunks_fts "
                 "JOIN retrieval_chunks rc "
                 "ON rc.chunk_id = retrieval_chunks_fts.rowid "
@@ -396,30 +654,126 @@ class ChunksRetrievalService:
                 logger.warning("retrieval_chunks_fts 查询异常", exc_info=False)
                 fetched = []
                 ok = False
-            rows = [(int(row[0]), float(row[1])) for row in fetched]
+            fts_hits = [
+                (int(row[0]), int(row[1]), str(row[2]), float(row[3]))
+                for row in fetched
+            ]
 
-        if not rows and short_terms:
-            like_params = dict(params)
-            clauses = []
-            for index, term in enumerate(short_terms):
-                name = f"like{index}"
-                clauses.append(f"rc.text LIKE :{name}")
-                like_params[name] = f"%{term}%"
-            like_sql = (
-                "SELECT rc.chunk_id, 0.0 AS score FROM retrieval_chunks rc "
-                "JOIN documents d ON d.document_id = rc.document_id "
-                "JOIN parse_artifacts pa "
-                "ON pa.parse_artifact_id = rc.parse_artifact_id "
-                f"WHERE ({' OR '.join(clauses)}) "
-                f"AND {' AND '.join(conditions)} "
-                "ORDER BY rc.document_id ASC, rc.chunk_key ASC LIMIT :limit"
+        trans_hits: list[tuple[int, int, str, int, float]] = []
+        token_hits: list[tuple[int, int, str, int, float]] = []
+        strong = bool(fts_hits)
+        if tokens:
+            trans_terms = _dedup_terms(list(tokens) + list(short_terms))
+            if trans_terms:
+                try:
+                    trans_hits = self._translated_recall(
+                        db, query, trans_terms, scan_limit, order="match"
+                    )
+                except Exception:  # noqa: BLE001 - 译文视图不可用不阻断 FTS
+                    logger.warning(
+                        "译文只读视图召回异常（已忽略）", exc_info=False
+                    )
+                    trans_hits = []
+            if not strong:
+                try:
+                    token_hits = self._translated_recall(
+                        db, query, tokens, scan_limit, order="match"
+                    )
+                except Exception:  # noqa: BLE001
+                    logger.warning(
+                        "译文只读视图 tokens 召回异常（已忽略）", exc_info=False
+                    )
+                    token_hits = []
+                strong = bool(token_hits)
+
+        if strong:
+            fts_map: dict[int, tuple[int, str, float]] = {}
+            for chunk_id, document_id, chunk_key, score in fts_hits:
+                if chunk_id not in fts_map:
+                    fts_map[chunk_id] = (document_id, chunk_key, float(score))
+            trans_map: dict[int, tuple[int, str, float]] = {}
+            for (
+                chunk_id,
+                document_id,
+                chunk_key,
+                _ordinal,
+                score,
+            ) in trans_hits:
+                if chunk_id not in trans_map:
+                    trans_map[chunk_id] = (
+                        document_id,
+                        chunk_key,
+                        float(score),
+                    )
+            all_ids = set(fts_map) | set(trans_map)
+            ranked: list[tuple[float, int, str, int, float]] = []
+            for chunk_id in all_ids:
+                meta = fts_map.get(chunk_id) or trans_map[chunk_id]
+                document_id, chunk_key = meta[0], meta[1]
+                match_total = trans_map.get(chunk_id, (0, "", 0.0))[2]
+                bm25 = fts_map[chunk_id][2] if chunk_id in fts_map else None
+                base = -float(bm25) if bm25 is not None else 0.0
+                combined = base + _TRANSLATED_MATCH_WEIGHT * match_total
+                reported = (
+                    float(bm25) if bm25 is not None else float(match_total)
+                )
+                ranked.append(
+                    (combined, document_id, chunk_key, chunk_id, reported)
+                )
+            ranked.sort(key=lambda item: (-item[0], item[1], item[2]))
+            rows = [
+                (item[3], float(item[4]))
+                for item in ranked[: max(1, int(limit))]
+            ]
+            return rows, ok
+
+        # 无强命中：短 CJK LIKE 兜底（译文 OR 原文），按文档顺序
+        # （document_id, ordinal, chunk_key）排序，对齐阶段1 LIKE 兜底口径。
+        if not short_terms:
+            return [], ok
+        fallback_trans: list[tuple[int, int, str, int, float]] = []
+        fallback_text: list[tuple[int, int, str, int, float]] = []
+        try:
+            fallback_trans = self._translated_recall(
+                db, query, short_terms, scan_limit, order="ordinal"
             )
-            try:
-                fetched = db.execute(text(like_sql), like_params).fetchall()
-            except Exception:  # noqa: BLE001
-                logger.warning("retrieval_chunks LIKE 兜底异常", exc_info=False)
-                fetched = []
-            rows = [(int(row[0]), float(row[1])) for row in fetched]
+        except Exception:  # noqa: BLE001
+            logger.warning("译文只读视图兜底召回异常（已忽略）", exc_info=False)
+        try:
+            fallback_text = self._text_like_recall(
+                db, query, short_terms, scan_limit, order="ordinal"
+            )
+        except Exception:  # noqa: BLE001
+            logger.warning("retrieval_chunks LIKE 兜底异常", exc_info=False)
+        fallback: dict[int, tuple[int, str, int, float]] = {}
+        for chunk_id, document_id, chunk_key, ordinal, score in (
+            fallback_trans + fallback_text
+        ):
+            prev = fallback.get(chunk_id)
+            if prev is None:
+                fallback[chunk_id] = (
+                    document_id,
+                    chunk_key,
+                    ordinal,
+                    float(score),
+                )
+            else:
+                fallback[chunk_id] = (
+                    prev[0],
+                    prev[1],
+                    prev[2],
+                    prev[3] + float(score),
+                )
+        if not fallback:
+            return [], ok
+        ordered = sorted(
+            fallback.items(),
+            key=lambda item: (item[1][0], item[1][2], item[1][1]),
+        )
+        rows = [
+            (chunk_id, float(info[3]))
+            for chunk_id, info in ordered[: max(1, int(limit))]
+        ]
         return rows, ok
 
     def _build_hit(
@@ -434,11 +788,12 @@ class ChunksRetrievalService:
         extra_flags: list[str] | None = None,
     ) -> RetrievalHit:
         flags: list[str] = []
+        effective_table_number = _effective_table_number(chunk)
         if chunk.chunk_type == "table":
             flags.append("table_body")
         if chunk.chunk_type == "table_row":
             flags.append("table_row")
-        if chunk.chunk_type == "caption" and chunk.table_number:
+        if chunk.chunk_type == "caption" and effective_table_number:
             flags.append("table_caption")
         if chunk.table_protected:
             flags.append("table_protected")
@@ -454,7 +809,7 @@ class ChunksRetrievalService:
             evidence_key=chunk.evidence_key,
             legacy_block_id=legacy_block_id,
             table_key=chunk.table_key,
-            table_number=chunk.table_number,
+            table_number=effective_table_number,
             page=chunk.page,
             markdown=chunk.markdown if include_markdown else None,
             heading_path=list(chunk.heading_path or []),
@@ -680,9 +1035,20 @@ class ChunksRetrievalService:
 
         scoped_chunks: list[models.RetrievalChunk] | None = None
         chunk_map: dict[int, models.RetrievalChunk] = {}
+        chunk_translations: dict[int, str] = {}
         if hybrid_active:
             scoped_chunks = self._load_scoped_chunks(db, query)
             chunk_map = {row.chunk_id: row for row in scoped_chunks}
+            if scoped_chunks:
+                try:
+                    chunk_translations = self._load_chunk_translations(
+                        db, scoped_chunks
+                    )
+                except Exception:  # noqa: BLE001 - 译文视图异常不阻断检索
+                    logger.warning(
+                        "加载译文只读视图异常（按无译文继续）", exc_info=False
+                    )
+                    chunk_translations = {}
             if table_scope_active:
                 matching_table_ids = [
                     cid for cid in matching_table_ids if cid in chunk_map
@@ -692,10 +1058,8 @@ class ChunksRetrievalService:
         def allowed(chunk: models.RetrievalChunk) -> bool:
             if not table_scope_active:
                 return True
-            return (
-                chunk.table_number is None
-                or chunk.table_number in requested_set
-            )
+            number = _effective_table_number(chunk)
+            return number is None or number in requested_set
 
         # ---- 1. FTS5 阶段 ----
         t0 = time.perf_counter()
@@ -770,7 +1134,9 @@ class ChunksRetrievalService:
         candidates: list[tuple[models.RetrievalChunk, str]] = []
         try:
             for chunk in (scoped_chunks or []):
-                embed_text = _embed_text(chunk)
+                embed_text = _embed_text(
+                    chunk, chunk_translations.get(int(chunk.chunk_id))
+                )
                 if embed_text:
                     candidates.append((chunk, embed_text))
             if candidates:
@@ -890,7 +1256,11 @@ class ChunksRetrievalService:
         final_ids: list[int] = []
         if union_ids:
             docs = [
-                _rerank_text(chunk_map[chunk_id]) for chunk_id in union_ids
+                _rerank_text(
+                    chunk_map[chunk_id],
+                    chunk_translations.get(int(chunk_id)),
+                )
+                for chunk_id in union_ids
             ]
             try:
                 scores = embeddings.rerank(query_text, docs)
