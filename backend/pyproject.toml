@@ -12,6 +12,9 @@ dependencies = [
     "httpx>=0.28",
     # Agent 引擎（B 方案）：只装 slim + openai 兼容客户端，**不装 meta 包**
     "pydantic-ai-slim[openai]==2.57.*",
+    # MCP 只读适配层（D1，契约 §6）：低层 Server + jsonschema 严格参数校验
+    "mcp==2.4.1",
+    "jsonschema>=4.26,<5",
 ]
 
 [dependency-groups]
