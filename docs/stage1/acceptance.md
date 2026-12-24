@@ -109,3 +109,30 @@ B1、B2、D1–D5（见 `stage1_ownership.md` 状态列）。
 - 回退：开关默认 false；脚本 `--rollback`；`git revert 55e7783`；写前自动备份
 - 遗留：回填块 `translated=null`；worker 同步回填图密集 PDF 约 23s（默认关闭）；旧公式文献回填块较多（全库 apply 需负责人拍板）；`row_range` 未加
 - 结论：**通过**；默认关闭；**未对主库执行全库 apply**
+
+---
+
+## 11. A 总验收：独立复跑记录（2026-12-25 00:22，D5 集成前）
+
+### 11.1 检索指标独立复跑（集成后代码，非 B2 分支）
+
+- 脚本：`D:/新建文件夹/docwise-web项目/.stage1_state/run_stage1_retrieval_eval.py`（由 B2 评测脚本复制，BACKEND 指向主仓集成代码；同 15 文档/1399 块语料 + 300 条页级金标）
+- 结果文件：`.stage1_state/out/metrics_b2_a_full_20261225_002106.json`
+- 调用：SiliconFlow 免费模型 embedding 297 次（9,738 tokens，文档块命中外部缓存）+ rerank 300 次（646,541 tokens）；**0 重试 / 0 失败 / 0 降级**；DeepSeek **0 次**
+- 结果（300 条，主 K=5）：
+  - FTS5-only：R@5 0.6667（探针3条）… 全量见 `metrics_b2_a_probe`/`a_full`；全量 hybrid_rrf R@5 **0.9078** / MRR@5 **0.7624** / nDCG@5 **0.7907**
+  - **hybrid_rerank：R@1 0.7283 / R@3 0.8883 / R@5 0.9322 / R@8 0.9406 / MRR@5 0.8478 / nDCG@5 0.8598**
+  - 与 B2 交付（R@5 0.9339 / MRR 0.8495 / nDCG 0.8619）差异 ≤0.002（1 条样本页序差异），结论一致：hybrid_rerank 显著优于 FTS5 与 RRF
+  - 阶段耗时：fts avg 1.96ms / dense avg 88.22ms / rrf 0.02ms / rerank avg 287.91ms；端到端 wall 68.8s（3 并发）
+- 说明：评测语料为阶段0 15 文档/1399 块，**不是生产全库**，数字仅用于同语料对比，不代表生产准确率。
+
+### 11.2 故障注入相关测试（集成后代码）
+
+- 命令：`pytest -q tests/test_retrieval_fallback.py tests/test_vision_read.py tests/test_degradation_paths.py tests/test_provider_retry.py tests/test_llm_json_strict.py tests/test_ask_provider_error.py tests/test_security_redaction.py`
+- 结果：**100 passed**（覆盖 embedding/rerank 429/5xx/超时/坏 JSON/无 Key、DeepSeek 429/503/401/超时/坏 JSON、视觉限流/超时/坏 JSON/预算/关闭、Provider 重试/熔断、ask 中文 503、日志脱敏）
+
+### 11.3 契约闸与泄漏扫描
+
+- `scripts/check_contract.py`：**通过，锚点 90 = 代码 90 = 声明 90**
+- `scripts/scan_secrets.py --repo docwise-web`：**599 文件 / 0 命中**（跳过二进制 28）
+- 受保护未提交改动：`test_agent_core.py` / `style.css` sha256 与基线一致，未进入任何提交
