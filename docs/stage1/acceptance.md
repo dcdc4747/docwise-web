@@ -85,3 +85,15 @@ B1、B2、D1–D5（见 `stage1_ownership.md` 状态列）。
 - 回退：`DOCWISE_STAGE1_LOG_REDACT=false`；`git revert 2420ed9`；无 DB 迁移、加密格式兼容
 - 遗留：AGPL 仍待负责人拍板；仓库外 `资料/API_KEY.env` 建议限权/轮换；`DOCWISE_SECRET` 轮换需一次性重加密脚本（仅给流程）；Windows `.env` ACL 需运维设置
 - 结论：**通过**（安全加固项通过；AGPL 合规仍未处置、未声称合规）
+
+## 9. D4 Provider 故障降级与 DeepSeek JSON 稳定性
+
+- 状态：**已集成**（`stage1-implementation` @ `5dc769a` + A 接线 `93e3521`；原分支 `stage1/d4-resilience` @ `20e8ee5`）
+- 修改文件：新增 `backend/app/providers/{__init__,errors,resilience,json_contract,client}.py`、4 个测试文件、`docs/stage1/D4_resilience.md`；改 `backend/app/llm.py`（统一经 Provider 层 + JSON 严格校验/有限重试）、`backend/app/agent/runtime.py`（仅 `_human_error` 映射 ProviderError）；A 集成改 `backend/app/routers/ask.py`（新增 `_call_answer_question` 捕获 ProviderError → 中文 503）、新增 `backend/tests/test_ask_provider_error.py`
+- 开关：`DOCWISE_STAGE1_PROVIDER_RESILIENCE`（**默认 false**：1 次尝试、不重试不熔断）、`DOCWISE_STAGE1_DEEPSEEK_JSON_REPAIR`（**默认 false**：坏 JSON 不重试）
+- 接口：`ProviderError` 子类（Config/Auth/RateLimit/Timeout/Server/Connection/BadResponse/CircuitOpen）；`chat/embed/rerank`；`parse_json_object`；`fallback_for(stage, exc)`；重试仅 429/5xx/超时/连接，上限 `1+retry`（retry≤5），熔断按 provider+model（3 次/30s）；坏 JSON/缺字段/空答案抛错不返回空壳
+- 审查结论：未碰 config/main/models/db/前端/翻译线；Key 不进日志/异常；未绕过引用校验；`ask.py` 由 A 补齐 503 映射（不 500、不泄漏栈）
+- 测试真实结果：`ruff check .` 通过；契约闸 90=90 通过；D4 模块 46 passed + A 新增 3 passed + ask/hybrid/fallback 回归共 **96 passed**；交付时全量 801 passed；DeepSeek 真实调用 **0 次**（全 mock）
+- 回退：两个开关默认 false；`git revert 20e8ee5` + A 接线 revert；无 schema 变更
+- 遗留：未做真实厂商故障注入（0 付费调用；如需真实小样本先报审批）；导读 JSON 截断抢救保持既有行为（问答 schema 已严格）
+- 结论：**通过**；默认关闭
