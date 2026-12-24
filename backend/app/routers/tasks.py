@@ -84,7 +84,23 @@ def _status_value(status) -> str:
     return getattr(status, "value", status)
 
 
-def _serialize_block(block: TaskBlock) -> dict:
+def _block_source(block: TaskBlock, task: Task | None) -> str:
+    """块来源（契约 §1.4）：layout.source 优先；否则按任务属性推导，不猜。"""
+    layout = block.layout
+    if isinstance(layout, dict):
+        source = layout.get("source")
+        if isinstance(source, str) and source:
+            return source
+    if task is not None:
+        if task.text_source == "ocr":
+            return "ocr"
+        if is_native_pair(task.source_lang, task.target_lang):
+            return "text-layer"
+    return "engine"
+
+
+def _serialize_block(block: TaskBlock, task: Task | None = None) -> dict:
+    source = _block_source(block, task)
     return {
         "block_id": block.block_id,
         "text": block.text,
@@ -94,6 +110,10 @@ def _serialize_block(block: TaskBlock) -> dict:
         # 版面信号原样带出去（2026-09-30 起的契约）：三条取字路各自填自己摸得到的，
         # 老任务是 null。**判定不在这里做**——见下面 `classify_blocks` 的批处理。
         "layout": block.layout,
+        # 阶段1 追加字段（契约 §1.4）：来源与证据状态（只追加，不改既有字段）。
+        # 未经核验一律 unverified；OCR 块如实标 ocr_unverified。
+        "source": source,
+        "evidence_status": "ocr_unverified" if source == "ocr" else "unverified",
     }
 
 
@@ -204,7 +224,7 @@ def _serialize_task(
         # → 前端据此退回平铺目录，**一屏都不许空**。
         data["structure"] = task.structure
         data["blocks"] = classify_blocks(
-            [_serialize_block(block) for block in blocks],
+            [_serialize_block(block, task) for block in blocks],
             # 版面区域（任务 A）：按坐标把"这块落在模型框的哪个区域里"贴上来。
             # 老任务没有（NULL），分级自动退回文字形状 + 字号。
             regions=task.regions,
