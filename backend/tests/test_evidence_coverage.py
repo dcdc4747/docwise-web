@@ -37,7 +37,25 @@ from app.services.evidence_coverage import (
 from app.worker import TaskEventBus, TranslationWorker
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
-MAIN_REPO = Path(__file__).resolve().parents[4] / "docwise-web"
+
+
+def _find_main_repo() -> Path:
+    """兼容主仓与 worktree 两种布局（找得到 backend/data/docwise.db 的那个）。"""
+    env_repo = os.environ.get("DOCWISE_B1_MAIN_REPO")
+    candidates = []
+    if env_repo:
+        candidates.append(Path(env_repo))
+    candidates += [
+        Path(__file__).resolve().parents[2],  # 主仓：<repo>/backend/tests/...
+        Path(__file__).resolve().parents[4] / "docwise-web",  # worktree 布局
+    ]
+    for candidate in candidates:
+        if (candidate / "backend" / "data" / "docwise.db").is_file():
+            return candidate
+    return candidates[0]
+
+
+MAIN_REPO = _find_main_repo()
 MAIN_DB = Path(
     os.environ.get("DOCWISE_B1_MAIN_DB")
     or (MAIN_REPO / "backend" / "data" / "docwise.db")
