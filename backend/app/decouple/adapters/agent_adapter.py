@@ -1,18 +1,29 @@
-"""Agent 工具适配器（D，W2-D1）：packs/library 的检索/读段改走 RetrievalService。
+"""Agent 工具适配器（D，W2-D1 / W3-D1）：packs 的检索/读段/块流改走 RetrievalService。
 
 - ``search_library`` → ``RetrievalService.retrieve``（``mode="fts"``，等价旧
   ``services.search.search_blocks`` 的 FTS 口径）；输出仍是旧形状
-  ``[{task_id, filename, block_id, snippet}]``，默认 legacy 后端与旧输出等价。
+  ``[{task_id, filename, block_id, snippet}]``，默认 legacy 后端与旧输出等价；
+  带 ``task_id`` 时按 A 的口径先解析 ``documents.legacy_task_id → document_id``
+  （未迁移按同号兼容），区分跨库/篇内两种 scope。
 - ``read_blocks`` → ``RetrievalService`` 块视图（legacy 走 ``list_chunks``，
   chunks 后端先只读发现 ``chunk_key`` 再 ``get_chunks``）；输出仍是旧形状
   ``[{block_id, text}]``（旧块命中时优先译文，与 ``blocks_of`` 等价）。
+- ``document_blocks`` / ``task_meta`` → 剩余 packs（figures/outline/materials/
+  translate/cite）经本适配器读取块流与任务元信息（不直读 ``task_blocks``）；
+  legacy 后端按旧块补齐 ``translated/layout`` 保持输出等价，chunks 后端用
+  ``TranslationBinding`` 只读译文视图补齐 ``translated``。
+- ``collect_retrieval_results`` → 供 ``agent/runtime`` 收集本轮真实检索结果与
+  块视图，``/api/agent/chat*`` 据此只追加可选 ``retrieval/evidence/chunks``。
 
-范围与旧服务一致：按 ``user_id`` 收口；已删除/归档文献不可检索/读取
-（归档文献旧 ``blocks_of`` 可读，新口径按契约 §9 排除，已在交付单说明）。
+范围：按 ``user_id`` 收口；已删除/归档文献不可检索/读取（契约 §9 口径）。
 """
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
+from dataclasses import dataclass, field
 from typing import Any
 
 from sqlalchemy import select
@@ -24,16 +35,70 @@ from ...models import (
     ParseArtifact,
     Task,
     TaskBlock,
+    TranslationArtifact,
+    TranslationBinding,
 )
 from ...models import (
     RetrievalChunk as RetrievalChunkRow,
 )
-from ..contracts import RetrievalChunk, RetrievalQuery, SourceLocator
+from ..contracts import (
+    RetrievalChunk,
+    RetrievalQuery,
+    RetrievalResult,
+    SourceLocator,
+)
 from ..retrieval_service import get_retrieval_service
 
 _DEFAULT_LIMIT = 6
 _MAX_LIMIT = 20
 _SNIPPET_CHARS = 240
+
+# 本轮真实检索/块视图收集器（runtime 在每次对话外开一个 context；工具在线程池里
+# 通过 contextvars 继承同一个 bucket）。未开启时 None（零开销）。
+_COLLECTOR: ContextVar[dict[str, list[Any]] | None] = ContextVar(
+    "agent_retrieval_collector", default=None
+)
+
+
+@contextmanager
+def collect_retrieval_results() -> Iterator[dict[str, list[Any]]]:
+    """收集本轮工具调用产生的 ``RetrievalResult`` 与 ``RetrievalChunk`` 视图。"""
+    bucket: dict[str, list[Any]] = {"results": [], "chunks": []}
+    token = _COLLECTOR.set(bucket)
+    try:
+        yield bucket
+    finally:
+        _COLLECTOR.reset(token)
+
+
+def _record_result(result: RetrievalResult) -> None:
+    bucket = _COLLECTOR.get()
+    if bucket is not None:
+        bucket["results"].append(result)
+
+
+def _record_chunks(chunks: list[RetrievalChunk]) -> None:
+    bucket = _COLLECTOR.get()
+    if bucket is not None and chunks:
+        bucket["chunks"].extend(chunks)
+
+
+@dataclass
+class AgentBlock:
+    """packs 读块流用的统一块视图（不暴露 ORM 行；兼容旧 ``TaskBlock`` 属性名）。"""
+
+    block_id: str
+    text: str
+    translated: str | None = None
+    layout: dict | None = None
+    page: int | None = None
+    chunk_key: str = ""
+    evidence_key: str | None = None
+    chunk_type: str = "paragraph"
+    heading_path: list[str] = field(default_factory=list)
+    table_number: str | None = None
+    table_key: str | None = None
+    source_locator: dict[str, Any] = field(default_factory=dict)
 
 
 def _clamp_limit(limit: int | None) -> int:
@@ -56,6 +121,14 @@ def _task_id_for_document(db: Session, document_id: int) -> int:
     if doc is not None and doc.legacy_task_id is not None:
         return int(doc.legacy_task_id)
     return int(document_id)
+
+
+def _locator_dict(locator: Any) -> dict[str, Any]:
+    if isinstance(locator, SourceLocator):
+        return locator.to_dict()
+    if isinstance(locator, dict):
+        return dict(locator)
+    return {}
 
 
 def _block_id_of_chunk(chunk: RetrievalChunk) -> str:
@@ -119,6 +192,163 @@ def _load_document_chunks(
     )
 
 
+def _translated_map(
+    db: Session, *, document_id: int, evidence_keys: set[str]
+) -> dict[str, str]:
+    """chunks 后端：从 TranslationBinding 只读补齐译文展示视图（无则空）。"""
+    if not evidence_keys:
+        return {}
+    rows = db.execute(
+        select(
+            TranslationBinding.evidence_key,
+            TranslationBinding.translated_text,
+        )
+        .join(
+            TranslationArtifact,
+            TranslationArtifact.translation_artifact_id
+            == TranslationBinding.translation_artifact_id,
+        )
+        .where(
+            TranslationArtifact.document_id == document_id,
+            TranslationBinding.status == "ok",
+            TranslationBinding.evidence_key.in_(evidence_keys),
+        )
+        .order_by(TranslationBinding.binding_id.asc())
+    ).all()
+    return {str(key): str(text or "") for key, text in rows}
+
+
+def task_meta(
+    *, user_id: int, task_id: int, db: Session | None = None
+) -> dict[str, Any] | None:
+    """旧 ``task`` 的只读元信息（归属校验：非本人/不存在一律 None）。"""
+    if not isinstance(task_id, int):
+        return None
+    own_session = db is None
+    session = db if db is not None else SessionLocal()
+    try:
+        task = session.get(Task, task_id)
+        if task is None or task.user_id != user_id:
+            return None
+        return {
+            "task_id": task.id,
+            "id": task.id,
+            "filename": task.filename,
+            "status": task.status,
+            "progress": float(task.progress or 0.0),
+            "stage": task.stage,
+            "eta_seconds": task.eta_seconds,
+            "source_lang": task.source_lang,
+            "target_lang": task.target_lang,
+            "tier": task.tier,
+            "error_message": task.error_message,
+            "regions": task.regions,
+            "archived_at": task.archived_at,
+            "deleted_at": task.deleted_at,
+        }
+    finally:
+        if own_session:
+            session.close()
+
+
+def document_blocks(
+    *,
+    user_id: int,
+    task_id: int,
+    db: Session | None = None,
+    service: Any = None,
+) -> list[AgentBlock] | None:
+    """经 ``RetrievalService`` 读某篇的块流（顺序同旧 ``task_blocks.id`` 升序）。
+
+    - 归属/存在性：任务不存在或不是本人的返回 ``None``（调用方说"找不到"）；
+    - 归档/回收站：返回 ``[]``（契约 §9 范围，与旧 ``blocks_of`` 的唯一有意收紧）；
+    - legacy 后端：块视图 + 旧块行补齐 ``text/translated/layout``（输出与旧等价）；
+    - chunks 后端：块视图 + ``TranslationBinding`` 只读译文视图。
+    """
+    if not isinstance(task_id, int):
+        return None
+    own_session = db is None
+    session = db if db is not None else SessionLocal()
+    try:
+        task = session.get(Task, task_id)
+        legacy_rows: dict[str, TaskBlock] = {}
+        if task is not None:
+            if task.user_id != user_id:
+                return None
+            if task.deleted_at is not None or task.archived_at is not None:
+                return []
+            for row in session.scalars(
+                select(TaskBlock)
+                .where(TaskBlock.task_id == task_id)
+                .order_by(TaskBlock.id)
+            ).all():
+                legacy_rows[row.block_id] = row
+        else:
+            doc = session.scalar(
+                select(Document).where(Document.legacy_task_id == task_id)
+            )
+            if doc is None or doc.user_id != user_id:
+                return None
+            if (
+                doc.archived_at is not None
+                or doc.deleted_at is not None
+                or doc.status != "active"
+            ):
+                return []
+
+        document_id = _document_id_for_task(session, task_id)
+        retrieval_service = service or get_retrieval_service()
+        chunks = _load_document_chunks(
+            db=session,
+            service=retrieval_service,
+            user_id=int(user_id),
+            document_id=document_id,
+        )
+        if not chunks:
+            return []
+        _record_chunks(chunks)
+        evidence_keys = {c.evidence_key for c in chunks if c.evidence_key}
+        translations = _translated_map(
+            session, document_id=document_id, evidence_keys=evidence_keys
+        )
+        blocks: list[AgentBlock] = []
+        for chunk in chunks:
+            block_id = _block_id_of_chunk(chunk)
+            row = legacy_rows.get(block_id)
+            if row is not None:
+                text = row.text or ""
+                translated = row.translated
+                layout = row.layout if isinstance(row.layout, dict) else None
+            else:
+                text = chunk.text or ""
+                translated = (
+                    translations.get(chunk.evidence_key)
+                    if chunk.evidence_key
+                    else None
+                )
+                layout = None
+            blocks.append(
+                AgentBlock(
+                    block_id=block_id,
+                    text=text,
+                    translated=translated,
+                    layout=layout,
+                    page=chunk.page,
+                    chunk_key=chunk.chunk_key,
+                    evidence_key=chunk.evidence_key,
+                    chunk_type=chunk.chunk_type,
+                    heading_path=list(chunk.heading_path or []),
+                    table_number=chunk.table_number,
+                    table_key=chunk.table_key,
+                    source_locator=_locator_dict(chunk.source_locator),
+                )
+            )
+        return blocks
+    finally:
+        if own_session:
+            session.close()
+
+
 def search_library(
     *,
     user_id: int,
@@ -153,6 +383,7 @@ def search_library(
             top_k=top_k,
         )
     )
+    _record_result(result)
     if not result.items:
         return []
 
@@ -271,12 +502,11 @@ def read_blocks(
             selected.append((block_id, chunk))
         if not selected:
             return []
+        _record_chunks([chunk for _, chunk in selected])
 
         # 旧块命中优先译文（与旧 blocks_of 的 translated or text 等价）
         block_rows: dict[str, TaskBlock] = {}
-        candidate_ids = {
-            block_id for block_id, _ in selected if block_id
-        }
+        candidate_ids = {block_id for block_id, _ in selected if block_id}
         if candidate_ids:
             for row in session.scalars(
                 select(TaskBlock).where(
@@ -300,4 +530,11 @@ def read_blocks(
             session.close()
 
 
-__all__ = ["read_blocks", "search_library"]
+__all__ = [
+    "AgentBlock",
+    "collect_retrieval_results",
+    "document_blocks",
+    "read_blocks",
+    "search_library",
+    "task_meta",
+]

@@ -20,11 +20,10 @@
 
 from __future__ import annotations
 
-from sqlalchemy import select
+from typing import Any
 
 from ...blocktypes import classify
-from ...db import SessionLocal
-from ...models import Task, TaskBlock
+from ...decouple.adapters import agent_adapter
 from ..contracts import Pack, ToolContext, ToolResult, ToolSpec
 from ._budget import budget_for
 
@@ -52,27 +51,12 @@ def _as_int(value) -> int | None:
         return None
 
 
-def _owned_task(db, user_id: int, task_id: int | None) -> Task | None:
-    """按 `ctx.user_id` 取归属；不存在或不是本人的一律返回 None。"""
-    if task_id is None:
-        return None
-    task = db.get(Task, task_id)
-    if task is None or task.user_id != user_id:
-        return None
-    return task
+def _load_blocks(user_id: int, task_id: int) -> list[Any]:
+    """经适配器取块流（顺序同旧 task_blocks.id 升序；非本人/不存在返回空）。"""
+    return agent_adapter.document_blocks(user_id=user_id, task_id=task_id) or []
 
 
-def _load_blocks(db, task_id: int) -> list[TaskBlock]:
-    """按写库顺序取全部块（引擎按阅读顺序写，id 升序就是块顺序）。"""
-    stmt = (
-        select(TaskBlock)
-        .where(TaskBlock.task_id == task_id)
-        .order_by(TaskBlock.id)
-    )
-    return list(db.scalars(stmt).all())
-
-
-def _scan(blocks: list[TaskBlock]) -> list[tuple[int, dict]]:
+def _scan(blocks: list[Any]) -> list[tuple[int, dict]]:
     """扫描块流，返回 `[(块位置, 章节条目)]`。
 
     条目形状就是 `list_sections` 的一项：`{index, kind, text, block_id}`；
@@ -99,7 +83,7 @@ def _scan(blocks: list[TaskBlock]) -> list[tuple[int, dict]]:
 
 
 def _read_range(
-    blocks: list[TaskBlock], start: int, end: int
+    blocks: list[Any], start: int, end: int
 ) -> tuple[list[dict], int, bool]:
     """读 `[start, end)` 的块，逐块 `{block_id, text}`；超预算就截断。"""
     out: list[dict] = []
@@ -130,11 +114,10 @@ def list_sections(ctx: ToolContext, args: dict | None = None) -> ToolResult:
     if task_id is None:
         return ToolResult(data=[], note="需要 task_id（先用 list_tasks 找到文献）")
 
-    with SessionLocal() as db:
-        task = _owned_task(db, ctx.user_id, task_id)
-        if task is None:
-            return ToolResult(data=[], note=_MISSING_TASK)
-        blocks = _load_blocks(db, task.id)
+    meta = agent_adapter.task_meta(user_id=ctx.user_id, task_id=task_id)
+    if meta is None:
+        return ToolResult(data=[], note=_MISSING_TASK)
+    blocks = _load_blocks(ctx.user_id, task_id)
 
     rows = _scan(blocks)
     sections = [item for _, item in rows]
@@ -165,23 +148,22 @@ def read_section(ctx: ToolContext, args: dict | None = None) -> ToolResult:
             note="需要 index（先用 list_sections 看结构）",
         )
 
-    with SessionLocal() as db:
-        task = _owned_task(db, ctx.user_id, task_id)
-        if task is None:
-            return ToolResult(data={"error": _MISSING_TASK}, note=_MISSING_TASK)
+    meta = agent_adapter.task_meta(user_id=ctx.user_id, task_id=task_id)
+    if meta is None:
+        return ToolResult(data={"error": _MISSING_TASK}, note=_MISSING_TASK)
 
-        # 读段预算：同一节第二次读直接拒，**不加载块**（省时间也省钱）。
-        # 归属放在前面只查一次主键：别人的文献仍如实说"找不到"。
-        budget = budget_for(ctx, _BUDGET_KIND)
-        key = f"sec:{task_id}:{index}"
-        allowed, why = budget.allow(key)
-        if not allowed:
-            if key in budget.stats()["keys"]:
-                return ToolResult(data=[], note=_REPEAT_NOTE)
-            # 次数/字数预算用完：沿用预算自己的说明，不假称"读过了"
-            return ToolResult(data=[], note=why)
+    # 读段预算：同一节第二次读直接拒，**不加载块**（省时间也省钱）。
+    # 归属放在前面只查一次主键：别人的文献仍如实说"找不到"。
+    budget = budget_for(ctx, _BUDGET_KIND)
+    key = f"sec:{task_id}:{index}"
+    allowed, why = budget.allow(key)
+    if not allowed:
+        if key in budget.stats()["keys"]:
+            return ToolResult(data=[], note=_REPEAT_NOTE)
+        # 次数/字数预算用完：沿用预算自己的说明，不假称"读过了"
+        return ToolResult(data=[], note=why)
 
-        blocks = _load_blocks(db, task.id)
+    blocks = _load_blocks(ctx.user_id, task_id)
 
     rows = _scan(blocks)
     if not rows:
@@ -207,7 +189,7 @@ def read_section(ctx: ToolContext, args: dict | None = None) -> ToolResult:
     budget.record(key, used)
 
     data = {
-        "task_id": task.id,
+        "task_id": task_id,
         "index": index,
         "kind": section["kind"],
         "title": section["text"],

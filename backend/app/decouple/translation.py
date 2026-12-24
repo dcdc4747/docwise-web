@@ -198,6 +198,47 @@ class TranslationBoundary:
             row = db.get(models.TranslationJob, job_id)
             return _job_to_contract(row) if row is not None else None
 
+    def get_job_by_legacy_task_id(
+        self, legacy_task_id: int
+    ) -> contracts.TranslationJob | None:
+        """按旧 ``tasks.id`` 查翻译任务（迁移期兼容映射；无则 None）。"""
+        with self._session_factory() as db:
+            row = db.scalar(
+                select(models.TranslationJob).where(
+                    models.TranslationJob.legacy_task_id == legacy_task_id
+                )
+            )
+            return _job_to_contract(row) if row is not None else None
+
+    def reset_job(
+        self,
+        job_id: int,
+        *,
+        tier: str | None = None,
+        source_lang: str | None = None,
+        target_lang: str | None = None,
+        engine: str | None = None,
+    ) -> contracts.TranslationJob:
+        """重跑同一旧任务时把任务重置回 pending（不删历史产物/绑定）。"""
+        with self._session_factory() as db:
+            job = self._require_job(db, job_id)
+            job.status = "pending"
+            job.progress = 0.0
+            job.error = None
+            job.started_at = None
+            job.finished_at = None
+            if tier is not None:
+                job.tier = tier
+            if source_lang is not None:
+                job.source_lang = source_lang
+            if target_lang is not None:
+                job.target_lang = target_lang
+            if engine is not None:
+                job.engine = engine
+            db.commit()
+            db.refresh(job)
+            return _job_to_contract(job)
+
     def list_jobs(
         self, *, document_id: int | None = None
     ) -> list[contracts.TranslationJob]:

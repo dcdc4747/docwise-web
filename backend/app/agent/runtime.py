@@ -18,7 +18,9 @@ from typing import Any
 
 from pydantic import BaseModel, create_model
 
+from ..config import settings
 from ..db import SessionLocal
+from ..decouple.adapters import agent_adapter, api_adapter
 from ..netenv import sanitize_proxy_env
 from .contracts import Scene, ToolContext, ToolSpec
 from .registry import tools_of
@@ -296,6 +298,18 @@ def _unbacked_claim(
     return True
 
 
+def _decouple_payload(collected: dict[str, Any] | None) -> dict[str, Any]:
+    """解耦开启时把本轮真实检索/块视图映射成可选追加字段（默认关闭返回空）。"""
+    if not bool(getattr(settings, "docwise_decouple_enabled", False)):
+        return {}
+    if not collected:
+        return {}
+    return api_adapter.agent_decouple_payload(
+        list(collected.get("results") or []),
+        list(collected.get("chunks") or []),
+    )
+
+
 async def run_scene(
     scene: Scene,
     question: str,
@@ -319,13 +333,14 @@ async def run_scene(
 
     prompt = question if not context_note else f"{context_note}\n\n问题：{question}"
     agent = build_agent(scene, cfg, model=model)
-    result = await agent.run(
-        prompt,
-        deps=ctx,
-        usage_limits=UsageLimits(
-            request_limit=_REQUEST_LIMIT, tool_calls_limit=_TOOL_CALL_LIMIT
-        ),
-    )
+    with agent_adapter.collect_retrieval_results() as collected:
+        result = await agent.run(
+            prompt,
+            deps=ctx,
+            usage_limits=UsageLimits(
+                request_limit=_REQUEST_LIMIT, tool_calls_limit=_TOOL_CALL_LIMIT
+            ),
+        )
 
     output, verify_notes = _run_verify(scene, ctx, result.output)
     answer = getattr(output, "answer", "") or ""
@@ -382,6 +397,7 @@ async def run_scene(
             "output_tokens": getattr(usage, "output_tokens", None),
         },
         "history_json": result.all_messages_json().decode("utf-8"),
+        **_decouple_payload(collected),
     }
 
 
@@ -508,114 +524,119 @@ async def stream_scene(
     final_sent: dict[str, str] = {}
 
     try:
-        async with agent.run_stream_events(
-            prompt,
-            deps=ctx,
-            usage_limits=UsageLimits(
-                request_limit=_REQUEST_LIMIT, tool_calls_limit=_TOOL_CALL_LIMIT
-            ),
-        ) as stream:
-            async for event in stream:
-                if isinstance(event, FunctionToolCallEvent):
-                    part = event.part
-                    if str(part.tool_name) in _DRAFT_MUTATING_TOOLS:
-                        draft_touched = True
-                    if str(part.tool_name).endswith("final_result"):
-                        # 收尾不是"查"；正文另走 args 流（见下面的 Delta 分支）
-                        continue
-                    yield {
-                        "type": "tool_call",
-                        "name": part.tool_name,
-                        "args": part.args,
-                    }
-                elif isinstance(event, FunctionToolResultEvent):
-                    name = getattr(event.part, "tool_name", "") or ""
-                    if str(name).endswith("final_result"):
-                        continue
-                    failed = isinstance(event.part, RetryPromptPart)
-                    # 优先用工具自己给的摘要（关键数字别被 400 字截断吃掉）
-                    summary = str(getattr(event.part, "summary", "") or "")
-                    full_text = summary or str(event.content)
-                    yield {
-                        "type": "tool_result",
-                        "name": name,
-                        "ok": not failed,
-                        "excerpt": full_text[:_EXCERPT_MAX],
-                    }
-                elif isinstance(event, PartDeltaEvent):
-                    delta = event.delta
-                    # 思考片段（reasoner 类模型）：单独一种事件，前端只在"过程"里显示
-                    if isinstance(delta, ThinkingPartDelta) and delta.content_delta:
-                        yield {"type": "thinking", "text": delta.content_delta}
-                    elif isinstance(delta, TextPartDelta) and delta.content_delta:
-                        yield {"type": "delta", "text": delta.content_delta}
-                    elif isinstance(delta, ToolCallPartDelta):
-                        # ⭐ 结构化输出：答案是 `final_result` 的 **JSON 参数流**。
-                        # 这里边收边剥 `answer`，把"新增的那几个字"当 delta 发出去，
-                        # 前端才会像 ChatGPT / DeepSeek 那样逐字长出来。
-                        args_delta = getattr(delta, "args_delta", None)
-                        if args_delta:
-                            key = getattr(delta, "tool_call_id", "") or "final"
-                            acc = final_args.get(key, "") + str(args_delta)
-                            final_args[key] = acc
-                            if '"answer"' in acc:
-                                now = _partial_json_string(acc, "answer")
-                                sent = final_sent.get(key, "")
-                                if len(now) > len(sent) and now.startswith(sent):
-                                    yield {"type": "delta", "text": now[len(sent) :]}
-                                    final_sent[key] = now
-                elif isinstance(event, AgentRunResultEvent):
-                    result = event.result
-                    output, verify_notes = _run_verify(scene, ctx, result.output)
-                    sources = list(getattr(output, "source_block_ids", []) or [])
-                    revisions = [
-                        {
-                            "original": getattr(item, "original", ""),
-                            "revised": getattr(item, "revised", ""),
-                            "reason": getattr(item, "reason", ""),
+        with agent_adapter.collect_retrieval_results() as collected:
+            async with agent.run_stream_events(
+                prompt,
+                deps=ctx,
+                usage_limits=UsageLimits(
+                    request_limit=_REQUEST_LIMIT, tool_calls_limit=_TOOL_CALL_LIMIT
+                ),
+            ) as stream:
+                async for event in stream:
+                    if isinstance(event, FunctionToolCallEvent):
+                        part = event.part
+                        if str(part.tool_name) in _DRAFT_MUTATING_TOOLS:
+                            draft_touched = True
+                        if str(part.tool_name).endswith("final_result"):
+                            # 收尾不是"查"；正文另走 args 流（见下面的 Delta 分支）
+                            continue
+                        yield {
+                            "type": "tool_call",
+                            "name": part.tool_name,
+                            "args": part.args,
                         }
-                        for item in (getattr(output, "revisions", []) or [])
-                    ]
-                    # 直接写进正文的操作（用户已取消"不代写"红线）
-                    ops = [
-                        {
-                            "mode": getattr(item, "mode", ""),
-                            "text": getattr(item, "text", ""),
-                            "anchor": getattr(item, "anchor", ""),
-                            "reason": getattr(item, "reason", ""),
+                    elif isinstance(event, FunctionToolResultEvent):
+                        name = getattr(event.part, "tool_name", "") or ""
+                        if str(name).endswith("final_result"):
+                            continue
+                        failed = isinstance(event.part, RetryPromptPart)
+                        # 优先用工具自己给的摘要（关键数字别被 400 字截断吃掉）
+                        summary = str(getattr(event.part, "summary", "") or "")
+                        full_text = summary or str(event.content)
+                        yield {
+                            "type": "tool_result",
+                            "name": name,
+                            "ok": not failed,
+                            "excerpt": full_text[:_EXCERPT_MAX],
                         }
-                        for item in (getattr(output, "ops", []) or [])
-                    ]
-                    ops, ops_persisted = _persist_ops_to_draft(ctx, ops)
-                    draft_touched = draft_touched or ops_persisted
-                    steps = _steps_of(result.all_messages())
-                    # 从消息历史里取**完整**工具结果来校验出处
-                    seen = _verified_block_ids(result.all_messages())
-                    usage = result.usage
-                    answer_now = getattr(output, "answer", "") or ""
-                    claim_unbacked = _unbacked_claim(
-                        answer_now, steps, ops, draft_touched
-                    )
-                    if claim_unbacked:
-                        answer_now = _UNBACKED_NOTE + answer_now
-                    yield {
-                        "type": "final",
-                        "model": cfg.model,
-                        "revisions": revisions,
-                        "ops": ops,
-                        "notes": verify_notes,
-                        "answer": answer_now,
-                        "claim_without_write": claim_unbacked,
-                        "sources": [sid for sid in sources if sid in seen],
-                        "dropped_sources": [sid for sid in sources if sid not in seen],
-                        "steps": steps,
-                        # 改过版式就让前端重拉草稿（撤销走版本历史）
-                        "draft_changed": draft_touched,
-                        "usage": {
-                            "requests": getattr(usage, "requests", None),
-                            "tool_calls": getattr(usage, "tool_calls", None),
-                        },
-                    }
+                    elif isinstance(event, PartDeltaEvent):
+                        delta = event.delta
+                        # 思考片段（reasoner 类模型）：只在"过程"里显示
+                        if isinstance(delta, ThinkingPartDelta) and delta.content_delta:
+                            yield {"type": "thinking", "text": delta.content_delta}
+                        elif isinstance(delta, TextPartDelta) and delta.content_delta:
+                            yield {"type": "delta", "text": delta.content_delta}
+                        elif isinstance(delta, ToolCallPartDelta):
+                            # ⭐ 结构化输出：答案是 `final_result` 的 **JSON 参数流**。
+                            # 这里边收边剥 `answer`，把"新增的那几个字"当 delta 发出去，
+                            # 前端才会像 ChatGPT / DeepSeek 那样逐字长出来。
+                            args_delta = getattr(delta, "args_delta", None)
+                            if args_delta:
+                                key = getattr(delta, "tool_call_id", "") or "final"
+                                acc = final_args.get(key, "") + str(args_delta)
+                                final_args[key] = acc
+                                if '"answer"' in acc:
+                                    now = _partial_json_string(acc, "answer")
+                                    sent = final_sent.get(key, "")
+                                    if len(now) > len(sent) and now.startswith(sent):
+                                        delta_text = now[len(sent) :]
+                                        yield {"type": "delta", "text": delta_text}
+                                        final_sent[key] = now
+                    elif isinstance(event, AgentRunResultEvent):
+                        result = event.result
+                        output, verify_notes = _run_verify(scene, ctx, result.output)
+                        sources = list(getattr(output, "source_block_ids", []) or [])
+                        revisions = [
+                            {
+                                "original": getattr(item, "original", ""),
+                                "revised": getattr(item, "revised", ""),
+                                "reason": getattr(item, "reason", ""),
+                            }
+                            for item in (getattr(output, "revisions", []) or [])
+                        ]
+                        # 直接写进正文的操作（用户已取消"不代写"红线）
+                        ops = [
+                            {
+                                "mode": getattr(item, "mode", ""),
+                                "text": getattr(item, "text", ""),
+                                "anchor": getattr(item, "anchor", ""),
+                                "reason": getattr(item, "reason", ""),
+                            }
+                            for item in (getattr(output, "ops", []) or [])
+                        ]
+                        ops, ops_persisted = _persist_ops_to_draft(ctx, ops)
+                        draft_touched = draft_touched or ops_persisted
+                        steps = _steps_of(result.all_messages())
+                        # 从消息历史里取**完整**工具结果来校验出处
+                        seen = _verified_block_ids(result.all_messages())
+                        usage = result.usage
+                        answer_now = getattr(output, "answer", "") or ""
+                        claim_unbacked = _unbacked_claim(
+                            answer_now, steps, ops, draft_touched
+                        )
+                        if claim_unbacked:
+                            answer_now = _UNBACKED_NOTE + answer_now
+                        yield {
+                            "type": "final",
+                            "model": cfg.model,
+                            "revisions": revisions,
+                            "ops": ops,
+                            "notes": verify_notes,
+                            "answer": answer_now,
+                            "claim_without_write": claim_unbacked,
+                            "sources": [sid for sid in sources if sid in seen],
+                            "dropped_sources": [
+                                sid for sid in sources if sid not in seen
+                            ],
+                            "steps": steps,
+                            # 改过版式就让前端重拉草稿（撤销走版本历史）
+                            "draft_changed": draft_touched,
+                            "usage": {
+                                "requests": getattr(usage, "requests", None),
+                                "tool_calls": getattr(usage, "tool_calls", None),
+                            },
+                            **_decouple_payload(collected),
+                        }
     except Exception as exc:  # noqa: BLE001 —— 流式失败要**说人话**，不是静默断流
         logger.warning("流式跑场景 %s 失败：%s", scene.id, exc)
         yield {"type": "error", "message": _human_error(exc)}

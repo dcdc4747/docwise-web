@@ -11,10 +11,9 @@
 
 from __future__ import annotations
 
-from sqlalchemy import func, select
-
 from ...db import SessionLocal
-from ...models import Task, TaskBlock
+from ...decouple.adapters import agent_adapter
+from ...models import Task
 from ..contracts import Pack, ToolResult, ToolSpec
 
 _CONFIRM_HINT = "要重新翻译，请在界面上点「重试」，或者明确说「确认重译」。"
@@ -75,35 +74,32 @@ def get_progress(ctx, args: dict | None = None) -> ToolResult:
             data="没有指定 task_id", note="需要 task_id（先用 list_tasks 找到）"
         )
 
-    with SessionLocal() as session:
-        task = session.get(Task, task_id)
-        # 归属：别人的文献一律当作「找不到」，别让模型从错误文案里猜出它存在
-        if task is None or task.user_id != ctx.user_id:
-            return ToolResult(data="找不到这篇文献", note="可能已删除，或不是你的文献")
-        blocks, translated = session.execute(
-            select(
-                func.count(TaskBlock.id),
-                # 只数有译文的块（COUNT(col) 不数 NULL）
-                func.count(TaskBlock.translated),
-            ).where(TaskBlock.task_id == task.id)
-        ).one()
-        data = {
-            "task_id": task.id,
-            "filename": task.filename,
-            "status": task.status,
-            "progress": round(float(task.progress or 0.0), 3),
-            "stage": task.stage,
-            "eta_seconds": task.eta_seconds,
-            "source_lang": task.source_lang,
-            "target_lang": task.target_lang,
-            "tier": task.tier,
-            # 页数没处算（任务表没有页数，块也不带页码），只给块数
-            "blocks": int(blocks or 0),
-            "translated_blocks": int(translated or 0),
-        }
-        if task.status == "failed":
-            # 失败原因直接给模型：用户下一句多半是「为什么失败」
-            data["error"] = (task.error_message or "")[:300]
+    # 归属：别人的文献一律当作「找不到」，别让模型从错误文案里猜出它存在
+    meta = agent_adapter.task_meta(user_id=ctx.user_id, task_id=task_id)
+    if meta is None:
+        return ToolResult(data="找不到这篇文献", note="可能已删除，或不是你的文献")
+    blocks = (
+        agent_adapter.document_blocks(user_id=ctx.user_id, task_id=task_id) or []
+    )
+    data = {
+        "task_id": meta["task_id"],
+        "filename": meta["filename"],
+        "status": meta["status"],
+        "progress": round(float(meta.get("progress") or 0.0), 3),
+        "stage": meta.get("stage"),
+        "eta_seconds": meta.get("eta_seconds"),
+        "source_lang": meta.get("source_lang"),
+        "target_lang": meta.get("target_lang"),
+        "tier": meta.get("tier"),
+        # 页数没处算（任务表没有页数，块也不带页码），只给块数
+        "blocks": len(blocks),
+        "translated_blocks": sum(
+            1 for block in blocks if block.translated is not None
+        ),
+    }
+    if meta["status"] == "failed":
+        # 失败原因直接给模型：用户下一句多半是「为什么失败」
+        data["error"] = (meta.get("error_message") or "")[:300]
 
     return ToolResult(data=data, note=_describe(data))
 

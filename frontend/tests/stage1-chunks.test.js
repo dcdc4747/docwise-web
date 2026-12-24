@@ -14,7 +14,12 @@ vi.mock('../src/auth', () => ({
 }))
 
 import { authFetch } from '../src/auth'
-import { newThread, sendAgent, threadOf } from '../src/stores/useAgent'
+import {
+  newThread,
+  sendAgent,
+  sendAgentStream,
+  threadOf,
+} from '../src/stores/useAgent'
 import {
   buildAnswerView,
   deriveRetrievalStatus,
@@ -190,5 +195,41 @@ describe('可选 chunks[] 消费（W2-D1）', () => {
     expect(legacyTurn.chunks).toEqual([])
     expect(legacyTurn.evidence).toEqual([])
     expect(legacyTurn.sources).toEqual(['p0_b1'])
+  })
+
+  it('sendAgentStream 消费 final 帧的可选 retrieval/evidence/chunks（W3-D1）', async () => {
+    const encoder = new TextEncoder()
+    const finalFrame = {
+      type: 'final',
+      answer: '流式答案',
+      sources: ['p0_b1'],
+      dropped_sources: [],
+      evidence: [
+        { block_id: 'p0_b1', legacy_block_id: 'p0_b1', page: 1, evidence_status: 'unverified' },
+      ],
+      chunks: [
+        {
+          chunk_key: 'chk:1:paragraph:1:1:abcd1234',
+          legacy_block_id: 'p0_b1',
+          page: 1,
+          evidence_status: 'unverified',
+        },
+      ],
+      retrieval: { requested: 'auto', used: 'fts', degraded: false, stages: [] },
+    }
+    const body = new ReadableStream({
+      start(controller) {
+        controller.enqueue(encoder.encode(`data: ${JSON.stringify(finalFrame)}\n\n`))
+        controller.close()
+      },
+    })
+    authFetch.mockResolvedValueOnce({ ok: true, status: 200, body })
+    await sendAgentStream('流式问题', { task_id: 1 })
+    const turn = threadOf().messages[threadOf().messages.length - 1]
+    expect(turn.text).toBe('流式答案')
+    expect(turn.retrieval.used).toBe('fts')
+    expect(turn.evidence).toHaveLength(1)
+    expect(turn.chunks).toHaveLength(1)
+    expect(turn.chunks[0].legacy_block_id).toBe('p0_b1')
   })
 })
