@@ -279,12 +279,14 @@ def test_retrieve_modes_empty_and_get_chunks_with_parent() -> None:
         )
     service = ChunksRetrievalService()
 
+    # 阶段1 开关关闭（conftest 默认）：auto/hybrid 如实走 chunk_fts，不标降级
     hybrid = service.retrieve(
         RetrievalQuery(user_id=USER_ID, query="chiral", mode="hybrid")
     )
-    assert hybrid.degraded is True
-    assert hybrid.fallback_reason == "hybrid_unavailable"
+    assert hybrid.degraded is False
+    assert hybrid.fallback_reason is None
     assert hybrid.used == "chunk_fts"
+    assert [stage["name"] for stage in hybrid.stages] == ["fts"]
 
     fts_only = service.retrieve(
         RetrievalQuery(user_id=USER_ID, query="chiral", mode="fts")
