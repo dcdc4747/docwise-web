@@ -1,0 +1,20 @@
+{
+ "scope": "stage0.2 eval set expansion to 300 (not translation test; no BabelDOC scoring)",
+ "date": "2026-12-24",
+ "deepseek": {
+  "model": "deepseek-flash",
+  "logged_successful_calls": 115,
+  "prompt_tokens": 1037067,
+  "completion_tokens": 68504,
+  "note": "thinking disabled for main generation; a few early diagnostic/retry calls are not included in this success log (about 8)."
+ },
+ "zhipu_visual": {
+  "model": "glm-4v-flash",
+  "images_this_round": 34,
+  "tokens_this_round": 105445,
+  "budget_cap_this_round": 150,
+  "pilot_images_previously": 7,
+  "cumulative_stage0_images": 41
+ },
+ "note": "No keys or PDF originals are stored in this file."
+}
