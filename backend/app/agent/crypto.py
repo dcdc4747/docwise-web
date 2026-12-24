@@ -6,6 +6,17 @@
 
 密钥来源：`DOCWISE_SECRET`（环境变量 / .env）。没有它 → 拒绝落库并明说原因，
 而不是偷偷用个写死的常量（那等于没加密）。
+
+密钥管理（D3，契约 §9；详见 `docs/stage1/D3_security.md`）：
+- **保存**：`DOCWISE_SECRET` 只放服务端 `.env`/环境变量（`.env` 在 `.gitignore`，
+  权限建议仅服务账号可读）；密文在数据库 `user_llm_configs.key_cipher`，
+  **密钥与密文不在同一位置**，不要写进仓库、日志、前端或备份脚本参数。
+- **轮换**：换 `DOCWISE_SECRET` 后旧密文 `decrypt` 返回 `None`（当作"未配置"，
+  不崩）；需要保留旧密钥时先重新加密迁移（解密→新密钥加密），再替换环境变量。
+- **恢复**：`DOCWISE_SECRET` 丢失无法解密（设计如此，不引入后门/主密钥托管）；
+  用户重新填写 Key 即可恢复。不提供"可逆的万能恢复"。
+- 明文 Key 只在请求内存里短暂存在；API 响应只回 `hint()` 掩码（末四位），
+  日志经 `app/redact.py` 统一脱敏。
 """
 
 from __future__ import annotations
@@ -14,6 +25,8 @@ import base64
 import hashlib
 import hmac
 import os
+
+__all__ = ["encrypt", "decrypt", "hint"]
 
 _NONCE = 16
 _TAG = 16
