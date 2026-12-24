@@ -621,6 +621,9 @@ def real_fixture(tmp_path, monkeypatch):
     db_url = f"sqlite:///{db_copy.as_posix()}"
     engine = create_engine(db_url, connect_args={"check_same_thread": False})
     factory = sessionmaker(bind=engine, autocommit=False, autoflush=False)
+    # 主库可能已执行过全库回填；测试副本先回到"回填前"状态，保证可重复验证。
+    with factory() as db:
+        rollback_backfill_blocks(db)
     try:
         yield {"db_copy": db_copy, "db_url": db_url, "session_factory": factory}
     finally:
@@ -736,6 +739,14 @@ def test_real_task_50_backfill_integration(real_fixture) -> None:
 
 def test_backfill_script_cli_dry_run_apply_rollback(real_fixture, tmp_path) -> None:
     db_copy = _copy_main_db(tmp_path)
+    # 主库可能已回填：先在副本上回滚，再验证 dry-run/apply/幂等/rollback 全流程。
+    con = sqlite3.connect(str(db_copy))
+    con.execute(
+        "DELETE FROM task_blocks "
+        "WHERE json_extract(layout, '$.source') = 'text-layer-backfill'"
+    )
+    con.commit()
+    con.close()
     db_url = f"sqlite:///{db_copy.as_posix()}"
     env = os.environ.copy()
     engine_python = _find_engine_python()
