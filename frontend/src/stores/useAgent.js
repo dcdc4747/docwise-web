@@ -158,6 +158,11 @@ export async function sendAgent(question, scope = {}) {
     startedAt: Date.now(),
     elapsedMs: 0,
     model: '',
+    // 阶段1 展示态（后端给了就消费，没给保持默认；D5）
+    mode: '',
+    retrieval: null,
+    evidence: [],
+    answerStatus: '',
   })
   thread.messages.push(turn)
   thread.busy = true
@@ -179,6 +184,7 @@ export async function sendAgent(question, scope = {}) {
     turn.sources = body.sources || []
     turn.dropped = body.dropped_sources || []
     turn.usage = body.usage || null
+    applyStage1Fields(turn, body)
   } catch (exc) {
     turn.error = `请求失败：${exc && exc.message ? exc.message : exc}`
   } finally {
@@ -223,6 +229,11 @@ export async function sendAgentStream(question, scope = {}) {
     startedAt: Date.now(),
     elapsedMs: 0,
     model: '',
+    // 阶段1 展示态（后端给了就消费，没给保持默认；D5）
+    mode: '',
+    retrieval: null,
+    evidence: [],
+    answerStatus: '',
   })
   thread.messages.push(turn)
   thread.busy = true
@@ -312,10 +323,22 @@ function applyEvent(turn, event) {
     // AI 改过版式：写作页据此重拉草稿（撤销走「版本」页签）
     turn.draftChanged = Boolean(event.draft_changed)
     turn.usage = event.usage || null
+    applyStage1Fields(turn, event)
     if (event.steps && event.steps.length) turn.steps = event.steps
   } else if (event.type === 'error') {
     turn.error = event.message || '模型调用失败'
   }
+}
+
+/** 阶段1 可选字段：`mode` / `retrieval` / `evidence` / `answer_status`（缺省保持默认）。 */
+function applyStage1Fields(turn, payload) {
+  if (!payload || typeof payload !== 'object') return
+  if (payload.mode) turn.mode = String(payload.mode)
+  if (payload.retrieval && typeof payload.retrieval === 'object') {
+    turn.retrieval = payload.retrieval
+  }
+  if (Array.isArray(payload.evidence)) turn.evidence = payload.evidence
+  if (payload.answer_status) turn.answerStatus = String(payload.answer_status)
 }
 
 /** 打开/关闭设置弹窗（模型列表底部的「更多设置…」走它）。 */

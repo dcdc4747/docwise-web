@@ -219,6 +219,8 @@
       </label>
       <HonestNote text="偏好存在服务端（跟着账号走，换设备也在）；本机留一份缓存，断网时照旧生效。" />
       <HonestNote v-if="prefsError" class="me-prefs-sync" :text="prefsError" />
+      <!-- 阶段1 能力与连接器状态（D5）：如实显示未启用/未配置/未授权/不可用 -->
+      <Stage1ServiceStatus />
     </section>
 
     <!-- ============================ ⑥ 管理 ============================ -->
@@ -294,6 +296,7 @@ import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from
 import { apiJson, authFetch, clearToken } from '../auth'
 import { actorText, stageText } from '../ledgerText'
 import HonestNote from '../components/HonestNote.vue'
+import Stage1ServiceStatus from '../components/Stage1ServiceStatus.vue'
 import { loadPrefs, prefsError, readLocalPrefs, savePrefs } from '../stores/usePrefs'
 
 /** 退出登录由外壳收口（`App.vue` 的 `onLogout`）：本页只负责"按一下"。 */

@@ -1,0 +1,175 @@
+/* 阶段1 前端配套样式（D5）。独立文件：受保护的 style.css 一字不改。 */
+
+.st1-answer {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.st1-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  padding: 5px 8px;
+  border: 1px solid var(--line, #e5e7eb);
+  border-radius: 8px;
+  background: var(--surface-2, #fbfcfe);
+  color: var(--ink, #1f2329);
+  font-size: var(--fs-meta, 12.5px);
+  line-height: 1.5;
+}
+
+.st1-status--ok {
+  border-color: rgba(15, 157, 88, 0.35);
+  background: rgba(15, 157, 88, 0.08);
+  color: var(--ok-ink, #0a6b3d);
+}
+
+.st1-status--warn {
+  border-color: rgba(217, 119, 6, 0.35);
+  background: rgba(217, 119, 6, 0.08);
+  color: var(--warn-ink, #8a5202);
+}
+
+.st1-status--danger,
+.st1-status--error {
+  border-color: rgba(220, 38, 38, 0.4);
+  background: rgba(220, 38, 38, 0.08);
+  color: var(--danger-ink, #a01f1f);
+}
+
+.st1-status--muted {
+  color: var(--muted, #6b7280);
+}
+
+.st1-status-label {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.st1-status-hint {
+  opacity: 0.9;
+}
+
+.st1-degraded {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 5px 8px;
+  border: 1px dashed rgba(217, 119, 6, 0.5);
+  border-radius: 8px;
+  background: rgba(217, 119, 6, 0.06);
+  color: var(--warn-ink, #8a5202);
+  font-size: var(--fs-meta, 12.5px);
+}
+
+.st1-evidence {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.st1-evidence-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  padding: 4px 8px;
+  border: 1px solid var(--line-soft, #f0f2f6);
+  border-radius: 7px;
+  background: var(--surface, #ffffff);
+  color: var(--ink, #1f2329);
+  font-size: var(--fs-meta, 12.5px);
+}
+
+.st1-evidence-page {
+  font-weight: 600;
+  color: var(--cite-fg, #3d5296);
+}
+
+.st1-evidence-status {
+  color: var(--muted, #6b7280);
+}
+
+.st1-evidence-item--ok .st1-evidence-status {
+  color: var(--ok-ink, #0a6b3d);
+}
+
+.st1-evidence-item--warn .st1-evidence-status {
+  color: var(--warn-ink, #8a5202);
+}
+
+.st1-evidence-item--danger .st1-evidence-status {
+  color: var(--danger-ink, #a01f1f);
+}
+
+.st1-evidence-source {
+  color: var(--muted, #6b7280);
+}
+
+.st1-services {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line, #e5e7eb);
+  border-radius: 10px;
+  background: var(--surface-2, #fbfcfe);
+}
+
+.st1-services-title {
+  margin: 0 0 6px;
+  font-size: var(--fs-ui, 13.5px);
+  color: var(--ink, #1f2329);
+}
+
+.st1-services-loading {
+  margin: 0 0 6px;
+  color: var(--muted, #6b7280);
+  font-size: var(--fs-meta, 12.5px);
+}
+
+.st1-services-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 4px 10px;
+}
+
+.st1-service {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 6px;
+  border-radius: 6px;
+  font-size: var(--fs-meta, 12.5px);
+  color: var(--ink, #1f2329);
+}
+
+.st1-service.is-off .st1-service-state {
+  color: var(--muted, #6b7280);
+}
+
+.st1-service.is-on .st1-service-state {
+  color: var(--ok-ink, #0a6b3d);
+  font-weight: 600;
+}
+
+.st1-connector {
+  margin: 8px 0 0;
+  font-size: var(--fs-meta, 12.5px);
+  color: var(--ink, #1f2329);
+}
+
+.st1-connector--warn {
+  color: var(--warn-ink, #8a5202);
+}
+
+.st1-connector--ok {
+  color: var(--ok-ink, #0a6b3d);
+}
