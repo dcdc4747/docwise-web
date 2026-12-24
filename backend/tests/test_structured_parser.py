@@ -182,6 +182,31 @@ def test_pages_filter_keeps_requested_pages(tmp_path, monkeypatch):
     assert [p["page"] for p in result["pages"]] == [2]
 
 
+def test_ocr_mode_clears_pixel_bbox_without_false_warnings(
+    tmp_path, monkeypatch
+):
+    pdf = _pdf(tmp_path)
+    payload = _pymupdf_payload([(1, ["扫描件识别文本"])])
+    payload["mode"] = "ocr"
+    block = payload["pages"][0]["blocks"][0]
+    block["layout"] = {
+        "unit_h": 30.0,
+        "x0": 100.0,
+        "y0": 2000.0,
+        "x1": 900.0,
+        "y1": 2100.0,
+        "page_h": 2200.0,
+    }
+    block["bbox"] = [100.0, 2000.0, 900.0, 2100.0]
+    monkeypatch.setattr(sp, "_run_engine", lambda *a: payload)
+    monkeypatch.setenv("DOCWISE_STAGE1_STRUCTURED_PARSER_PYTHON", str(tmp_path))
+    result = sp.parse_document(str(pdf))
+    assert result["status"] == "ok"
+    assert result["pages"][0]["blocks"][0]["bbox"] is None
+    assert not any("坐标异常" in w for w in result["warnings"])
+    assert result["source"]["mode"] == "ocr"
+
+
 def test_missing_source_file_returns_error(tmp_path, monkeypatch):
     monkeypatch.setenv("DOCWISE_STAGE1_STRUCTURED_PARSER_PYTHON", str(tmp_path))
     result = sp.parse_document(str(tmp_path / "missing.pdf"))

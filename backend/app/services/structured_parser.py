@@ -814,6 +814,7 @@ def _map_block_type(label: str | None, kind: str | None) -> str:
 
 def _normalize_pymupdf(payload: dict, selected: list[int] | None):
     raw_pages = payload.get("pages") or []
+    is_ocr = (payload.get("mode") or "text-layer") == "ocr"
     flat: list[dict] = []
     for rp in raw_pages:
         page_no = int(rp.get("page") or rp.get("page_no") or 1)
@@ -851,6 +852,10 @@ def _normalize_pymupdf(payload: dict, selected: list[int] | None):
                 if all(k in layout for k in ("x0", "y0", "x1", "y1"))
                 else None
             )
+            if is_ocr:
+                # OCR 那条路的 layout 是图像像素坐标，量纲与 PDF 点不同；
+                # 不换算、不冒充页内点坐标（置空，不产生假的越界告警）。
+                bbox = None
             block_type = item.get("type") or "body"
             if block_type not in _BLOCK_TYPES:
                 block_type = "body"
