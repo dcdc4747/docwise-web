@@ -166,3 +166,15 @@ B1、B2、D1–D5（见 `stage1_ownership.md` 状态列）。
 | DeepSeek 真实调用 | **0 次**（阶段1全程；无需付费审批） |
 | 全局子 Agent 占用 | **0 / 4**（B/C/D 全部释放） |
 | 模块开关默认 | 全部 `false`（仅 `DOCWISE_STAGE1_LOG_REDACT` 默认 `true`） |
+
+---
+
+## 14. 负责人拍板全部启用后的复验（2026-12-25 00:46）
+
+- 默认开关：8 个阶段1模块开关全部改 `true`（日志脱敏保持 `true`）；契约 v1.3；提交 `3cc5453`。
+- B1 主库全库回填：**inserted=2607**（15 任务），块数 4482→7089；已有 4482 行零变化（missing=0/changed=0）；`translated` 总字符 243,748 不变；二次 apply **0 新增 / 2607 skipped**；备份 `.stage1_state/backups/docwise-before-b1-20261225.db` 与脚本自动备份。详见 `enablement_record.md` §2。
+- `uv.lock`：补入 `mcp==2.4.1` / `jsonschema` 及传递依赖，`uv lock --check` 通过；提交 `3cc5453`。
+- 启用后回归：后端 **984 passed**；前端 **792 passed** + `vite build` 成功；契约闸 **90=90**；ruff 通过；泄漏扫描 **610 文件 / 0 命中**。
+- 实际服务冒烟（本地 mock DeepSeek，0 付费）：health `features` 全 true；demo 登录；任务 43 块含 `source/evidence_status`；任务 50 有 179 个回填块；Zotero `not_configured/real`；`/ask` 返回 `mode=hybrid`、`retrieval.used=hybrid_rerank`、`source_block_ids=["p0_b4"]`。详见 `enablement_record.md` §6。
+- C1/C2 未接入问答上下文，列为遗留（开关 true，服务/N52 可用；问答仍用 task_blocks + 混合检索）。
+- 推送：`stage1-implementation` 已推 origin 与 gitee；`main` 未合并。
