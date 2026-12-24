@@ -1,0 +1,36 @@
+# 阶段1 集成验收记录
+
+> 规则：A 是唯一集成方；每模块记录 commit SHA、改动文件、测试真实结果、开关默认值、回退方法与结论。**验收不过的模块默认关闭**。
+
+## 1. C1 可选结构化解析（Docling / MinerU）
+
+- 状态：**已集成**（`stage1-implementation` @ `0fed2d0`，原分支 `stage1/c1-structured-parser` @ `0830413`）
+- 交付提交：`403336b`（实现+测试）、`ff7f9ff`（OCR 坐标修正）、`0830413`（报告）
+- 修改文件：新增 `backend/app/services/structured_parser.py`、`backend/tests/test_structured_parser.py`、`docs/stage1/C1_structured_parser.md`；未改既有文件
+- 接口：`parse_document(pdf_path, *, engine="pymupdf", pages=None) -> ParseResult`；开关 `DOCWISE_STAGE1_STRUCTURED_PARSER`（**默认 false**）/ 引擎 `DOCWISE_STAGE1_STRUCTURED_PARSER_ENGINE`（默认 pymupdf）
+- 审查结论：全部新增、未碰 `engine/` 与翻译线；失败如实 `unavailable/unsupported/error`；TableRef `evidence_status` 恒 `unverified`，不冒充已验证；`SourceChannel` 已扩 `docling/mineru`（契约 v1.2）；追加字段 `schema_version/source/metrics` 已批准
+- 测试真实结果（主仓集成后）：`ruff check .` 通过；`check_contract.py` 87=87 通过；`pytest -q` **806 passed**（含 C1 25 + C2 26）
+- 回退：开关默认 false；`git revert ff7f9ff 403336b`；无迁移、无新生产依赖
+- 结论：**通过**；默认关闭，待负责人决定是否启用（Docling/MinerU 许可/体积未做 0.8 式审查，启用前需确认）
+
+## 2. C2 受控视觉补读
+
+- 状态：**已集成**（`stage1-implementation` @ `0fed2d0`，原分支 `stage1/c2-vision-read` @ `0a1a149`）
+- 交付提交：`ee55742`（实现+测试）、`0a1a149`（报告）；集成提交 `45c09a4`（merge）
+- 修改文件：新增 `backend/app/services/vision_read.py`、`backend/app/routers/vision.py`、`backend/tests/test_vision_read.py`、`docs/stage1/C2_vision_read.md`；A 集成时改 `backend/app/main.py`（注册 router）、`backend/.contract/api.json`（N52 + 总数 87）、`docs/contracts/api.md`（§2.12）、`docs/stage1/stage1_contract.md`（v1.2）
+- 接口：`POST /api/tasks/{task_id}/vision-read`（**N52**；原 N46 与既有 Agent 端点撞号已改）；开关 `DOCWISE_STAGE1_VISION_READ`（**默认 false**）；失败态 `failure_state="visual_unavailable"`、成功追加 `checks` 已批准
+- 审查结论：默认关闭时 `disabled` 且零外部请求；失败 `text=""`、`evidence_status="unverified"`、不伪造视觉证据；Key 只读配置/环境变量不打印；预算/缓存/重试有单测；未碰受保护文件与翻译线
+- 真实小样本（C 交付，免费 glm-4v-flash）：6 次图像请求 / 7,151 tokens；ok=4（cross_modal 2 / visual_only 1 / conflict 1）、invalid_response=2（如实失败）；失败注入矩阵全覆盖
+- 测试真实结果（主仓集成后）：`ruff check .` 通过；`check_contract.py` 87=87 通过；`pytest -q` **806 passed**
+- 回退：开关默认 false；`git revert ee55742`（并撤 N52 注册与 api.json 条目）；无迁移、无新依赖
+- 结论：**通过**；默认关闭（真实样本 2/6 解析失败，按可失败设计，不阻塞文本证据）
+
+## 3. 受保护未提交改动核对（每次集成必查）
+
+- `backend/tests/test_agent_core.py` sha256 = `6eeef0f383e92131876412abec64a8e1a04536db16652d1d39f1355d8df76702`
+- `frontend/src/style.css` sha256 = `d540f9cca6be2ecb76fbe7b2d3ad10872ea68d8fed045e2a5086f10d8f2bdcfe`
+- 集成 C1/C2 后哈希未变，未纳入任何提交。
+
+## 4. 待集成模块
+
+B1、B2、D1–D5（见 `stage1_ownership.md` 状态列）。
