@@ -89,6 +89,8 @@ class TranslationWorker:
         self.current_task_id: int | None = None
         # 正在处理的任务 → 取消信号（接口线程 cancel()，引擎线程轮询）
         self._cancel_tokens: dict[int, CancelToken] = {}
+        # 解耦开启时：正在处理的任务 → TranslationJob id（默认关闭时恒为空）
+        self._active_job_ids: dict[int, int] = {}
 
     # ---- 供健康检查读取的运行态 ----
     @property
@@ -293,13 +295,18 @@ class TranslationWorker:
         # 认领后立刻登记取消信号：此刻起到引擎结束，用户点"取消"都能叫停
         token = CancelToken()
         self._cancel_tokens[task_id] = token
+        job_id = self._decouple_begin(task_id) if self._decouple_enabled() else None
 
         try:
-            await self._process_claimed(task_id, token)
+            await self._process_claimed(task_id, token, job_id=job_id)
         finally:
             self._cancel_tokens.pop(task_id, None)
+            self._active_job_ids.pop(task_id, None)
 
-    async def _process_claimed(self, task_id: int, cancel: CancelToken) -> None:
+    async def _process_claimed(
+        self, task_id: int, cancel: CancelToken, *, job_id: int | None = None
+    ) -> None:
+        del job_id  # 任务级 id 已登记在 self._active_job_ids；保留参数位便于调用
         request = self._load_request(task_id)
         if request is None:
             self._persist_failure(task_id, "任务缺少 source_path，无法翻译")
@@ -440,10 +447,169 @@ class TranslationWorker:
                 task.eta_seconds = eta_seconds
                 task.stage = STAGE_TRANSLATING
                 session.commit()
+            if self._decouple_enabled():
+                job_id = self._active_job_ids.get(task_id)
+                if job_id is not None:
+                    try:
+                        from .decouple.translation import TranslationBoundary
+
+                        TranslationBoundary().update_progress(
+                            job_id, max(0.0, min(1.0, float(progress))) * 100.0
+                        )
+                    except Exception:  # noqa: BLE001 - 进度落库失败不影响翻译
+                        logger.exception(
+                            "写解耦翻译进度失败：task_id=%s", task_id
+                        )
             return True
         except Exception:  # noqa: BLE001 - 进度写不进去也不能影响翻译本身
             logger.exception("写进度失败：task_id=%s", task_id)
             return True
+
+    # ---- 解耦翻译边界（默认关闭：以下方法一个都不会被调用） ----
+    @staticmethod
+    def _decouple_enabled() -> bool:
+        from .config import settings
+
+        return bool(getattr(settings, "docwise_decouple_enabled", False))
+
+    def _decouple_begin(self, task_id: int) -> int | None:
+        """解耦开启时：确保 Document/TranslationJob 存在并置 in_progress。
+
+        只写 ``documents``（旧任务→文档身份映射，缺失时补齐）与 translation
+        三表；**不写** Evidence/Chunk/Table/ParseArtifact。失败只记日志，不影响
+        旧翻译链路。
+        """
+        try:
+            from .decouple.translation import TranslationBoundary
+            from .models import Document, Task
+
+            with SessionLocal() as session:
+                task = session.get(Task, task_id)
+                if task is None or task.user_id is None:
+                    return None
+                doc = session.scalar(
+                    select(Document).where(Document.legacy_task_id == task_id)
+                )
+                if doc is None:
+                    doc = Document(
+                        legacy_task_id=task_id,
+                        user_id=task.user_id,
+                        filename=task.filename,
+                        source_path=task.original_path,
+                        source_lang=task.source_lang or "en",
+                        target_lang=task.target_lang or "zh",
+                        status="active",
+                        archived_at=task.archived_at,
+                        deleted_at=task.deleted_at,
+                        created_at=task.created_at or utc_now(),
+                        updated_at=utc_now(),
+                    )
+                    session.add(doc)
+                    session.commit()
+                    session.refresh(doc)
+                document_id = int(doc.document_id)
+                tier = task.tier or "fast"
+                source_lang = task.source_lang or "en"
+                target_lang = task.target_lang or "zh"
+
+            boundary = TranslationBoundary()
+            job = boundary.create_job(
+                document_id=document_id,
+                legacy_task_id=task_id,
+                tier=tier,
+                source_lang=source_lang,
+                target_lang=target_lang,
+                engine="legacy-worker",
+            )
+            if job.status != "pending":
+                job = boundary.reset_job(
+                    job.translation_job_id,
+                    tier=tier,
+                    source_lang=source_lang,
+                    target_lang=target_lang,
+                    engine="legacy-worker",
+                )
+            running = boundary.mark_running(job.translation_job_id)
+            self._active_job_ids[task_id] = running.translation_job_id
+            return running.translation_job_id
+        except Exception:  # noqa: BLE001 - 登记失败不影响翻译本身
+            logger.exception(
+                "解耦翻译任务登记失败（不影响翻译本身）：task_id=%s", task_id
+            )
+            return None
+
+    def _record_decouple_result(
+        self, task_id: int, result: TranslationResult
+    ) -> None:
+        """解耦开启时：把引擎结果登记为 TranslationArtifact/Binding（不写证据表）。"""
+        try:
+            from .decouple.translation import TranslationBoundary
+
+            boundary = TranslationBoundary()
+            job = boundary.get_job_by_legacy_task_id(task_id)
+            if job is None:
+                job_id = self._decouple_begin(task_id)
+                if job_id is None:
+                    return
+                job = boundary.get_job(job_id)
+            if job is None:
+                return
+            terminal = _status_value(result.status)
+            if terminal == TaskState.COMPLETED.value:
+                bindings = [
+                    {
+                        "evidence_key": f"ev:{job.document_id}:{block.block_id}",
+                        "translated_text": block.translated,
+                        "status": "ok",
+                    }
+                    for block in result.blocks
+                    if block.translated
+                ]
+                boundary.complete_job(
+                    job.translation_job_id,
+                    translated_path=(
+                        str(result.translated_path)
+                        if result.translated_path
+                        else None
+                    ),
+                    dual_path=(
+                        str(result.dual_path) if result.dual_path else None
+                    ),
+                    bindings=bindings,
+                )
+            elif terminal == TaskState.CANCELLED.value:
+                boundary.cancel_job(job.translation_job_id, result.error)
+            else:
+                boundary.fail_job(
+                    job.translation_job_id,
+                    result.error or "translation_failed",
+                )
+        except Exception:  # noqa: BLE001 - 翻译边界失败不影响旧链路落库
+            logger.exception(
+                "解耦翻译结果落库失败（不影响旧链路）：task_id=%s", task_id
+            )
+
+    def _record_decouple_terminal(
+        self, task_id: int, error: str | None, *, cancelled: bool
+    ) -> None:
+        """解耦开启时：失败/取消只改 TranslationJob 状态，不级联任何证据。"""
+        try:
+            from .decouple.translation import TranslationBoundary
+
+            boundary = TranslationBoundary()
+            job = boundary.get_job_by_legacy_task_id(task_id)
+            if job is None:
+                return
+            if cancelled:
+                boundary.cancel_job(job.translation_job_id, error or "已取消")
+            else:
+                boundary.fail_job(
+                    job.translation_job_id, error or "translation_failed"
+                )
+        except Exception:  # noqa: BLE001
+            logger.exception(
+                "解耦翻译失败状态落库失败（不影响旧链路）：task_id=%s", task_id
+            )
 
     def _persist_result(self, task_id: int, result: TranslationResult) -> None:
         with SessionLocal() as session:
@@ -494,6 +660,9 @@ class TranslationWorker:
             blocks_total = len(result.blocks)
             blocks_translated = sum(1 for block in result.blocks if block.translated)
             pipeline_mode = result.mode
+
+        if self._decouple_enabled():
+            self._record_decouple_result(task_id, result)
 
         self._record_pipeline_events(
             task_id=task_id,
@@ -617,6 +786,9 @@ class TranslationWorker:
             session.commit()
             owner_id = task.user_id
 
+        if self._decouple_enabled():
+            self._record_decouple_terminal(task_id, error, cancelled=False)
+
         # 台账：失败也要如实记（否则台账上会"看起来一切正常"）
         record_event(
             user_id=owner_id,
@@ -642,3 +814,6 @@ class TranslationWorker:
             task.finished_at = utc_now()
             _record_history(session, task_id, TaskState.CANCELLED.value, "用户取消")
             session.commit()
+
+        if self._decouple_enabled():
+            self._record_decouple_terminal(task_id, "已取消", cancelled=True)

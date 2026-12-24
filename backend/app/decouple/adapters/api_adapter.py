@@ -14,7 +14,12 @@ from __future__ import annotations
 
 from typing import Any
 
-from ..contracts import RetrievalHit, RetrievalResult, SourceLocator
+from ..contracts import (
+    RetrievalChunk,
+    RetrievalHit,
+    RetrievalResult,
+    SourceLocator,
+)
 
 # RetrievalService 的 used 枚举 → 旧 /ask 响应的 used 词表（只做展示/兼容映射）
 _USED_TO_LEGACY = {
@@ -134,59 +139,145 @@ def hits_to_ask_items(
     return items
 
 
+def _evidence_row(hit: RetrievalHit) -> dict[str, Any]:
+    source_id = source_id_of(hit)
+    return {
+        "block_id": source_id,
+        "legacy_block_id": hit.legacy_block_id,
+        "chunk_key": hit.chunk_key,
+        "evidence_key": hit.evidence_key,
+        "page": hit.page,
+        "source": hit.source_channel,
+        "source_channel": hit.source_channel,
+        "evidence_status": hit.evidence_status,
+        "table_key": hit.table_key,
+        "table_number": hit.table_number,
+        "chunk_type": hit.chunk_type,
+        "heading_path": list(hit.heading_path or []),
+    }
+
+
+def _chunk_row(hit: RetrievalHit) -> dict[str, Any]:
+    return {
+        "chunk_key": hit.chunk_key,
+        "chunk_id": hit.chunk_id,
+        "document_id": hit.document_id,
+        "legacy_task_id": hit.legacy_task_id,
+        "legacy_block_id": hit.legacy_block_id,
+        "evidence_key": hit.evidence_key,
+        "chunk_type": hit.chunk_type,
+        "chunk_level": hit.chunk_level,
+        "parent_chunk_key": hit.parent_chunk_key,
+        "page": hit.page,
+        "table_key": hit.table_key,
+        "table_number": hit.table_number,
+        "heading_path": list(hit.heading_path or []),
+        "text": hit.text or "",
+        "markdown": hit.markdown,
+        "revision": hit.revision,
+        "source_locator": _locator_dict(hit.source_locator),
+        "source_channel": hit.source_channel,
+        "evidence_status": hit.evidence_status,
+        "flags": list(hit.flags or []),
+    }
+
+
 def hits_to_evidence(result: RetrievalResult) -> list[dict[str, Any]]:
     """`RetrievalHit[]` → 可选追加字段 `evidence[]`（保留 `legacy_block_id`）。"""
-    rows: list[dict[str, Any]] = []
-    for hit in result.items or []:
-        source_id = source_id_of(hit)
-        rows.append(
-            {
-                "block_id": source_id,
-                "legacy_block_id": hit.legacy_block_id,
-                "chunk_key": hit.chunk_key,
-                "evidence_key": hit.evidence_key,
-                "page": hit.page,
-                "source": hit.source_channel,
-                "source_channel": hit.source_channel,
-                "evidence_status": hit.evidence_status,
-                "table_key": hit.table_key,
-                "table_number": hit.table_number,
-                "chunk_type": hit.chunk_type,
-                "heading_path": list(hit.heading_path or []),
-            }
-        )
-    return rows
+    return [_evidence_row(hit) for hit in (result.items or [])]
 
 
 def hits_to_chunks(result: RetrievalResult) -> list[dict[str, Any]]:
     """`RetrievalHit[]` → 可选追加字段 `chunks[]`（只追加、保留兼容别名）。"""
-    rows: list[dict[str, Any]] = []
-    for hit in result.items or []:
-        rows.append(
-            {
-                "chunk_key": hit.chunk_key,
-                "chunk_id": hit.chunk_id,
-                "document_id": hit.document_id,
-                "legacy_task_id": hit.legacy_task_id,
-                "legacy_block_id": hit.legacy_block_id,
-                "evidence_key": hit.evidence_key,
-                "chunk_type": hit.chunk_type,
-                "chunk_level": hit.chunk_level,
-                "parent_chunk_key": hit.parent_chunk_key,
-                "page": hit.page,
-                "table_key": hit.table_key,
-                "table_number": hit.table_number,
-                "heading_path": list(hit.heading_path or []),
-                "text": hit.text or "",
-                "markdown": hit.markdown,
-                "revision": hit.revision,
-                "source_locator": _locator_dict(hit.source_locator),
-                "source_channel": hit.source_channel,
-                "evidence_status": hit.evidence_status,
-                "flags": list(hit.flags or []),
-            }
-        )
-    return rows
+    return [_chunk_row(hit) for hit in (result.items or [])]
+
+
+def _hit_from_chunk(chunk: RetrievalChunk) -> RetrievalHit:
+    """`RetrievalChunk` 视图 → `RetrievalHit`（仅用于只追加字段映射）。"""
+    locator = _locator_dict(chunk.source_locator)
+    block_id = locator.get("block_id")
+    if not block_id and chunk.evidence_key:
+        parts = chunk.evidence_key.split(":", 2)
+        if len(parts) == 3 and parts[0] == "ev" and parts[2]:
+            block_id = parts[2]
+    legacy_block_id = str(block_id) if block_id else None
+    return RetrievalHit(
+        chunk_key=chunk.chunk_key,
+        document_id=chunk.document_id,
+        text=chunk.text or "",
+        chunk_id=chunk.chunk_id,
+        legacy_block_id=legacy_block_id,
+        evidence_key=chunk.evidence_key,
+        table_key=chunk.table_key,
+        table_number=chunk.table_number,
+        page=chunk.page,
+        markdown=chunk.markdown,
+        heading_path=list(chunk.heading_path or []),
+        chunk_type=chunk.chunk_type,
+        chunk_level=chunk.chunk_level,
+        parent_chunk_key=chunk.parent_chunk_key,
+        source_locator=chunk.source_locator,
+        source_channel=chunk.source_channel,
+        evidence_status=chunk.evidence_status,
+        revision=chunk.revision,
+        flags=[],
+    )
+
+
+def chunks_to_append(chunks: list[RetrievalChunk]) -> dict[str, Any]:
+    """`RetrievalChunk[]` 块视图 → 只追加字段 `{evidence, chunks}`（无则空）。"""
+    if not chunks:
+        return {}
+    hits = [_hit_from_chunk(chunk) for chunk in chunks]
+    return {
+        "evidence": [_evidence_row(hit) for hit in hits],
+        "chunks": [_chunk_row(hit) for hit in hits],
+    }
+
+
+def agent_decouple_payload(
+    results: list[RetrievalResult] | None,
+    chunks: list[RetrievalChunk] | None = None,
+) -> dict[str, Any]:
+    """`/api/agent/chat*` 可选追加字段：`retrieval`（真实检索结果）+ `evidence/chunks`。
+
+    - 没有检索结果时不伪造 `retrieval`；没有命中/块视图时返回空字典；
+    - `evidence/chunks` 合并检索命中与工具实际读到的块视图（按 `chunk_key` 去重）。
+    """
+    results = list(results or [])
+    hits: list[RetrievalHit] = []
+    for result in results:
+        hits.extend(result.items or [])
+    for chunk in chunks or []:
+        hits.append(_hit_from_chunk(chunk))
+    deduped: list[RetrievalHit] = []
+    seen: set[str] = set()
+    for hit in hits:
+        key = hit.chunk_key or source_id_of(hit)
+        if key in seen:
+            continue
+        seen.add(key)
+        deduped.append(hit)
+    payload: dict[str, Any] = {}
+    if results:
+        last = results[-1]
+        info = result_to_ask_retrieval(last)
+        if len(results) > 1:
+            info["degraded"] = any(bool(r.degraded) for r in results)
+            info["fallback_reason"] = next(
+                (r.fallback_reason for r in results if r.fallback_reason), None
+            )
+            info["error"] = next((r.error for r in results if r.error), None)
+            info["stages"] = [
+                dict(stage)
+                for result in results
+                for stage in (result.stages or [])
+            ]
+        payload["retrieval"] = info
+    if deduped:
+        payload["evidence"] = [_evidence_row(hit) for hit in deduped]
+        payload["chunks"] = [_chunk_row(hit) for hit in deduped]
+    return payload
 
 
 def ask_append_payload(result: RetrievalResult) -> dict[str, Any]:
@@ -217,8 +308,10 @@ def table_verification_info(
 
 
 __all__ = [
+    "agent_decouple_payload",
     "ask_append_payload",
     "ask_mode",
+    "chunks_to_append",
     "hits_to_ask_items",
     "hits_to_chunks",
     "hits_to_evidence",

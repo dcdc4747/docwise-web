@@ -25,12 +25,10 @@
 from __future__ import annotations
 
 import re
-
-from sqlalchemy import select
+from typing import Any
 
 from ...blocktypes import classify, classify_blocks
-from ...db import SessionLocal
-from ...models import Task, TaskBlock
+from ...decouple.adapters import agent_adapter
 from ..contracts import Pack, ToolContext, ToolResult, ToolSpec
 
 _CAPTION = "caption"
@@ -56,27 +54,7 @@ def _as_int(value) -> int | None:
         return None
 
 
-def _owned_task(db, user_id: int, task_id: int | None) -> Task | None:
-    """按 `ctx.user_id` 取归属；不存在或不是本人的一律返回 None。"""
-    if task_id is None:
-        return None
-    task = db.get(Task, task_id)
-    if task is None or task.user_id != user_id:
-        return None
-    return task
-
-
-def _load_blocks(db, task_id: int) -> list[TaskBlock]:
-    """按写库顺序取全部块（引擎按阅读顺序写，id 升序就是块顺序）。"""
-    stmt = (
-        select(TaskBlock)
-        .where(TaskBlock.task_id == task_id)
-        .order_by(TaskBlock.id)
-    )
-    return list(db.scalars(stmt).all())
-
-
-def _text_of(block: TaskBlock) -> str:
+def _text_of(block: Any) -> str:
     """块文字：优先译文（中文用户看的就是它）。"""
     return (block.translated or block.text or "").strip()
 
@@ -87,7 +65,7 @@ def _page_hint(block_id: str) -> int | None:
     return int(match.group(1)) + 1 if match else None
 
 
-def _caption_row(block: TaskBlock) -> dict:
+def _caption_row(block: Any) -> dict:
     """`list_figures` 的一项：`{block_id, kind, text, page_hint}`。"""
     return {
         "block_id": block.block_id,
@@ -97,7 +75,7 @@ def _caption_row(block: TaskBlock) -> dict:
     }
 
 
-def _kinds_of(blocks: list[TaskBlock], regions: object = None) -> dict[str, str]:
+def _kinds_of(blocks: list[Any], regions: object = None) -> dict[str, str]:
     """一次性判出全篇块类型（与任务详情接口同一套：`classify_blocks` + regions）。
 
     `regions` 传不进来（老任务/扫描件）时，判据自动退回文字形状 + 字号，
@@ -122,7 +100,7 @@ def _kinds_of(blocks: list[TaskBlock], regions: object = None) -> dict[str, str]
 
 
 def _scan_captions(
-    blocks: list[TaskBlock], regions: object = None
+    blocks: list[Any], regions: object = None
 ) -> list[dict]:
     """扫描块流，返回图注行（形状见 `_caption_row`）。
 
@@ -137,7 +115,7 @@ def _scan_captions(
     return rows
 
 
-def _neighbor(blocks: list[TaskBlock], index: int) -> dict | None:
+def _neighbor(blocks: list[Any], index: int) -> dict | None:
     """取相邻块 `{block_id, text}`；越界（图注在首/尾）返回 None。"""
     if 0 <= index < len(blocks):
         block = blocks[index]
@@ -152,13 +130,14 @@ def list_figures(ctx: ToolContext, args: dict | None = None) -> ToolResult:
     if task_id is None:
         return ToolResult(data=[], note="需要 task_id（先用 list_tasks 找到文献）")
 
-    with SessionLocal() as db:
-        task = _owned_task(db, ctx.user_id, task_id)
-        if task is None:
-            return ToolResult(data=[], note=_MISSING_TASK)
-        blocks = _load_blocks(db, task.id)
+    meta = agent_adapter.task_meta(user_id=ctx.user_id, task_id=task_id)
+    if meta is None:
+        return ToolResult(data=[], note=_MISSING_TASK)
+    blocks = (
+        agent_adapter.document_blocks(user_id=ctx.user_id, task_id=task_id) or []
+    )
 
-    figures = _scan_captions(blocks, getattr(task, "regions", None))
+    figures = _scan_captions(blocks, meta.get("regions"))
     if not figures:
         if not blocks:
             return ToolResult(data=[], note=_NO_BLOCKS)
@@ -183,11 +162,12 @@ def read_figure(ctx: ToolContext, args: dict | None = None) -> ToolResult:
         )
     block_id = block_id.strip()
 
-    with SessionLocal() as db:
-        task = _owned_task(db, ctx.user_id, task_id)
-        if task is None:
-            return ToolResult(data={"error": _MISSING_TASK}, note=_MISSING_TASK)
-        blocks = _load_blocks(db, task.id)
+    meta = agent_adapter.task_meta(user_id=ctx.user_id, task_id=task_id)
+    if meta is None:
+        return ToolResult(data={"error": _MISSING_TASK}, note=_MISSING_TASK)
+    blocks = (
+        agent_adapter.document_blocks(user_id=ctx.user_id, task_id=task_id) or []
+    )
 
     index = None
     for pos, block in enumerate(blocks):

@@ -181,7 +181,7 @@ async def chat(
         )
     except Exception:  # noqa: BLE001 —— 台账失败不影响回答
         pass
-    return {
+    response = {
         "answer": result["answer"],
         "sources": result["sources"],
         "dropped_sources": result["dropped_sources"],
@@ -196,6 +196,11 @@ async def chat(
         "model": cfg.model,
         "config_source": cfg.source,
     }
+    # 解耦期只追加可选字段（retrieval/evidence/chunks）；旧字段与缺省行为不变
+    for key in ("retrieval", "evidence", "chunks"):
+        if result.get(key) is not None:
+            response[key] = result[key]
+    return response
 
 
 @router.post("/chat/stream")

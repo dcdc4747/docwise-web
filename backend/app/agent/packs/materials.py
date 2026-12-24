@@ -23,7 +23,8 @@ import re
 from sqlalchemy import or_, select
 
 from ...db import SessionLocal
-from ...models import Material, Task, TaskBlock
+from ...decouple.adapters import agent_adapter
+from ...models import Material
 from ...timeutil import iso_utc
 from ..contracts import Pack, ToolResult, ToolSpec
 
@@ -168,37 +169,35 @@ def create_material(ctx, args: dict | None = None) -> ToolResult:
             note="要用户确认：这次没有建卡；用户点头后带 confirm=true 再调用。",
         )
 
-    with SessionLocal() as db:
-        task = db.get(Task, task_id)
-        if task is None or task.user_id != ctx.user_id:
-            return ToolResult(data="找不到这篇文献", note="可能已删除，或不是你的")
-        block = db.scalar(
-            select(TaskBlock).where(
-                TaskBlock.task_id == task.id,
-                TaskBlock.block_id == block_id,
-            )
+    meta = agent_adapter.task_meta(user_id=ctx.user_id, task_id=task_id)
+    if meta is None:
+        return ToolResult(data="找不到这篇文献", note="可能已删除，或不是你的")
+    blocks = (
+        agent_adapter.document_blocks(user_id=ctx.user_id, task_id=task_id) or []
+    )
+    block = next((item for item in blocks if item.block_id == block_id), None)
+    if block is None:
+        return ToolResult(data="找不到这个块", note="块编号不对，或不属于这篇文献")
+    page = _page_of(block.block_id)
+    if page is None:
+        # `materials.page` 是必填列；编一个页码会印到出处芯片上，比拒绝更糟。
+        return ToolResult(
+            data="这个块推不出页码",
+            note=(
+                "块号不符合 p{页从 0 起}_b{n}，素材卡的 page 是必填、"
+                "项目规矩不编页码，所以没有建卡"
+            ),
         )
-        if block is None:
-            return ToolResult(data="找不到这个块", note="块编号不对，或不属于这篇文献")
-        page = _page_of(block.block_id)
-        if page is None:
-            # `materials.page` 是必填列；编一个页码会印到出处芯片上，比拒绝更糟。
-            return ToolResult(
-                data="这个块推不出页码",
-                note=(
-                    "块号不符合 p{页从 0 起}_b{n}，素材卡的 page 是必填、"
-                    "项目规矩不编页码，所以没有建卡"
-                ),
-            )
+    with SessionLocal() as db:
         row = Material(
             user_id=ctx.user_id,
-            task_id=task.id,
+            task_id=task_id,
             block_id=block.block_id,
             # ⭐ 四个快照字段：创建时深拷贝（删了源文献卡还在）
             text_quote=block.text,
             translated_quote=block.translated,
             page=page,
-            source_name=task.filename,
+            source_name=str(meta.get("filename") or ""),
         )
         db.add(row)
         db.commit()

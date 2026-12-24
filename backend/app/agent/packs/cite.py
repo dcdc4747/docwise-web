@@ -11,6 +11,7 @@ import json
 from sqlalchemy import select
 
 from ...db import SessionLocal
+from ...decouple.adapters import agent_adapter
 from ...models import Citation, Draft, Material
 from ..contracts import Pack, ToolResult, ToolSpec
 
@@ -67,15 +68,10 @@ def suggest_citation(ctx, args: dict | None = None) -> ToolResult:
     if not query:
         return ToolResult(data="没有关键词", note="需要 query")
 
-    # 复用检索服务（不重复造轮子）
-    from ...db import SessionLocal as SL
-    from ...services.search import search_blocks
-
-    db = SL()
-    try:
-        hits = search_blocks(db, ctx.user_id, query, limit=limit)
-    finally:
-        db.close()
+    # 复用检索适配器（跨库 scope；默认 legacy 与旧 search_blocks 等价）
+    hits = agent_adapter.search_library(
+        user_id=ctx.user_id, query=query, limit=limit
+    )
 
     items = []
     for hit in hits:
