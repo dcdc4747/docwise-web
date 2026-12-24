@@ -5,10 +5,15 @@ import logging
 import math
 import re
 
-import httpx
-
 from .config import settings
 from .netenv import sanitize_proxy_env
+from .providers import (
+    ProviderBadResponseError,
+    parse_json_object,
+)
+from .providers import (
+    chat as provider_chat,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -21,8 +26,6 @@ if _changed_proxy_keys:
     logger.info(
         "已规范出网环境：%s 里的 IPv6 去掉了方括号", "、".join(_changed_proxy_keys)
     )
-
-_DEEPSEEK_URL = (settings.deepseek_base_url or "https://api.deepseek.com").rstrip("/")
 
 # 导读的五个字段（也是"JSON 被截断时按字段抢救"的键顺序）
 _GUIDE_KEYS = (
@@ -62,29 +65,21 @@ _QA_SYSTEM_PROMPT = (
 )
 
 
-def _headers() -> dict[str, str]:
-    return {"Authorization": f"Bearer {settings.deepseek_api_key}"}
-
-
 def _chat(
     messages: list[dict],
     max_tokens: int = 2000,
     temperature: float = 0.2,
 ) -> str:
-    payload: dict = {
-        "model": settings.deepseek_model or "deepseek-chat",
-        "messages": messages,
-        "temperature": temperature,
-        "max_tokens": max_tokens,
-    }
-    resp = httpx.post(
-        f"{_DEEPSEEK_URL}/chat/completions",
-        headers=_headers(),
-        json=payload,
-        timeout=180,
+    """调用 DeepSeek（经 providers 统一层：超时/有限重试/统一异常）。"""
+    response = provider_chat(
+        messages,
+        model=settings.deepseek_model or "deepseek-chat",
+        max_tokens=max_tokens,
+        temperature=temperature,
+        timeout=180.0,
+        retry=2,
     )
-    resp.raise_for_status()
-    return resp.json()["choices"][0]["message"]["content"]
+    return response.content
 
 
 def _unescape(raw: str) -> str:
@@ -134,37 +129,72 @@ def _salvage_fields(candidate: str) -> dict:
 
 
 def _extract_json(text: str) -> dict:
-    """健壮地从一个可能带 ``` 围栏/多余文字/被截断的响应里解析出 JSON 对象。"""
-    text = text.strip()
-    if text.startswith("```"):
-        text = re.sub(r"^```[a-zA-Z]*\n?", "", text)
-        text = re.sub(r"\n?```$", "", text).strip()
-    start = text.find("{")
-    end = text.rfind("}")
-    if start == -1 or end == -1:
-        raise ValueError(f"响应中未找到 JSON：{text[:200]}")
-    candidate = text[start : end + 1]
+    """健壮地从一个可能带 ``` 围栏/多余文字/被截断的响应里解析出 JSON 对象。
+
+    统一走 `providers.json_contract.parse_json_object`
+    （围栏/前后文字/尾逗号/按字段抢救）；
+    解析失败抛 `ProviderBadResponseError`（ValueError 子类），**不返回空壳**。
+    """
     try:
-        return json.loads(candidate)
-    except json.JSONDecodeError:
-        # 去掉对象/数组尾部的逗号再试一次
-        try:
-            return json.loads(re.sub(r",\s*([}\]])", r"\1", candidate))
-        except json.JSONDecodeError as exc:
-            salvaged = _salvage_fields(candidate)
-            if salvaged:
-                logger.warning(
-                    "LLM 返回的 JSON 不完整（%s，响应 %s 字、%s 个字段可抢救）"
-                    "——已按字段抢救，缺失部分按「暂无」处理",
-                    exc,
-                    len(text),
-                    len(salvaged),
-                )
-                return salvaged
-            logger.error(
-                "LLM 返回的 JSON 无法解析也无法抢救：%s（响应 %s 字）", exc, len(text)
-            )
+        return parse_json_object(text, salvage=_salvage_fields)
+    except ProviderBadResponseError as exc:
+        logger.error(
+            "LLM 返回的 JSON 无法解析也无法抢救：%s（响应 %s 字）",
+            exc.detail or exc,
+            len(text or ""),
+        )
+        raise
+
+
+def _json_repair_enabled() -> bool:
+    """`DOCWISE_STAGE1_DEEPSEEK_JSON_REPAIR`（默认 false）：坏 JSON 是否重试一次。"""
+    return bool(getattr(settings, "docwise_stage1_deepseek_json_repair", False))
+
+
+_JSON_REPAIR_PROMPT = (
+    "上一次输出不是合法 JSON 或缺少必要字段。请只输出一个 JSON 对象，"
+    "不要任何额外文字或代码块。"
+)
+
+
+def _parse_answer_json(text: str) -> dict:
+    """问答 JSON 结构校验：`{"answer": str, "source_block_ids": [str]}`。
+
+    缺字段/类型错/空答案都按坏 JSON 处理，绝不静默返回空答案。
+    """
+    data = parse_json_object(
+        text,
+        required=("answer", "source_block_ids"),
+        types={"answer": str, "source_block_ids": list},
+    )
+    if not data["answer"].strip():
+        raise ProviderBadResponseError(
+            "模型返回了空答案。", code="schema_invalid", detail="empty answer"
+        )
+    return data
+
+
+def _chat_json(
+    messages: list[dict],
+    *,
+    max_tokens: int,
+    temperature: float,
+    parser: object | None = None,
+) -> dict:
+    """调模型 + 解析 JSON；坏 JSON 仅在 `DOCWISE_STAGE1_DEEPSEEK_JSON_REPAIR=true`
+    时重试一次（有限、不无限重试），仍失败则明确抛出。"""
+    parse = parser or _extract_json
+    try:
+        return parse(_chat(messages, max_tokens=max_tokens, temperature=temperature))
+    except ProviderBadResponseError as exc:
+        if not _json_repair_enabled():
             raise
+        logger.warning("LLM JSON 解析失败（%s），按开关重试一次", exc.code)
+    repair_messages = list(messages) + [
+        {"role": "user", "content": _JSON_REPAIR_PROMPT}
+    ]
+    content = _chat(repair_messages, max_tokens=max_tokens, temperature=temperature)
+    return parse(content)
 
 
 def _sample_blocks(
@@ -215,14 +245,15 @@ def extract_understanding(
         "请分析下面这份文献的分段文字，输出导读与术语表 JSON"
         "（source_block_ids 用 [block_id]）：\n\n" + note + labeled
     )
-    content = _chat(
+    return _chat_json(
         [
             {"role": "system", "content": _SYSTEM_PROMPT + memory_hint},
             {"role": "user", "content": user_msg},
         ],
         max_tokens=settings.docwise_understanding_max_tokens,
+        temperature=0.2,
+        parser=_extract_json,
     )
-    return _extract_json(content)
 
 
 def answer_question(
@@ -259,15 +290,15 @@ def answer_question(
             "并让出处包含该段的块标记；确实与它无关时再引用其他段落。"
         )
     user_msg = f"文献分段文字：\n\n{labeled}{focus_hint}\n\n问题：{question}"
-    content = _chat(
+    data = _chat_json(
         [
             {"role": "system", "content": _QA_SYSTEM_PROMPT + memory_hint},
             {"role": "user", "content": user_msg},
         ],
         max_tokens=1500,
         temperature=0.2,
+        parser=_parse_answer_json,
     )
-    data = _extract_json(content)
     return {
         "answer": str(data.get("answer") or ""),
         "source_block_ids": [str(x) for x in data.get("source_block_ids") or []],

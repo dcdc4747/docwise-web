@@ -627,6 +627,10 @@ def _human_error(exc: Exception) -> str:
     为什么单独一个函数：页面上直接印 `UsageLimitExceeded` + 文档链接，
     既看不懂又像崩溃；而"查得太多"其实是正常的预算保护。
     """
+    from ..providers.errors import ProviderError
+
+    if isinstance(exc, ProviderError):
+        return exc.user_message
     name = type(exc).__name__
     text = str(exc)
     if "UsageLimit" in name or "request_limit" in text or "tool_calls_limit" in text:
