@@ -1,0 +1,30 @@
+{
+ "scope": "stage0.3 baseline run against existing Q&A assistant; eval set unchanged; not 0.4",
+ "date": "2026-12-24",
+ "answer_model": "deepseek-flash",
+ "judge_model": "deepseek-flash",
+ "deepseek": {
+  "answer_calls": 310,
+  "answer_prompt_tokens": 3667435,
+  "answer_completion_tokens": 109802,
+  "answer_total_tokens": 3777237,
+  "judge_calls": 310,
+  "judge_prompt_tokens": 122904,
+  "judge_completion_tokens": 11262,
+  "judge_total_tokens": 134166,
+  "total_calls": 620,
+  "total_tokens": 3911403,
+  "answer_error_rows": 7,
+  "smoke_note": "answer calls include 10 smoke + 290 remaining samples with 10 retry calls; judge calls include 10 smoke judge + 300 final judge.",
+  "preflight_note": "one additional small preflight answer_question call was made before smoke (tokens not recorded).",
+  "model_set_other_calls": "SiliconFlow bge-m3/rerank 0 calls; Zhipu glm-4v-flash 0 images this round (cumulative stage0 images 41/150)."
+ },
+ "judge_corrections": {
+  "patched_rows": [
+   "S02-199",
+   "S02-220",
+   "S02-222"
+  ],
+  "reason": "2 empty answers (S02-220/S02-222) were mis-labeled correct by LLM judge; 1 refusal (S02-199) was mis-labeled correct; corrected deterministically before metrics."
+ }
+}

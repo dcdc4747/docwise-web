@@ -1,0 +1,300 @@
+{"sample_id": "S02-001", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选准确覆盖核心要点：无单一充分手性度量、可连续变形为镜像而不经非手性状态、需一族度量，与参考答案一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-002", "verdict": "correct", "score": 1.0, "pass": true, "reason": "换算正确，−2π rad=−360°、2π rad=360°，且保持左闭右开区间。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-003", "verdict": "correct", "score": 1.0, "pass": true, "reason": "正确指出切向与法向分量，并说明分别改变速度大小和方向，核心要点一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-004", "verdict": "partial", "score": 0.5, "pass": false, "reason": "顺序正确（先反射后绕轴旋转π），但未给出具体符号σ_xz与R_y(π)，仅泛称σ和C₂，缺少关键符号。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-005", "verdict": "correct", "score": 1.0, "pass": true, "reason": "准确说明残差等于负的缩放解向量及−(I+RA)⁻¹b，并给出推导与误差界用途，与参考答案一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-006", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "候选答案空白，未给出任何结论或前提条件。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-007", "verdict": "correct", "score": 1.0, "pass": true, "reason": "代入计算正确，4×100÷0.5=800，与参考答案一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-008", "verdict": "partial", "score": 0.5, "pass": false, "reason": "稀疏情形化为Õ(n²)及摘要界正确，但定理位操作界写成O(mn²s)、存储写成O(mns)，与参考的Õ((mn+n²)s)和Õ((m+n²)s)不符。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-009", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "参考答案给出 AGN fraction=0.805±0.043、Merger Stage=3；候选称无法读取并给出约0.79、阶段未给出，与参考答案冲突。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-010", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "参考答案给出具体数值0.343和3.423，候选称原文无数据而拒答，未覆盖核心要点。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-011", "verdict": "correct", "score": 1.0, "pass": true, "reason": "三个发射带波长6.2、7.7、11.3 µm及光度之和定义均与参考答案一致，无矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-012", "verdict": "partial", "score": 0.5, "pass": false, "reason": "纵轴比值答对，但颜色条部分称原文未提及，未给出Distance及0–12 kpc范围，缺少关键要点。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-013", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "参考答案给出具体数值26.94、91.73%、1.39%，候选却称原文无数值而拒答，属编造/未作答。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-014", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "参考答案给出4行×7列及具体行列标签，候选却称文中无相关信息，属拒答/未作答，未覆盖核心要点。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-015", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "参考答案给出明确数值21.35 dB，候选称原文无数据而拒答，未给出该结果。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-016", "verdict": "correct", "score": 1.0, "pass": true, "reason": "准确指出混用括号内外口径，并给出两种同口径重算结果（5.5×–14.5×、3.3×–9.2×），与参考答案一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-017", "verdict": "correct", "score": 1.0, "pass": true, "reason": "四个数值与参考答案完全一致，无矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-018", "verdict": "correct", "score": 1.0, "pass": true, "reason": "三组数值与提升幅度均与参考答案一致，无矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-019", "verdict": "correct", "score": 1.0, "pass": true, "reason": "Pv为ViT分支数、Pl为LLM分支数，且Pv:Pl先视觉后语言，与参考答案一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-020", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "顶部/底部重复标记颠倒：参考答案顶部为LLM分支×P_l、底部为Visual Encoder分支×P_v，候选相反；连接模块与插图注意力正确。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-021", "verdict": "correct", "score": 1.0, "pass": true, "reason": "主持人 Madeline Cohen 与人数 12 位均与参考答案一致，核心事实完整无矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-022", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选准确覆盖核心要点：律师想一次拥有全部工具却未必会用或未受培训，并补充了背景，无矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-023", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选答案与参考答案完全一致，准确给出 A-stable 条件 s≥1 和 L-stable 条件 s=k。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-024", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选答案与参考答案核心定义一致，准确表述了任意初始函数对应解趋于0即渐近稳定。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-025", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选完整覆盖梦的传达、死前演讲及人类是唯一敌人、劳动成果被偷、移除人类消除饥饿与过度劳作等要点，无矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-026", "verdict": "correct", "score": 1.0, "pass": true, "reason": "核心数值79%及四项主要任务（电子取证、法律检索、文件审阅、合同分析）均与参考答案一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-027", "verdict": "correct", "score": 1.0, "pass": true, "reason": "主持人与三位嘉宾姓名及职务均与参考答案一致，无矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-028", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选明确指出原文未提及该委员会年度预算，与参考答案一致，未编造数字。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-029", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选完整覆盖材料名称及全部七项要素，与参考答案一致，无矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-030", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选准确指出规范词为“遴选”，并说明OCR将“遴”误识为“遂”，与参考答案核心一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-031", "verdict": "correct", "score": 1.0, "pass": true, "reason": "核心定义一致：非手性分子少数低能转动态的相干叠加，分子轴期望值在实验室系描绘三维手性曲线；补充内容不矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-032", "verdict": "correct", "score": 1.0, "pass": true, "reason": "核心一致：Γ为分子轴在空间固定坐标系中期望值矢量尖端描绘的曲线，Γ=⟨R̂⟩(t)，时间取一个周期，与参考答案相符。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-033", "verdict": "partial", "score": 0.5, "pass": false, "reason": "答出M不变、K翻转为-K，但未给出关键相位因子(−1)^{J−K}，且对相位含糊其辞。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-034", "verdict": "correct", "score": 1.0, "pass": true, "reason": "核心定义与参考答案一致：两对映态可由空间反演转换，但不能由时间反演结合空间转动转换；补充内容不矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-035", "verdict": "correct", "score": 1.0, "pass": true, "reason": "核心复杂度 mn log(κ/ε) 位运算一致，仅 Õ 与 O 的记号差异，不影响事实一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-036", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选明确给出返回 (I+RA)^{-1}b，与参考答案核心一致；未提不要求A非奇异，但无矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-037", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "参考答案明确给出 LIRGs>10^11 L⊙、ULIRGs>10^12 L⊙；候选称文本缺失指数、无法确定，与事实不符。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-038", "verdict": "correct", "score": 1.0, "pass": true, "reason": "核心数值一致：最终样本67个星系，含13个双成员系统，补充细节不矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-039", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选给出[NeIII]/[NeII]线比，并具体化为15.56µm/12.81µm，与参考答案[NeIII]15/[NeII]13一致，核心事实正确。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-040", "verdict": "correct", "score": 1.0, "pass": true, "reason": "核心代理量一致：([C II]PDR+[O I])/LPAH，候选明确扣除电离贡献保留PDR成分，PAH光度定义属补充说明，无矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-041", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选答案明确指出作者隶属于浙江大学CAD&CG国家重点实验室，与参考答案一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-042", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "参考答案明确为23.4 dB，候选却称文中无相关信息并拒答，未给出正确数值。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-043", "verdict": "correct", "score": 1.0, "pass": true, "reason": "核心定义一致：为每个高斯图元分配反照率、粗糙度、金属度等物理材质属性，补充说明不构成矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-044", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选给出 Parallel Vision-Language 缩放框架，与参考答案核心一致，附加论文标题不构成矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-045", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选答案给出的仓库地址与参考答案完全一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-046", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选明确说明 Pv 为 ViT 分支数、Pl 为 LLM 分支数，顺序与参考答案一致，无矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-047", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选答案与参考答案一致，均为约79%的律所使用某种形式的AI工具。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-048", "verdict": "correct", "score": 1.0, "pass": true, "reason": "职位名称与所属机构均与参考答案一致，中英文表述对应无误。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-049", "verdict": "correct", "score": 1.0, "pass": true, "reason": "核心一致：全局Lipschitz条件下存在唯一解u(t)，定义区间为[t₀,T]（参考答案的“卅”应为T的乱码）。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-050", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选答案与参考答案核心一致：任意初始函数φ(t)对应的解y(t)满足lim y(t)=0，即零解渐近稳定。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-051", "verdict": "correct", "score": 1.0, "pass": true, "reason": "“威灵顿美人”即Willingdon Beauty的中文译名，核心事实一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-052", "verdict": "correct", "score": 1.0, "pass": true, "reason": "职务与机构均与参考答案一致，仅中英表述不同。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-053", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选答案给出1998年，与参考答案核心事实一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-054", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选答案明确给出13年，与参考答案核心事实一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-055", "verdict": "correct", "score": 1.0, "pass": true, "reason": "三个词Mechanics、Dynamics、Aesthetics均正确，中文译名一致，核心事实完全吻合。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-056", "verdict": "correct", "score": 1.0, "pass": true, "reason": "会议名称、地点圣何塞、年份2001-2004及工作坊名称均与参考答案一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-057", "verdict": "correct", "score": 1.0, "pass": true, "reason": "五个维度名称与参考答案完全一致，仅补充了框架表述，无矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-058", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选答案明确指出由雷击引发，与参考答案核心事实一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-059", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选给出中文译名《2025年AI法律格局：超越炒作》，与参考答案标题含义一致，核心事实相符。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-060", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选答案准确给出主持人 Aaron Pierce 及其身份（彭博法律负责人），与参考答案一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-061", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选答案准确给出 AALL 信息供应商关系委员会，与参考答案一致，核心事实无误。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-062", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选答案明确给出2023年，与参考答案一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-063", "verdict": "correct", "score": 1.0, "pass": true, "reason": "核心事实一致，均明确学生人数上限为不超过五人。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-064", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选答案明确给出截止时间2026年10月23日23:59:59，与参考答案完全一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-065", "verdict": "correct", "score": 1.0, "pass": true, "reason": "三项要素与参考答案完全一致：透明沟通、针对性培训、工作流程整合。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-066", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选答案明确给出12位，与参考答案一致，核心事实相符。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-067", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "候选以文本残缺为由拒答，未给出参考答案的 EJK=J(J+1)+(A/B−1)K² 表达式，属未作答。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-068", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选明确给出 τR = π，与参考答案一致，并正确说明频率公度性导致周期闭合。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-069", "verdict": "partial", "score": 0.5, "pass": false, "reason": "模2π关系正确，但Φhol取值范围写成[0,2π)，与参考答案[−π,π)不符。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-070", "verdict": "correct", "score": 1.0, "pass": true, "reason": "Cg为时间偶赝标量，Cd、Ωs、Φhol为时间奇赝标量，与参考答案完全一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-071", "verdict": "partial", "score": 0.5, "pass": false, "reason": "单位速度下平均值应等于Cd，候选误称为全局动力学量D̄；一般参数化权重应为∥Γ̇∥²，候选仅含糊说与速度有关。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-072", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "候选答案空白，未给出 R^L > 2H² 这一关键不等式。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-073", "verdict": "correct", "score": 1.0, "pass": true, "reason": "下界条件 R=2^s≥2nT（s≥1）与返回值 (I+RA)^(−1)b 均与参考答案一致，仅符号 T_A 写作 T，无实质矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-074", "verdict": "partial", "score": 0.5, "pass": false, "reason": "候选推出 R/κ−1>3，方向正确但下界过松；参考答案给出更紧的 ≥1/ε（ε≤1/2 时 ≥2），未覆盖该关键结论。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-075", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选明确给出相对残差至多为 ε/2，与参考答案核心数值一致，附加说明不构成矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-076", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "参考答案为 S ≥ 64κ²(A)n³/ε，候选写成 64κ(A)n/ε，κ 的幂次与 n 的幂次均错误。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-077", "verdict": "correct", "score": 1.0, "pass": true, "reason": "核心数值一致：从约0.27变化到约0.4，方向为增大，无矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-078", "verdict": "correct", "score": 1.0, "pass": true, "reason": "两个比值数值均与参考答案一致（0.17 和 1.5），波长标注差异不影响核心事实。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-079", "verdict": "correct", "score": 1.0, "pass": true, "reason": "三个波长 6.2、7.7、11.3 µm 与参考答案完全一致，定义表述相符。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-080", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "参考答案给出具体比值0.374和3.952，候选称原文无数据而拒答，未覆盖核心要点。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-081", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "参考答案给出具体数值2.217和0.413，候选称原文无数据而拒答，未覆盖核心要点。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-082", "verdict": "correct", "score": 1.0, "pass": true, "reason": "数值一致：128维压缩为35维（3+32），与参考答案完全吻合。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-083", "verdict": "correct", "score": 1.0, "pass": true, "reason": "Stage II 18秒、50 DDIM步，Stage III 500次迭代，关键数值均一致；额外耗时信息不矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-084", "verdict": "correct", "score": 1.0, "pass": true, "reason": "5.4分钟、GS-IR 34.4分钟、LumiGauss 95.8分钟及6×到17×加速均与参考答案一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-085", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "参考答案给出23.38和26.94，候选称原文无数据而拒答，属编造/未答对关键数值。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-086", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选给出差值0.3分及对应数值54.7与54.4，与参考答案一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-087", "verdict": "correct", "score": 1.0, "pass": true, "reason": "延迟比1.22×、内存比2.12×均与参考答案一致，无矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-088", "verdict": "correct", "score": 1.0, "pass": true, "reason": "工具名称及两项改进功能均与参考答案一致，无矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-089", "verdict": "correct", "score": 1.0, "pass": true, "reason": "核心条件一致：在相应引理条件下，对每个τ=mh（m正整数）的步长h，数值解yn满足lim yn=0即称DAP-stable；引理编号差异不影响核心事实。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-090", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选答案明确给出十二岁，与参考答案一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-091", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选答案与参考答案一致，均为13年，核心事实相符。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-092", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "候选否认Andeen是小企业主，将10年及今年出售归于Liz Reppe，与参考答案核心事实冲突。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-093", "verdict": "correct", "score": 1.0, "pass": true, "reason": "会议名称、地点圣何塞及2001-2004年份均与参考答案一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-094", "verdict": "correct", "score": 1.0, "pass": true, "reason": "用户规模2.49亿人与2030年市场规模突破万亿元均与参考答案一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-095", "verdict": "correct", "score": 1.0, "pass": true, "reason": "三个日期与参考答案完全一致，数值和单位均正确。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-096", "verdict": "correct", "score": 1.0, "pass": true, "reason": "撤离人数、烧毁房屋数、过火面积和总成本均与参考答案一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-097", "verdict": "correct", "score": 1.0, "pass": true, "reason": "通信手段（电话、信鸽、日光反射信号器）及即时成像相机1950s、红外扫描1960s均与参考答案一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-098", "verdict": "correct", "score": 1.0, "pass": true, "reason": "算式与结果一致，0.9÷0.3=3，即增大到原来的约3倍，无矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-099", "verdict": "correct", "score": 1.0, "pass": true, "reason": "三个数值0.5、1.5、0.17均与参考答案一致，波长写法差异不影响核心事实。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-100", "verdict": "correct", "score": 1.0, "pass": true, "reason": "正确计算23.38−15.25=8.13 dB并判断超过8 dB，同时如实说明数值来自题干而非原文，无编造。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-101", "verdict": "correct", "score": 1.0, "pass": true, "reason": "数值与算式均与参考答案一致：50.5−49.6=0.9，核心要点完整。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-102", "verdict": "correct", "score": 1.0, "pass": true, "reason": "延迟比1.04×→1.22×、内存比1.23×→2.12×均与参考答案一致，无矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-103", "verdict": "correct", "score": 1.0, "pass": true, "reason": "算式与结果均正确，48.0−43.9=4.1，与参考答案一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-104", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选答案给出起始页码20，与参考答案一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-105", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选答案明确给出2026年3月，与参考答案March 2026一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-106", "verdict": "partial", "score": 0.5, "pass": false, "reason": "期刊名与2026年7/8月号一致，但参考答案的页码标识为AALLSPECTRUM21，候选给出20-23页且未明确该标识，关键页码不一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-107", "verdict": "correct", "score": 1.0, "pass": true, "reason": "核心数值一致，均为不超过五人；补充指导教师信息不构成矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-108", "verdict": "correct", "score": 1.0, "pass": true, "reason": "截止时间2026年10月23日23:59:59与参考答案完全一致，附加说明不影响核心事实。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-109", "verdict": "correct", "score": 1.0, "pass": true, "reason": "核心时间2026年12月4日—12月6日与参考答案一致，附加地点不影响正确性。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-110", "verdict": "correct", "score": 1.0, "pass": true, "reason": "类别数量4类及四类用途与参考答案一致，仅译为中文，核心事实相符。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-111", "verdict": "correct", "score": 1.0, "pass": true, "reason": "学生人数上限五人、指导教师一至两名，均与参考答案一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-112", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "参考答案给出 τ:=Bt/ℏ 的定义，候选却称文中未给出、无法确定，属拒答且与参考答案矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-113", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "参考答案给出显式公式，候选称原文缺失无法读出，未给出核心公式，属未作答。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-114", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "候选未给出式(13)的具体表达式，仅称公式缺失并作描述性说明，未覆盖参考答案的核心公式。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-115", "verdict": "partial", "score": 0.5, "pass": false, "reason": "候选指出PT仅产生相位、不改变JKM标签，方向正确，但未给出(−1)^{J−M}及M→−M的关键结果，且称无法恢复。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-116", "verdict": "partial", "score": 0.5, "pass": false, "reason": "候选未给出 y_k := Σ_{i=0}^{k−1} R^i x_i 的显式公式，仅描述为 R 进制拼接/累加，方向正确但缺关键公式。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-117", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选明确给出 b_{i+1}=(b_i−M x_i)/R，与参考答案一致，并补充了整除性说明，无矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-118", "verdict": "partial", "score": 0.5, "pass": false, "reason": "答对了 R^L > 2H²，但缺少关键条件 H ≥ n^{n/2} T^n，且将 H 误述为 n·T 等高度界。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-119", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选给出的 τ 定义与参考答案完全一致，补充说明不构成矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-120", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选明确给出 M = RA + I，与参考答案一致，并补充了 R 相关性质，无矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-121", "verdict": "correct", "score": 1.0, "pass": true, "reason": "核心结论一致：x_i = b_i mod R，且补充说明未与参考答案矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-122", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "L=6n+2正确，但H应为R^{3n}，候选写成H=R^n T，关键符号不一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-123", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "参考答案为 (I+RA)^{−1}b，候选给出 (I−R⁻¹A)⁻¹b，矩阵形式与符号均不一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-124", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "候选答案空白，未给出残差表达式。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-125", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "参考答案为 R=2^{h+ℓ+1}（ℓ=⌈log₂n⌉，S=2^h），候选给出 R=2nS，数值与公式均不一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-126", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选给出 ([C II]+[O I])/L_PAH，并说明分子为中性PDR的[C II]与[O I]光度之和、分母为总PAH发射，与参考答案核心一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-127", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选准确说明fPDR是中性PDR对总[C II]发射的贡献比例，与参考答案核心定义一致，无矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-128", "verdict": "correct", "score": 1.0, "pass": true, "reason": "核心公式 ([C II]+[O I])/L_PAH 与参考答案一致，含义（PDR 的 [C II] 与 [O I] 光度之和除以总 PAH 发射）也一致，补充细节不矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-129", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选答案正确列出 albedo、roughness、metallic 三个分量及取值范围，与参考答案核心一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-130", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选明确F为逐点5维PBR属性（3维反照率+粗糙度+金属度），且X保持固定，与参考答案一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-131", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选指出35维、3维RGB采样与32维视角源one-hot拼接，与参考答案R^{3+32}及构成一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-132", "verdict": "correct", "score": 1.0, "pass": true, "reason": "权重取值1:1:3与参考答案(1,1,3)一致，提高metallic权重的原因也一致，核心要点完整。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-133", "verdict": "correct", "score": 1.0, "pass": true, "reason": "准确说明 Pv 为 ViT 分支数、Pl 为 LLM 分支数且顺序为先 ViT 后 LLM，与参考答案核心一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-134", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选明确给出沿序列维将可学习前缀拼接到K、V之前的构造公式，与参考答案核心一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-135", "verdict": "correct", "score": 1.0, "pass": true, "reason": "覆盖λm∈[0,1]插值作用、抑制过早集中及主实验λv=0、λℓ=0.1，与参考答案一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-136", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选准确说明ωb为序列b的权重、nb为有效目标token数，并指出归一化降低长回答主导性且保留更多监督量，与参考答案一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-137", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "公式括号错误：参考答案为100(N_CM+0.5N_IG)/525，候选写成(100N_CM+0.5N_IG)/525，系数含义不一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-138", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选答案与参考答案完全一致，h为步长，A、B、D为k×k实矩阵。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-139", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选准确说明s为实数标量参数、I_k为k阶单位矩阵，与参考答案一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-140", "verdict": "partial", "score": 0.5, "pass": false, "reason": "指出由方括号向量与D乘向量两部分相减组成，方向正确，但未给出g_1 1−g_0 1等具体分量，关键符号缺失。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-141", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选答案与参考答案完全一致，正确给出唯一特征值k−s及σ[A]={k−s}。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-142", "verdict": "correct", "score": 1.0, "pass": true, "reason": "u∈[0,1]一致；JZ_{n+u}表示t=t_0+(i+u)h处数值解，与参考答案核心一致，附加细节不矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-143", "verdict": "correct", "score": 1.0, "pass": true, "reason": "三个英文词Mechanics、Dynamics、Aesthetics与参考答案完全一致，中文译名不影响核心事实。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-144", "verdict": "correct", "score": 1.0, "pass": true, "reason": "核心含义一致，均指生成式人工智能；英文全称措辞略有差异但不影响核心事实。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-145", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选答案与参考答案核心一致，均指出Table I汇总BC省往年野火的范围与成本。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-146", "verdict": "partial", "score": 0.5, "pass": false, "reason": "基函数类型答对（整数J的Wigner D函数），但未给出归一化系数√((2J+1)/(8π²))，称无法回答，缺少关键要点。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-147", "verdict": "partial", "score": 0.5, "pass": false, "reason": "h_d 的 κ(r·B) 与参考答案一致，但 h_g 未给出三阶导数混合积/∥Γ˙∥⁶ 的明确定义，且误写为 κ²τ（应为 κ²α），关键公式缺失。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-148", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "参考答案给出具体数值0.374和1.771，候选称原文无数据行而拒答，未覆盖核心要点。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-149", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "参考答案给出具体数值1.193和4.503，候选称原文无数据而拒答，未覆盖核心要点。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-150", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "参考答案给出数值4.491，候选称原文无数据而拒答，未给出正确数值。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-151", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "参考答案给出数值4.314，候选称原文无数据而拒答，未给出正确数值，属编造/答非所问。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-152", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "参考答案给出具体数值0.337和0.296，候选称原文无数据而拒答，未覆盖核心要点。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-153", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "参考答案给出具体数值0.808和0.302，候选称原文无数据而拒答，属未作答。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-154", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "参考答案给出具体数值0.360和1.560，候选未作答且称原文无表格内容，属拒答，与参考答案不符。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-155", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "参考答案给出具体数值1.072和4.612，候选称原文无数据而拒答，属编造/未作答，与答案不符。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-156", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "参考答案给出具体数值4.595，候选称文中无数据而拒答，未覆盖核心要点。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-157", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "参考答案给出具体数值4.537，候选未作答并称文本无数据，属拒答而非正确回答。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-158", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "参考答案给出具体数值0.326和0.336，候选却称无相关信息、无法作答，属拒答而非正确回答。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-159", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "参考答案给出具体数值0.708和0.293，候选却称文本无相关信息、无法作答，属拒答而非答对。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-160", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "参考答案给出具体数值0.396和2.385，候选称原文无数据而拒答，未覆盖核心要点。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-161", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "参考答案给出具体数值1.528和3.562，候选称原文无数据而拒答，未覆盖核心要点。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-162", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "参考答案给出具体数值3.458，候选却称原文无数据而拒答，未覆盖核心事实。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-163", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "参考答案给出具体数值3.196，候选称原文无数据而拒答，未给出该值，属未作答。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-164", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "参考答案给出具体数值0.367和0.359，候选称无相关信息并拒答，属编造/未作答。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-165", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "参考答案给出具体数值1.103和0.347，候选称原文无数据而拒答，属编造/未作答，与参考答案不符。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-166", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "参考答案给出具体数值0.467和2.594，候选称原文无数据而拒答，未覆盖核心要点。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-167", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "参考答案给出具体数值1.998和5.393，候选却称无相关信息、无法作答，属拒答而非答对。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-168", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "参考答案给出数值5.340，候选称文本无数据而拒答，未给出正确数值，属编造/无法作答。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-169", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "参考答案给出具体数值4.823，候选称原文无数据而拒答，未给出该值，属未作答。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-170", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "参考答案给出具体数值0.464和0.417，候选称无数据无法作答，属拒答而非正确回答。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-171", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "参考答案给出具体数值1.867和0.446，候选称无相关信息、无法确定，属拒答而非答对。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-172", "verdict": "partial", "score": 0.5, "pass": false, "reason": "候选指出文本未给表格写法，但已提到约5.4分钟及括号内外口径，未给出括号内10.4，缺关键数值。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-173", "verdict": "partial", "score": 0.5, "pass": false, "reason": "候选给出34.4分钟，但未给出表格中的29.8(34.4)完整数值，且误称来自正文而非表格。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-174", "verdict": "partial", "score": 0.5, "pass": false, "reason": "候选给出95.8分钟，但缺少括号外78.4的材料估计时间，且未确认表格数值。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-175", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "参考答案明确为22.4，候选称无法得知并拒答，未给出该数值，属编造/回避。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-176", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "参考答案给出具体数值，候选却称原文无数据并拒答，属编造/未作答，与参考答案矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-177", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "参考答案给出具体数值，候选称无法作答，未覆盖核心要点。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-178", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选给出的 All=49.6、OCR=75.6 与参考答案完全一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-179", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选答案与参考答案数值完全一致，均为50.1。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-180", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选答案与参考答案数值完全一致，均为50.3。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-181", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选答案与参考答案数值一致，均为54.7。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-182", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选答案与参考答案数值完全一致，均为63.0。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-183", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选答案给出的 General=46.4、All=54.4 与参考答案完全一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-184", "verdict": "partial", "score": 0.5, "pass": false, "reason": "颜色与τ=0深蓝、黄色终点正确，但将τR=π误写为τ_p，关键取值不一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-185", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选答案准确覆盖了三个笛卡尔分量在一个周期内的时间演化及插图显示傅里叶频率两个核心要点。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-186", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选明确指出两种操作下单位切向量反向、n×Γ̂̇随之翻转，与参考答案核心一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-187", "verdict": "correct", "score": 1.0, "pass": true, "reason": "面板对应关系及三条曲线含义均与参考答案一致，无矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-188", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "候选称无法回答坐标轴标签和颜色，未给出参考答案的τ、χ̂X/Y/Z及蓝绿、蓝黄配色，属拒答且与参考答案不符。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-189", "verdict": "partial", "score": 0.5, "pass": false, "reason": "答对了(a)(b)反射关联、(b)(c)运动反转关联，但未给出三个面板分别对应|ψ⟩(1)(2)(3)，称符号缺失无法确定。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-190", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "参考答案明确给出橙色线表示及面板(a)横轴标签，候选却称原文无相关信息，属拒答且与参考答案冲突。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-191", "verdict": "correct", "score": 1.0, "pass": true, "reason": "两种方法（同心环、方形孔径网格）及各面板孔径尺寸（1 kpc环宽/8 kpc最大半径、2 kpc方格、7.5″）均与参考答案一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-192", "verdict": "correct", "score": 1.0, "pass": true, "reason": "左、中面板为Spitzer/IRS且13.3 µm，右面板为Herschel/PACS且7.5″孔径网格，核心要点一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-193", "verdict": "correct", "score": 1.0, "pass": true, "reason": "面板(b)(c)(d)对应0-2、2-5、5-8 kpc及13.2 µm归一化均与参考答案一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-194", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选答案准确指出黑色表示完全中性、红色表示完全电离，与参考答案核心一致；附加的 log(U)=2 信息不构成矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-195", "verdict": "correct", "score": 1.0, "pass": true, "reason": "左右面板的 PAH 比值与参考答案完全一致，线比写法差异不影响核心事实。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-196", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选准确覆盖AGN核区比值升高（中性PAH）与星暴核区比值较低（电离PAH）两个核心要点，无矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-197", "verdict": "correct", "score": 1.0, "pass": true, "reason": "左右面板横轴比值与参考答案一致，背景点代表完整样本并按银心距离颜色编码，核心要点均覆盖。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-198", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选准确指出图B.1与图3相同，且光谱按LIR（总红外光度）堆叠，核心要点一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-199", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "候选称给定文本没有图表数值而未作答，未给出参考答案要求的四项指标数值，按严格通过标准判 incorrect（复核修正）", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-200", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选完整列出三个阶段：几何提取、条件特征扩散、联合PBR蒸馏，与参考答案顺序和名称一致，补充细节无矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-201", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "参考答案为 Google real-world dataset，候选将其等同于 Google Scanned Objects (GSO)，数据集名称错误。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-202", "verdict": "correct", "score": 1.0, "pass": true, "reason": "正确指出与 Fig. B.1 相同，并按 sSFR 堆叠光谱，核心要点一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-203", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选答案准确覆盖了数据集名称 NeRF-Synthetic 及新光照下一致 relighting 的效果，与参考答案一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-204", "verdict": "correct", "score": 1.0, "pass": true, "reason": "左右面板内容及PSNR指标均与参考答案一致，无矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-205", "verdict": "correct", "score": 1.0, "pass": true, "reason": "上排重光照、下排材质属性及从左到右albedo、roughness、metallic均与参考答案一致，metalness与metallic同义。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-206", "verdict": "correct", "score": 1.0, "pass": true, "reason": "左右面板内容与参考答案一致，补充的PSNR细节不构成矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-207", "verdict": "partial", "score": 0.5, "pass": false, "reason": "左右模型类别及左侧locked seesaw正确，但右侧视觉元素答成多组方块与箭头，未答出expandable seesaw。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-208", "verdict": "correct", "score": 1.0, "pass": true, "reason": "两面板横纵轴及标签、颜色、标记形状含义均与参考答案一致，额外细节不构成矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-209", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选答案准确指出与 Fig. B.1 相同，并按 merger stage（并合阶段）数值堆叠，与参考答案核心要点一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-210", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选答案准确覆盖了上、下面板分别对应的区域及对比用途，与参考答案核心事实一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-211", "verdict": "correct", "score": 1.0, "pass": true, "reason": "三项图形/颜色均与参考答案一致，额外补充不影响核心事实。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-212", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "参考答案明确给出图1为Liz Reppe头像及职务，候选却称无信息而拒答，属编造/未作答。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-213", "verdict": "correct", "score": 1.0, "pass": true, "reason": "职务、机构与地点均与参考答案一致，无矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-214", "verdict": "correct", "score": 1.0, "pass": true, "reason": "三种成分（冷/暖/热）及对应颜色（青/橙/黄）均与参考答案一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-215", "verdict": "correct", "score": 1.0, "pass": true, "reason": "紫色曲线为PAH特征、蓝色曲线为原子与分子发射线，与参考答案完全一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-216", "verdict": "correct", "score": 1.0, "pass": true, "reason": "左右面板星系类型及阈值0.4均正确，右面板用>而非≥属边界表述差异，核心一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-217", "verdict": "correct", "score": 1.0, "pass": true, "reason": "纵轴线比与横轴投影银心距均与参考答案一致，表述差异不影响核心事实。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-218", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选答案与参考答案一致，均指出符号约定与 Fig. 4 相同。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-219", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选答案完整覆盖中性PAH、低电离、小尺寸及logU=0四个核心要点，与参考答案一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-220", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "候选答案为空（系统未返回可解析的 JSON 答案），按通过标准判 incorrect（确定性修正）", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-221", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "候选答案空白，未给出任何内容，无法覆盖参考答案要点。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-222", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "候选答案为空（系统未返回可解析的 JSON 答案），按通过标准判 incorrect（确定性修正）", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-223", "verdict": "correct", "score": 1.0, "pass": true, "reason": "覆盖星暴与AGN的径向比值变化及AGN影响延伸至约5 kpc的核心要点，无矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-224", "verdict": "correct", "score": 1.0, "pass": true, "reason": "覆盖66个GOALS星系加NGC 5395、13个双成员系统及增强AGN代表性等核心要点，无矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-225", "verdict": "correct", "score": 1.0, "pass": true, "reason": "覆盖εPE定义、观测示踪、两类星系随银心距增加及辐射场减弱主因，并正确说明11.3/7.7相关、6.2/7.7恒定非主因。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-226", "verdict": "correct", "score": 1.0, "pass": true, "reason": "PSNR从34.66降至29.79一致，且正确说明该信号为离散角度索引、关联视角与高光、区分albedo与烘焙高光。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-227", "verdict": "correct", "score": 1.0, "pass": true, "reason": "准确指出唯一per-scene步骤为短时目标驱动蒸馏、每场景5.4分钟，并给出GS-IR 34.4分钟、LumiGauss 95.8分钟及6–17倍加速，核心要点一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-228", "verdict": "partial", "score": 0.5, "pass": false, "reason": "正确指出绕过蒸馏的视觉问题（刚性约束、albedo残留高光、metallic/relighting结构伪影），但未给出24.43与26.46的PSNR数值，仅称文本缺失。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-229", "verdict": "correct", "score": 1.0, "pass": true, "reason": "三个领域的最佳配置及相对1:1的提升数值均与参考答案一致，无矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-230", "verdict": "correct", "score": 1.0, "pass": true, "reason": "latency 1.22×、memory 2.12×、参数增3.6%、FLOPs增266.8%均与参考答案一致，页码差异不影响核心事实。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-231", "verdict": "correct", "score": 1.0, "pass": true, "reason": "覆盖最年长、脾气最坏、唯一从不笑，以及私下忠于Boxer、周日小围场并肩吃草不交谈等核心要点，无矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-232", "verdict": "correct", "score": 1.0, "pass": true, "reason": "覆盖起点、纽约市律师协会受聘非图书馆员、攻读硕士进入法律图书馆、1998年回纽约县地方检察官办公室及现任图书馆服务主任等核心要点，无矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-233", "verdict": "correct", "score": 1.0, "pass": true, "reason": "核心要点完全一致：弥合的三领域及帮助的三类人群均与参考答案相符，仅“研究者/研究人员”措辞差异。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-234", "verdict": "correct", "score": 1.0, "pass": true, "reason": "三个理论、五维机制及四个实现路径维度均与参考答案一致，补充引言表述不构成矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-235", "verdict": "correct", "score": 1.0, "pass": true, "reason": "成因与关键性均与参考答案一致，补充的损害不可容忍表述不矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-236", "verdict": "correct", "score": 1.0, "pass": true, "reason": "准确覆盖表II与第9页要点：反射下Cg、Cd均变号，时间反演下Cg不变、Cd变号；并正确说明Cg为时间偶赝标量、Cd/Ωs/Φhol为时间奇赝标量及真假手性含义。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-237", "verdict": "correct", "score": 1.0, "pass": true, "reason": "三个领域最佳配置及数值均正确，指出4:4总体平均50.5最高但各领域并非最优，与参考答案一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-238", "verdict": "correct", "score": 1.0, "pass": true, "reason": "覆盖第2页AI blob与快速开发难评估、需培训整合，及第3页KM Advisory Board早期实时反馈塑造Bloomberg Law Answers，结论一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-239", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选答案完整覆盖了Piper & Marbury LLP、1998年回到公共服务部门、纽约县地方检察官办公室及现任图书馆服务主任等核心要点，与参考答案一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-240", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "候选答案空白，未给出任何证明链或Eq.(8)结论。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-241", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "参考答案给出0.805±0.043与0.374；候选称表中无数据无法读取，并给出0.79，与参考答案冲突且未答出比值。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-242", "verdict": "partial", "score": 0.5, "pass": false, "reason": "三类方程及连续扩展对象正确，但提出者误为Zhang和Zhao[35]，参考答案为Sommeijer、Couzy和van der Houwen[26]。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-243", "verdict": "correct", "score": 1.0, "pass": true, "reason": "主持人及三位嘉宾姓名、机构、职务均与参考答案一致，仅Brian Blaho职务多“全球”二字，不影响核心事实。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-244", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选人准确覆盖了协调人、反馈最有价值的阶段以及所塑造和改进的AI工具与功能，核心事实一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-245", "verdict": "correct", "score": 1.0, "pass": true, "reason": "人数、指导教师、跨校组队要求及截止时间均与参考答案一致，无矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-246", "verdict": "correct", "score": 1.0, "pass": true, "reason": "时间、待定标注及北京地点均与参考答案一致，附加活动描述不构成矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-247", "verdict": "correct", "score": 1.0, "pass": true, "reason": "核心要点一致：低能转动态相干叠加、分子轴期望值描出三维手性曲线、手性为动力学性质而非平衡结构性质；仅“旋转/转动”措辞差异。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-248", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选明确指出 hg 在运动反转下不变（偶）、hd 变号（奇），并说明 hd 由副法向量 B 构造，与参考答案核心一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-249", "verdict": "correct", "score": 1.0, "pass": true, "reason": "给出κ=‖A‖‖A⁻¹‖及奇异值比等价形式，并说明刻画线性系统敏感程度，核心一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-250", "verdict": "correct", "score": 1.0, "pass": true, "reason": "PAHs指多环芳烃，碳质颗粒吸收紫外光子，3至17微米振动特征重辐射，核心要点一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-251", "verdict": "correct", "score": 1.0, "pass": true, "reason": "准确给出 RCW 全称、PointInfinity 双流结构及解耦作用，与参考答案核心一致，补充细节无矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-252", "verdict": "correct", "score": 1.0, "pass": true, "reason": "准确指出由32维one-hot视角源指示器o构成，并说明其作为离散角度索引使网络关联观察方向与镜面反射响应，核心要点一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-253", "verdict": "correct", "score": 1.0, "pass": true, "reason": "准确说明Pv为ViT分支数、Pl为LLM分支数及先后顺序，并指出共享骨干权重、仅KV前缀区分，核心要点齐全。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-254", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选准确说明前缀仅加在key/value序列前，query无前缀，注意力只返回原L个位置状态，与参考答案一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-255", "verdict": "correct", "score": 1.0, "pass": true, "reason": "完整覆盖参考答案要点：工具开发过快、供应商快速推进功能致难以评估，以及律师想一次性拥有全部工具却不知如何使用或缺乏培训，并保留英文原词。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-256", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选答案与参考答案完全一致，准确给出 A-stable 条件 s≥1 和 L-stable 条件 s=k，并保留英文术语。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-257", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选正确解释为获奖的中白猪公猪，并指出指老Major，保留英文原词，核心要点一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-258", "verdict": "correct", "score": 1.0, "pass": true, "reason": "保留原词“seismic shift”，并准确解释为根本性剧烈转变及改变信息创造、消费与应用方式，与参考答案一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-259", "verdict": "correct", "score": 1.0, "pass": true, "reason": "准确解释MLIS为图书馆与信息科学硕士，并说明其读完法学院数年后攻读、毕业后一直在Jackson Walker工作，核心要点一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-260", "verdict": "correct", "score": 1.0, "pass": true, "reason": "三个英文原词及中文解释均正确，并说明其为理解游戏的形式化方法，与参考答案一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-261", "verdict": "correct", "score": 1.0, "pass": true, "reason": "准确给出两个英文原词及含义，与参考答案核心要点一致，补充说明不构成矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-262", "verdict": "correct", "score": 1.0, "pass": true, "reason": "准确区分central route与peripheral route，并说明中心路径重逻辑论据、边缘路径依赖视觉情绪信源等外围因素，核心要点一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-263", "verdict": "correct", "score": 1.0, "pass": true, "reason": "术语与含义均与参考答案一致，准确覆盖核心要点。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-264", "verdict": "correct", "score": 1.0, "pass": true, "reason": "两个术语的定义均与参考答案核心要点一致，无矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-265", "verdict": "correct", "score": 1.0, "pass": true, "reason": "定义、代理量公式及L[C II],PDR与LPAH含义均与参考答案一致，仅补充细节，无矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-266", "verdict": "correct", "score": 1.0, "pass": true, "reason": "准确指出作者、网站及79%律所使用AI的核心数据，与参考答案一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-267", "verdict": "correct", "score": 1.0, "pass": true, "reason": "准确给出AALL全称及中文名，并说明2026年3月在Legalweek赞助专题讨论，核心要点一致，补充细节无矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-268", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选指出术语未直接出现，但准确给出“人工智能一团糟”的含义，核心要点与参考答案一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-269", "verdict": "correct", "score": 1.0, "pass": true, "reason": "准确说明该委员会性质、由Madeline Cohen主持监管、12位律所图书馆员与KM专业人士及提供战略见解等核心要点，无矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-270", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选准确说明三级赛制依次为校级初赛、赛区选拔赛、全国总决赛，核心要点与参考答案一致，补充细节不构成矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-271", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选答案完整覆盖参考答案的核心要点，包括提交“人工智能工具使用说明”及需说明的各项内容，无矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-272", "verdict": "correct", "score": 1.0, "pass": true, "reason": "准确覆盖两机构核心职责：专项组组织核查并提出处理建议，领导小组审定取消资格或撤销奖项等事项，无矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-273", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选答案与参考答案一致，明确指出原名为“数媒竞赛”。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-274", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选指出末词应为“AI”而非误识的“Al”，与参考答案核心一致；虽称无直接信息，但结论正确。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-275", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选明确指出应为“Law firms”，并说明OCR漏识首字母L，与参考答案核心一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-276", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选正确指出应为“AI-Driven”，整句拼写与参考答案一致，并说明OCR将I误识为l。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-277", "verdict": "correct", "score": 1.0, "pass": true, "reason": "正确给出两个产品名 Expert Witness Search 与 Executive Order Tracker，与参考答案一致，并指出 OCR 误识。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-278", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "参考答案给出正确写法〔2026〕，候选却称无法确定，未给出正确写法，属未作答。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-279", "verdict": "partial", "score": 0.5, "pass": false, "reason": "候选指出文本无更正依据并推测可能为 mail@cmit.cn，但未确认正确邮箱，属含糊/缺关键要点。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-280", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "参考答案明确给出完整说明为“订阅号：CMIT”，候选却称无法确认、需对照原页，未给出该结论。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-281", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选明确指出“波”为误识、正确应为“及”，与参考答案核心一致，补充缺“会”字不构成矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-282", "verdict": "correct", "score": 1.0, "pass": true, "reason": "正确指出5.4分钟为括号外材料估计时间、10.4分钟为含初始3DGS重建的端到端总时间，并指出正文与表格口径冲突。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-283", "verdict": "incorrect", "score": 0.0, "pass": false, "reason": "参考答案指出文本未给出地址邮编、无法回答；候选却编造具体地址邮编，属外部补充。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-284", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选同样指出文本未提及代码仓库或GitHub链接，无法确认，与参考答案一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-285", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选明确回答否，指出表A.1未列氧丰度，并列出与参考答案一致的各列，核心事实一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-286", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选明确指出论文未报告GPU型号与显存峰值，与参考答案一致，未编造数值。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-287", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选明确指出论文未报告总GPU卡时，并说明仅有资源配置与训练配方，与参考答案一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-288", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选明确指出文章未列出12位成员姓名与任期，与参考答案一致，仅补充了协调人信息，无矛盾。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-289", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选明确指出前三页未交代梦的具体内容，与参考答案一致，未编造。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-290", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选明确指出文章未提供年龄或出生年份，与参考答案一致，并说明仅有任职年份等信息。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-291", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选明确指出文档未提及数据集名称与样本量，与参考答案一致，未编造。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-292", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选明确指出原文未提供h-index及外部数据库数据，无法作答，与参考答案一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-293", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选明确指出文献无相关数据、无法预测，与参考答案的拒答一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-294", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选明确指出文本无相关信息，样本仅来自GOALS，未提供样本外星系名称及距离，与参考答案的无法回答一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-295", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选如实指出文本未提供代码仓库、许可证及下载链接，与参考答案的无法回答一致，未编造。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-296", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选明确指出文本无相关信息，仅报告1B/2B/8B规模，无法预测100B或2027年结果，与参考答案一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-297", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选如实指出原文仅涉及2026年7/8月期，未提供2027年信息，与参考答案一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-298", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选如实指出文本仅含前几页、第4页起未提供，无法复述后续情节，与参考答案一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-299", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选如实指出附件1未随通知提供、无法给出技术规范全文，与参考答案的不可答结论一致。", "judge_model": "deepseek-flash", "judge_error": ""}
+{"sample_id": "S02-300", "verdict": "correct", "score": 1.0, "pass": true, "reason": "候选如实指出原文未提供2027年采用率预测数据，与参考答案的无法回答一致，未编造数值。", "judge_model": "deepseek-flash", "judge_error": ""}

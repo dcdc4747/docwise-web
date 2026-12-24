@@ -1,0 +1,37 @@
+{
+ "smoke_ids": [
+  "S02-011",
+  "S02-012",
+  "S02-013",
+  "S02-016",
+  "S02-019",
+  "S02-023",
+  "S02-025",
+  "S02-026",
+  "S02-283",
+  "S02-294"
+ ],
+ "answers_written_before_judge": true,
+ "answer_input_fields": [
+  "question",
+  "document_context_only"
+ ],
+ "reference_answer_or_evidence_passed_in_answer_stage": false,
+ "forbidden_fields_in_smoke_answers": [],
+ "empty_or_error_answers": 0,
+ "judge_rows": 10,
+ "judge_errors": 0,
+ "smoke_verdicts": {
+  "S02-026": "correct",
+  "S02-011": "correct",
+  "S02-023": "correct",
+  "S02-013": "incorrect",
+  "S02-012": "partial",
+  "S02-025": "correct",
+  "S02-019": "correct",
+  "S02-016": "correct",
+  "S02-283": "incorrect",
+  "S02-294": "correct"
+ },
+ "note": "冒烟 10 条仅用于链路校验；最终全量判分在 300 条答案全部锁定后重新执行，冒烟与全量同一批 10 条判分一致率 10/10。"
+}
