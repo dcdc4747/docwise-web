@@ -97,3 +97,15 @@ B1、B2、D1–D5（见 `stage1_ownership.md` 状态列）。
 - 回退：两个开关默认 false；`git revert 20e8ee5` + A 接线 revert；无 schema 变更
 - 遗留：未做真实厂商故障注入（0 付费调用；如需真实小样本先报审批）；导读 JSON 截断抢救保持既有行为（问答 schema 已严格）
 - 结论：**通过**；默认关闭
+
+## 10. B1 task_blocks 证据覆盖修复
+
+- 状态：**已集成**（`stage1-implementation` @ `5ffc42a` + 测试夹具修复；原分支 `stage1/b1-evidence-coverage` @ `55e7783`）
+- 修改文件：新增 `backend/app/services/evidence_coverage.py`、`backend/scripts/backfill_evidence_blocks.py`、`backend/tests/test_evidence_coverage.py`、`docs/stage1/B1_evidence_coverage.md`；改 `backend/app/worker.py`（仅 `_persist_result` 末尾开关段，19 行）、`backend/app/routers/tasks.py`（仅 `_serialize_block` 追加 `source`/`evidence_status`）
+- 接口：`diagnose_coverage` / `build_backfill_blocks` / `apply_backfill_blocks` / `rollback_backfill_blocks`；回填块 `p{page_index}_b{9000+seq}`、`layout.source="text-layer-backfill"`、`translated=null`；开关 `DOCWISE_STAGE1_EVIDENCE_BACKFILL`（**默认 false**）；零 schema 变更
+- 审查结论：不改已有块/不改翻译引擎/不改扫描件 OCR；非 completed 与 OCR 任务不回填；抽取失败诚实报告并脱敏路径；脚本默认 dry-run、`--apply` 前 `VACUUM INTO` 备份、`--rollback` 只删回填块；主仓 `backend/data/docwise.db` 未被修改
+- 指标（B 交付，0.6b 同口径 15 页/100 题临时库副本）：num_recall 0.1018→**1.0000**、token_recall 0.2751→**0.7825**、symbol_recall 0→**0.7941**、row_coverage 0.2576→**0.9927**；table-heavy num 0.0074→1.0000；全库副本 15 任务/2607 块可回填（主库未执行 apply）
+- 测试真实结果：`ruff check .` 通过；契约闸 90=90 通过；B1 **13 passed**（含真实 task50 回填/二次 apply 0 新增/rollback 恢复/FTS 命中 1.771/脚本 CLI）；B1+相关回归 88 passed + 2 skipped（修复夹具后 13 passed）
+- 回退：开关默认 false；脚本 `--rollback`；`git revert 55e7783`；写前自动备份
+- 遗留：回填块 `translated=null`；worker 同步回填图密集 PDF 约 23s（默认关闭）；旧公式文献回填块较多（全库 apply 需负责人拍板）；`row_range` 未加
+- 结论：**通过**；默认关闭；**未对主库执行全库 apply**
