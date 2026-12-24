@@ -477,11 +477,11 @@ def test_ask_decouple_chunks_backend_with_legacy_task_id(monkeypatch) -> None:
         )
     assert res.status_code == 200
     data = res.json()
-    assert data["mode"] == "fts"  # chunk 后端 W1-B1 为 FTS-only → hybrid 降级
+    # W2-B1 起 chunks 后端支持 hybrid；测试环境无 SiliconFlow Key → 如实降级 chunk_fts
+    assert data["mode"] == "fts"
     assert data["retrieval"]["used"] == "fts"
-    # chunks 后端 W1-B1 为 FTS-only：mode=auto 时如实返回 chunk_fts（不吹成 hybrid）
-    assert data["retrieval"]["degraded"] is False
-    assert data["retrieval"]["fallback_reason"] is None
+    assert data["retrieval"]["degraded"] is True
+    assert data["retrieval"]["fallback_reason"] == "embedding_config_missing"
     assert data["source_block_ids"] == [seeded["chunk_key"]]
     assert captured[0][0][0] == seeded["chunk_key"]
     assert "【Table E.5 表体】" in captured[0][0][1]

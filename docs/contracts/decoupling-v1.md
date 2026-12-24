@@ -240,6 +240,7 @@ interface Table {
 - **表格保护**：`RetrievalChunk` 中表格默认整表为一个 `chunk_type="table"` 块，禁止按字数硬切；必要时按行拆 `table_row` 子块并挂 `parent_chunk_key`，子块必须继承表头上下文。
 - **独立生命周期**：Table 属于 ParseArtifact 版本；修正表格通过新 ParseArtifact/新 Table 版本，不原地改历史；删除随 ParseArtifact/Document（见 §10）。
 - **证据状态**：结构化解析（Docling/MinerU）产出默认 `unverified`；视觉补读可标 `visual_only`/`conflict`；只有显式核验才升 `verified_*`。
+- **W2-C1 追加形状（A 已确认，只追加，不改既有字段语义）**：跨页续表 `table_key = tbl:{document_id}:{table_number}:p{page}`（根表仍 `tbl:{document_id}:{table_number}`），续表 `parent_table_key` 指向根表；表格块追加 `parent_table_key`；续表 `header_rows=[]` 表示本页无表头，消费方（B）应沿 `parent_table_key` 用 `parsers.resolve_header_rows` 继承根表表头，**不得从表体文本/Markdown 反推表头**。
 
 ---
 
