@@ -162,9 +162,9 @@ def test_builder_table_binding_breadcrumbs_and_parents() -> None:
     assert table.caption_evidence_key == caption.evidence_key
     assert table.caption_block_id == "p0_b6"
     assert table.caption == "Table E.5: Neutral PAH flux ratios."
-    assert table.header_rows == [
-        ["Size", "Ionization", "3.3/6.2", "6.2/7.7", "7.7/8.6"]
-    ]
+    # 缺表头时不从表体文本反推表头（不编造；由 C 的 Table.header_rows 提供）
+    assert table.header_rows == []
+    assert any("缺少表头" in warning for warning in result.warnings)
     assert table.raw_text and "1.771" in table.raw_text
     assert table.bbox == [72.0, 320.0, 500.0, 400.0]
 

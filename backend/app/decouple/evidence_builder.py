@@ -19,7 +19,6 @@ from ..services.evidence_coverage import (
     looks_like_table_body,
     normalize_table_id,
     parse_table_caption,
-    table_header_of,
 )
 from ..timeutil import iso_utc, utc_now
 from .contracts import (
@@ -34,12 +33,14 @@ from .contracts import (
     SourceLocator,
     Table,
 )
+from .parsers.table_extractor import resolve_header_rows
 
 BUILDER_NAME = "evidence-builder"
 BUILDER_VERSION = "evidence-builder-1.0.0"
 
-_TABLE_KEY_NUM_RE = re.compile(r"^tbl:\d+:(?P<num>.+)$")
-_AUTO_TABLE_KEY_RE = re.compile(r"^tbl:\d+:p\d+:\d+$")
+_TABLE_KEY_RE = re.compile(r"^tbl:(?P<doc>\d+):(?P<tail>.+)$")
+_AUTO_TABLE_TAIL_RE = re.compile(r"^p\d+:\d+$")
+_CONTINUED_TAIL_RE = re.compile(r"^(?P<num>.+?):p\d+(?::\d+)?$")
 _TABLE_CAP_TAIL_RE = re.compile(
     r"^\s*(?:table|tab\.?|表)\s*([A-Za-z]?\.?\d+(?:\.\d+)?)\s*(.*)$",
     re.IGNORECASE | re.DOTALL,
@@ -49,7 +50,7 @@ _HEADING_LETTER_RE = re.compile(r"^[A-Za-z][.)．]\s+\S")
 _CJK_NUM_RE = re.compile(r"^[一二三四五六七八九十]+[、.．]\s*\S")
 _CJK_PAREN_RE = re.compile(r"^[（(]\s*[一二三四五六七八九十\d]+\s*[）)]\s*\S")
 
-_CAPTION_SEPS = ".．:：,，、)]）】-—–"
+_CAPTION_SEPS = ".．:：,，、)]）】-—–(（"
 
 
 def _get(obj: Any, key: str, default: Any = None) -> Any:
@@ -112,12 +113,53 @@ def _status_for(channel: str) -> str:
     return EvidenceStatus.UNVERIFIED.value
 
 
+def table_number_from_key(table_key: str | None) -> str | None:
+    """从 table_key 解析表号；自动键 `tbl:{doc}:p{page}:{seq}` 返回 None。
+
+    - `tbl:{doc}:p{page}:{seq}` → None（无表题自动键，不得把页码当表号）；
+    - `tbl:{doc}:{number}:p{page}`（及 `:p{page}:{suffix}`）→ `{number}`；
+    - `tbl:{doc}:{number}` → `{number}`。
+    """
+    key = str(table_key or "").strip()
+    if not key:
+        return None
+    match = _TABLE_KEY_RE.match(key)
+    if not match:
+        return None
+    tail = match.group("tail")
+    if _AUTO_TABLE_TAIL_RE.match(tail):
+        return None
+    continued = _CONTINUED_TAIL_RE.match(tail)
+    if continued:
+        tail = continued.group("num")
+    number = normalize_table_id(tail)
+    return number or None
+
+
+def _is_auto_table_key(table_key: str | None) -> bool:
+    match = _TABLE_KEY_RE.match(str(table_key or "").strip())
+    return bool(match and _AUTO_TABLE_TAIL_RE.match(match.group("tail")))
+
+
+def _caption_info(text: str | None) -> tuple[str, str] | None:
+    """表题解析（兼容 `续表 1 ...` 前缀；其余沿用 evidence_coverage 口径）。"""
+    parsed = parse_table_caption(text)
+    if parsed:
+        return parsed
+    raw = unicodedata.normalize("NFKC", text or "").strip()
+    if raw.startswith("续表"):
+        return parse_table_caption(raw[1:])
+    return None
+
+
 def looks_like_table_caption(text: str | None) -> bool:
     """表题行判定：`Table E.5: ...` / `表 1 ...`；排除正文 `Table 2 shows ...`。"""
-    parsed = parse_table_caption(text)
+    parsed = _caption_info(text)
     if not parsed:
         return False
     raw = unicodedata.normalize("NFKC", text or "").strip()
+    if raw.startswith("续表"):
+        raw = raw[1:]
     match = _TABLE_CAP_TAIL_RE.match(raw)
     if not match:
         return False
@@ -189,9 +231,7 @@ def _to_table(
         key = str(_get(obj, "table_key") or "").strip()
         page = _as_int(_get(obj, "page")) or 1
         if not number and key:
-            match = _TABLE_KEY_NUM_RE.match(key)
-            if match and not re.match(r"^p\d+$", match.group("num")):
-                number = normalize_table_id(match.group("num"))
+            number = table_number_from_key(key)
         if not key:
             key = (
                 f"tbl:{document_id}:{number}"
@@ -247,6 +287,10 @@ def _to_table(
             if table.table_number
             else f"tbl:{document_id}:p{table.page}:{seq}"
         )
+    if not table.table_number and table.table_key:
+        derived = table_number_from_key(table.table_key)
+        if derived:
+            table.table_number = derived
     if not table.table_label and table.table_number:
         table.table_label = f"Table {table.table_number}"
     if table.source_channel not in SOURCE_CHANNELS:
@@ -289,6 +333,49 @@ def _nearest_table(
     return None
 
 
+def _root_priority(table: Table, by_key: dict[str, Table]) -> tuple[int, int, str]:
+    """表号→Table 选择优先级：根表优先（无父/父不在表集合内），其次页码最小。"""
+    parent = table.parent_table_key
+    is_root = not parent or parent not in by_key
+    return (0 if is_root else 1, table.page or 0, table.table_key)
+
+
+def _root_table_by_number(
+    tables: list[Table], by_key: dict[str, Table]
+) -> dict[str, Table]:
+    grouped: dict[str, list[Table]] = {}
+    for table in tables:
+        if table.table_number:
+            grouped.setdefault(table.table_number, []).append(table)
+    return {
+        number: min(group, key=lambda t: _root_priority(t, by_key))
+        for number, group in grouped.items()
+    }
+
+
+def _inherited_table_number(
+    table: Table, by_key: dict[str, Table], *, max_depth: int = 5
+) -> str | None:
+    """沿 parent_table_key 继承根表表号（无表题续表自动键不解析页码当表号）。"""
+    current = table
+    seen: set[str] = set()
+    for _ in range(max_depth):
+        if current.table_number:
+            return current.table_number
+        key = current.table_key
+        if not key or key in seen:
+            break
+        seen.add(key)
+        parent_key = current.parent_table_key
+        if not parent_key:
+            break
+        parent = by_key.get(parent_key)
+        if parent is None:
+            break
+        current = parent
+    return None
+
+
 class EvidenceBuilder:
     """ParseArtifact + Table → Evidence[]（契约 §10 EvidenceBuilder 协议）。"""
 
@@ -321,9 +408,18 @@ class EvidenceBuilder:
             for index, table in enumerate(tables or [], start=1)
         ]
         table_by_key: dict[str, Table] = {t.table_key: t for t in norm_tables}
-        table_by_number: dict[str, Table] = {
-            t.table_number: t for t in norm_tables if t.table_number
-        }
+        # 无表题续表：沿 parent_table_key 继承根表表号（key 保持唯一，不伪造表号）
+        for table in norm_tables:
+            if table.table_number or not table.parent_table_key:
+                continue
+            inherited = _inherited_table_number(table, table_by_key)
+            if inherited:
+                table.table_number = inherited
+                if not table.table_label:
+                    table.table_label = f"Table {inherited}"
+        table_by_number: dict[str, Table] = _root_table_by_number(
+            norm_tables, table_by_key
+        )
 
         pages = _get(artifact, "pages", []) or []
         blocks: list[dict[str, Any]] = []
@@ -381,7 +477,7 @@ class EvidenceBuilder:
         for item in blocks:
             if not looks_like_table_caption(item["text"]):
                 continue
-            parsed = parse_table_caption(item["text"])
+            parsed = _caption_info(item["text"])
             if not parsed:
                 continue
             number = parsed[0]
@@ -390,8 +486,9 @@ class EvidenceBuilder:
             page = item["page"]
             key = f"tbl:{document_id}:{number}"
             if key in table_by_key:
-                table_by_key[key].table_number = number
-                table_by_number[number] = table_by_key[key]
+                existing = table_by_key[key]
+                existing.table_number = existing.table_number or number
+                table_by_number = _root_table_by_number(norm_tables, table_by_key)
                 continue
             channel = (
                 _norm_channel(_get(item["block"], "source_channel"))
@@ -421,7 +518,7 @@ class EvidenceBuilder:
             )
             norm_tables.append(table)
             table_by_key[key] = table
-            table_by_number[number] = table
+            table_by_number = _root_table_by_number(norm_tables, table_by_key)
 
         # 表题绑定：caption_block_id / caption_evidence_key / 同号表题块
         for table in norm_tables:
@@ -442,42 +539,85 @@ class EvidenceBuilder:
                     item
                     for item in blocks
                     if looks_like_table_caption(item["text"])
-                    and (parse_table_caption(item["text"]) or ("", ""))[0]
+                    and (_caption_info(item["text"]) or ("", ""))[0]
                     == table.table_number
                 ]
                 if candidates:
                     same_page = [c for c in candidates if c["page"] == table.page]
-                    chosen = (same_page or candidates)[0]
-                    table.caption_block_id = chosen["block_id"]
-                    table.caption_evidence_key = chosen["evidence_key"]
-                    if not table.caption:
-                        table.caption = chosen["text"].strip()
+                    if same_page:
+                        chosen = same_page[0]
+                    elif (
+                        not table.parent_table_key
+                        or table.parent_table_key not in table_by_key
+                    ):
+                        chosen = sorted(
+                            candidates, key=lambda c: (c["page"], c["ordinal"])
+                        )[0]
+                    else:
+                        chosen = None
+                    if chosen is not None:
+                        table.caption_block_id = chosen["block_id"]
+                        table.caption_evidence_key = chosen["evidence_key"]
+                        if not table.caption:
+                            table.caption = chosen["text"].strip()
 
-        # 表号缺失时从表题回填（仅改自动生成的键）
+        # 表号缺失时从表题回填（仅改自动生成的键；不覆盖已存在的表键）
         for table in norm_tables:
             if table.table_number:
                 continue
             if not table.caption:
                 continue
-            parsed = parse_table_caption(table.caption)
+            parsed = _caption_info(table.caption)
             if not parsed:
                 continue
-            table.table_number = parsed[0]
-            if _AUTO_TABLE_KEY_RE.match(table.table_key):
-                table.table_key = f"tbl:{document_id}:{table.table_number}"
+            number = parsed[0]
+            table.table_number = number
+            if _is_auto_table_key(table.table_key):
+                old_key = table.table_key
+                new_key = f"tbl:{document_id}:{number}"
+                if new_key == old_key or new_key not in table_by_key:
+                    table.table_key = new_key
+                    for other in norm_tables:
+                        if other is not table and other.parent_table_key == old_key:
+                            other.parent_table_key = new_key
             if not table.table_label:
-                table.table_label = f"Table {table.table_number}"
-            table_by_number[table.table_number] = table
+                table.table_label = f"Table {number}"
         table_by_key = {t.table_key: t for t in norm_tables}
+        for table in norm_tables:
+            if table.table_number or not table.parent_table_key:
+                continue
+            inherited = _inherited_table_number(table, table_by_key)
+            if inherited:
+                table.table_number = inherited
+                if not table.table_label:
+                    table.table_label = f"Table {inherited}"
+        table_by_number = _root_table_by_number(norm_tables, table_by_key)
 
         caption_binding: dict[str, Table] = {}
+        tables_by_number: dict[str, list[Table]] = {}
+        for table in norm_tables:
+            if table.table_number:
+                tables_by_number.setdefault(table.table_number, []).append(table)
         for item in blocks:
             if not looks_like_table_caption(item["text"]):
                 continue
-            parsed = parse_table_caption(item["text"])
+            parsed = _caption_info(item["text"])
             if not parsed:
                 continue
-            table = table_by_number.get(parsed[0])
+            candidates = tables_by_number.get(parsed[0]) or []
+            if not candidates:
+                continue
+            same_page = [t for t in candidates if t.page == item["page"]]
+            if same_page:
+                unbound = [
+                    t
+                    for t in same_page
+                    if not t.caption_evidence_key
+                    or t.caption_evidence_key == item["evidence_key"]
+                ]
+                table = (unbound or same_page)[0]
+            else:
+                table = table_by_number.get(parsed[0])
             if table is None:
                 continue
             if (
@@ -512,11 +652,9 @@ class EvidenceBuilder:
             if raw_key:
                 table = table_by_key.get(raw_key)
                 if table is None:
-                    match = _TABLE_KEY_NUM_RE.match(raw_key)
-                    if match:
-                        table = table_by_number.get(
-                            normalize_table_id(match.group("num"))
-                        )
+                    number = table_number_from_key(raw_key)
+                    if number:
+                        table = table_by_number.get(number)
             if table is None:
                 page_tables = tables_by_page.get(item["page"], [])
                 block_type = str(_get(block, "block_type") or "body")
@@ -550,34 +688,24 @@ class EvidenceBuilder:
             ):
                 pair[0].source_channel = channel
 
-        # 表对象补齐：raw_text / 表头（仅在表体像表体时从文本推导，不编造结构）
+        # 表对象补齐：raw_text / 有效表头（缺表头不编造；续表沿 parent 继承根表表头）
         for table in norm_tables:
             texts = body_texts.get(table.table_key, [])
             if not table.raw_text and texts:
                 table.raw_text = "\n".join(texts)
             if table.bbox is None and table.table_key in body_bbox:
                 table.bbox = list(body_bbox[table.table_key])
-            if not table.header_rows:
-                header_source = None
-                for candidate in texts:
-                    if looks_like_table_body(candidate):
-                        header_source = candidate
-                        break
-                if header_source is None and table.raw_text:
-                    if looks_like_table_body(table.raw_text):
-                        header_source = table.raw_text
-                if header_source:
-                    header_text = table_header_of(header_source)
-                    if header_text:
-                        table.header_rows = [header_text.split()]
+            effective_header = list(table.header_rows or [])
+            if not effective_header and table.parent_table_key:
+                effective_header = resolve_header_rows(table, table_by_key)
             if table.rows:
                 table.n_rows = len(table.rows)
                 widths = [len(row) for row in table.rows]
-                widths += [len(row) for row in table.header_rows]
+                widths += [len(row) for row in effective_header]
                 table.n_cols = max(widths) if widths else 0
             if not table.caption:
                 warnings.append(f"表 {table.table_key} 缺少表题")
-            if not table.header_rows:
+            if not effective_header:
                 warnings.append(f"表 {table.table_key} 缺少表头（未编造）")
 
         evidence_list: list[Evidence] = []
@@ -718,4 +846,5 @@ __all__ = [
     "BUILDER_VERSION",
     "EvidenceBuilder",
     "looks_like_table_caption",
+    "table_number_from_key",
 ]
