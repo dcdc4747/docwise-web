@@ -1,0 +1,72 @@
+{
+ "D1_p7": {
+  "tag": "FIG4",
+  "response": "```json\n\n{\n    \"first_arrow_symbol\": \"σxz\",\n    \"second_arrow_symbol\": \"Ry(π)\",\n    \"small_frame_axes\": [\"x\", \"y\", \"z\"],\n    \"exact_labels_visible\": [\n        \"σxz\",\n        \"Ry(π)\",\n        \"Space-fixed frame\"\n    ]\n}\n\n```",
+  "usage": {
+   "completion_tokens": 71,
+   "prompt_tokens": 4045,
+   "total_tokens": 4116
+  },
+  "images_used": 1
+ },
+ "D3_p9": {
+  "tag": "FIG5",
+  "response": "```json\n\n{\n    \"colorbar_label\": \"Distance (kpc)\",\n    \"colorbar_range_numeric\": [0, 12],\n    \"left_y_axis_label\": \"PAH 11.3 μm / PAH 7.7 μm\",\n    \"right_y_axis_label\": \"PAH 6.2 μm / PAH 7.7 μm\",\n    \"x_axis_label\": \"[NeII]15.6 / [NeII]12.8\",\n    \"x_axis_tick_labels_visible\": true\n}\n\n```",
+  "usage": {
+   "completion_tokens": 116,
+   "prompt_tokens": 4097,
+   "total_tokens": 4213
+  },
+  "images_used": 1
+ },
+ "D4_p7": {
+  "tag": "FIG7",
+  "response": "```json\n\n{\n    \"rows\": [\n        \"Albedo\",\n        \"Roughness\",\n        \"Metallic\",\n        \"Split-Sum Rendering\"\n    ],\n    \"columns\": [\n        \"W/O Distill\",\n        \"Distill\",\n        \"GT\"\n    ],\n    \"n_rows\": 4,\n    \"n_cols\": 3\n}\n\n```",
+  "usage": {
+   "completion_tokens": 76,
+   "prompt_tokens": 4010,
+   "total_tokens": 4086
+  },
+  "images_used": 1
+ },
+ "D4_p8": {
+  "tag": "TABLE1",
+  "response": "```json\n{\n    \"row_Ours\": {\n        \"PSNR relight\": \"26.94\",\n        \"SSIM(%) relight\": \"91.05\",\n        \"LPIPS(%) relight\": \"1.39\",\n        \"Runtime(min)\": \"5.4(10.4)\"\n    },\n    \"row_GS-IR_runtime\": \"29.8(34.4)\",\n    \"row_LumiGauss_runtime\": \"78.4(95.8)\",\n    \"row_MaterialAnything_runtime\": \"22.4\"\n}\n```",
+  "usage": {
+   "completion_tokens": 120,
+   "prompt_tokens": 4036,
+   "total_tokens": 4156
+  },
+  "images_used": 1
+ },
+ "D5_p3": {
+  "tag": "FIG2",
+  "response": "```json\n{\n  \"top_block_label\": \"Prefix-Conditioned Attention\",\n  \"bottom_block_label\": \"Visual Encoder\",\n  \"top_repeat_marker\": \"... x P_l\",\n  \"bottom_repeat_marker\": \"... x P_v\",\n  \"connector_module_label\": \"Vision-Language Connector\",\n  \"inset_attention_labels\": [\n    {\n      \"left_label\": \"Standard Attention\",\n      \"right_label\": \"Prefix-Conditioned Attention\"\n    },\n    {\n      \"left_label\": \"Attention Matrix\",\n      \"right_label\": \"Attention Matrix\"\n    }\n  ]\n}\n```",
+  "usage": {
+   "completion_tokens": 120,
+   "prompt_tokens": 4029,
+   "total_tokens": 4149
+  },
+  "images_used": 1
+ },
+ "D5_p5": {
+  "tag": "TABLE1",
+  "response": "```json\n{\n  \"average_group_values\": [39.0, 28.0, 75.9, 50.5],\n  \"math_group_values\": [\n    44.5,\n    45.5,\n    24.7,\n    29.5,\n    11.6,\n    72.1\n  ]\n}\n```",
+  "usage": {
+   "completion_tokens": 78,
+   "prompt_tokens": 4040,
+   "total_tokens": 4118
+  },
+  "images_used": 1
+ },
+ "D10_p6": {
+  "tag": "OCR_CONFLICT",
+  "response": "```json\n{\n  \"exact_phrase\": \"按照赛项专业分类\",\n  \"full_sentence\": \"评审专家由主办方按照赛项专业分类遴选产生，且严格执行保密、廉洁与回避制度。\",\n  \"confidence\": \"高\"\n}\n```",
+  "usage": {
+   "completion_tokens": 53,
+   "prompt_tokens": 6158,
+   "total_tokens": 6211
+  },
+  "images_used": 1
+ }
+}
