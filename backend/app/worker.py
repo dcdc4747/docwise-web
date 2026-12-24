@@ -504,6 +504,25 @@ class TranslationWorker:
             blocks_translated=blocks_translated,
             error=result.error,
         )
+        # 阶段1 B1：开关打开时，新任务落库后自动回填源 PDF 文字层里缺失的块。
+        # 默认关闭（零额外查询/零副作用）；失败只记日志，不影响任务终态。
+        from .config import settings
+
+        if settings.docwise_stage1_evidence_backfill:
+            try:
+                from .services.evidence_coverage import apply_backfill_blocks
+
+                with SessionLocal() as backfill_session:
+                    outcome = apply_backfill_blocks(task_id, db=backfill_session)
+                logger.info(
+                    "证据回填完成：task_id=%s inserted=%s skipped=%s reason=%s",
+                    task_id,
+                    outcome.get("inserted"),
+                    outcome.get("skipped"),
+                    outcome.get("reason"),
+                )
+            except Exception:  # noqa: BLE001 - 回填失败不得影响任务终态
+                logger.exception("证据回填失败（不影响任务终态）：task_id=%s", task_id)
 
     @staticmethod
     def _record_pipeline_events(
