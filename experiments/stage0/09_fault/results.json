@@ -1,0 +1,210 @@
+{
+ "note": "local mock HTTP only; no real DeepSeek/SiliconFlow/Zhipu calls; zero paid calls",
+ "mock_base": "127.0.0.1 (ephemeral port)",
+ "cases": {
+  "deepseek_ok_mock": {
+   "mode": "ok_chat",
+   "outcome": "returned",
+   "answer": "mock ok",
+   "error": null,
+   "mock_requests": 1,
+   "elapsed_ms": 89,
+   "host": "127.0.0.1"
+  },
+  "deepseek_http_429": {
+   "mode": "429",
+   "outcome": "raised",
+   "answer": null,
+   "error": "HTTPStatusError: Client error '429 Too Many Requests' for url 'http://127.0.0.1:3800/chat/completions'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429",
+   "mock_requests": 1,
+   "elapsed_ms": 26,
+   "host": "127.0.0.1"
+  },
+  "deepseek_http_500": {
+   "mode": "500",
+   "outcome": "raised",
+   "answer": null,
+   "error": "HTTPStatusError: Server error '500 Internal Server Error' for url 'http://127.0.0.1:3800/chat/completions'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/500",
+   "mock_requests": 1,
+   "elapsed_ms": 27,
+   "host": "127.0.0.1"
+  },
+  "deepseek_http_401": {
+   "mode": "401",
+   "outcome": "raised",
+   "answer": null,
+   "error": "HTTPStatusError: Client error '401 Unauthorized' for url 'http://127.0.0.1:3800/chat/completions'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/401",
+   "mock_requests": 1,
+   "elapsed_ms": 45,
+   "host": "127.0.0.1"
+  },
+  "deepseek_timeout_0p3s_test_override": {
+   "mode": "timeout",
+   "outcome": "raised",
+   "answer": null,
+   "error": "ReadTimeout: timed out",
+   "mock_requests": 1,
+   "elapsed_ms": 332,
+   "host": "127.0.0.1"
+  },
+  "deepseek_malformed_json": {
+   "mode": "malformed",
+   "outcome": "raised",
+   "answer": null,
+   "error": "ValueError: 响应中未找到 JSON：not-json-at-all",
+   "mock_requests": 1,
+   "elapsed_ms": 50,
+   "host": "127.0.0.1"
+  },
+  "deepseek_truncated_json": {
+   "mode": "truncated",
+   "outcome": "raised",
+   "answer": null,
+   "error": "ValueError: 响应中未找到 JSON：{\"answer\": \"partial",
+   "mock_requests": 1,
+   "elapsed_ms": 26,
+   "host": "127.0.0.1"
+  },
+  "siliconflow_embed_429": {
+   "mode": "429",
+   "outcome": "raised",
+   "error": "RuntimeError: retries exhausted siliconflow_embed_429",
+   "mock_requests": 2,
+   "elapsed_ms": 6044,
+   "usage_after": {
+    "by_purpose": {},
+    "total_calls": 0,
+    "total_tokens": 0,
+    "rate_limit_hits": 2,
+    "errors": 0
+   }
+  },
+  "siliconflow_embed_500": {
+   "mode": "500",
+   "outcome": "raised",
+   "error": "RuntimeError: retries exhausted siliconflow_embed_500",
+   "mock_requests": 2,
+   "elapsed_ms": 6005,
+   "usage_after": {
+    "by_purpose": {},
+    "total_calls": 0,
+    "total_tokens": 0,
+    "rate_limit_hits": 2,
+    "errors": 0
+   }
+  },
+  "siliconflow_embed_timeout_override": {
+   "mode": "timeout",
+   "outcome": "raised",
+   "error": "TimeoutError: timed out",
+   "mock_requests": 1,
+   "elapsed_ms": 305,
+   "usage_after": {
+    "by_purpose": {},
+    "total_calls": 0,
+    "total_tokens": 0,
+    "rate_limit_hits": 2,
+    "errors": 0
+   }
+  },
+  "siliconflow_embed_malformed": {
+   "mode": "bad_envelope",
+   "outcome": "raised",
+   "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)",
+   "mock_requests": 1,
+   "elapsed_ms": 21,
+   "usage_after": {
+    "by_purpose": {},
+    "total_calls": 0,
+    "total_tokens": 0,
+    "rate_limit_hits": 2,
+    "errors": 0
+   }
+  },
+  "siliconflow_rerank_http_400_returns_none_fallback_rrf": {
+   "mode": "400",
+   "outcome": "returned_none",
+   "order": null,
+   "cache_written": false,
+   "error": null,
+   "mock_requests": 1,
+   "usage": {
+    "by_purpose": {},
+    "total_calls": 0,
+    "total_tokens": 0,
+    "rate_limit_hits": 0,
+    "errors": 1
+   },
+   "fallback": "caller uses RRF order; 0.5 doc_hybrid_rrf R@5=0.9072 / global=0.8422"
+  },
+  "zhipu_vision_429": {
+   "mode": "429",
+   "outcome": "raised",
+   "error": "RuntimeError: retries exhausted zhipu_vision_429",
+   "mock_requests": 2,
+   "elapsed_ms": 6028
+  },
+  "zhipu_vision_timeout_override": {
+   "mode": "timeout",
+   "outcome": "raised",
+   "error": "TimeoutError: timed out",
+   "mock_requests": 1,
+   "elapsed_ms": 315
+  },
+  "zhipu_vision_malformed": {
+   "mode": "bad_envelope",
+   "outcome": "raised",
+   "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)",
+   "mock_requests": 1,
+   "elapsed_ms": 3
+  },
+  "zhipu_vision_500": {
+   "mode": "500",
+   "outcome": "raised",
+   "error": "RuntimeError: retries exhausted zhipu_vision_500",
+   "mock_requests": 1,
+   "elapsed_ms": 2002
+  },
+  "agent_human_error_mapping": {
+   "returncode": 0,
+   "messages": {
+    "RateLimit error: 429 too many": "模型服务限流了，等一会再试。",
+    "Timeout while connecting": "模型响应超时了，等一下再试。",
+    "401 Authentication API key invalid": "模型密钥不对或已失效：点输入框右边的模型名重新填一下。",
+    "Connection refused": "连不上模型服务：检查网络或接口地址。"
+   },
+   "stderr_tail": ""
+  }
+ },
+ "static": {
+  "ask_py_vendor_refs": [],
+  "search_py_vendor_refs": [],
+  "ocr_py_vendor_refs": [],
+  "run_translation_default_service_deepseek": true,
+  "run_translation_service_line": "[--service deepseek] [--thread 2]",
+  "note": "engine/docengine/ocr.py is local paragraph reconstruction; no remote vendor refs. Engine default translator service is deepseek; optional vendor translator classes exist upstream but are not selected by default."
+ },
+ "actual_fault_records": {
+  "0.3_answer": {
+   "answer_errors": 7,
+   "rows": 300,
+   "note": "7 blank answers from _extract_json parse failure; logged in evals/stage0/03_answers_locked.jsonl and 03_baseline_metrics.json"
+  },
+  "0.5_hybrid": {
+   "siliconflow_calls": 654,
+   "tokens": 1488834,
+   "rate_limit_hits": 0,
+   "errors": 0,
+   "source": "experiments/stage0/05_hybrid/metrics.json usage"
+  },
+  "0.6a_vision": {
+   "glm_images": 54,
+   "http_200": 54,
+   "rate_limit_hits": 0,
+   "retries": 0,
+   "parse_fail": 2,
+   "tokens": 128347,
+   "source": "experiments/stage0/06a_vision/06a_vision_usage_summary.json"
+  }
+ }
+}
