@@ -329,7 +329,8 @@ sequenceDiagram
 | P0-3 | `backend/.env` 缺 `SILICONFLOW_API_KEY`、`ZHIPU_API_KEY`、`DOCWISE_SECRET`；`.env.example` 也没有后两者占位 | 键名列举、`config.py:69-73` | 0.9 前需负责人补 `.env`（变量名按固定约定） |
 | P0-4 | 工作区存在明文文件名 `资料/API_KEY.env`（**不在仓库内、未被跟踪、我未打开**） | `ls 资料` | 0.8 安全报告里列为整改项 |
 | P0-5 | 协作规则文件（仓内 `AGENTS.md`）被 `.gitignore` 排除，与根 `AGENTS.md` 漂移；新人/AI 读到的规则过期 | `.gitignore:4`、两文件字节数 133,847 vs 23,203 | 0.8 文档漂移清单 |
-| P0-6 | 人读契约文档四处过期数字（§12 D1–D9），且同一文件内自相矛盾 | 见 §12 | 0.1 记录；修复建议进阶段1 |
+| P0-6 | 人读契约文档四处过期数字（§12 D1–D9），且同一文件内自相矛盾 | 见 §12 |
+| P0-7 | 推送时 GitHub 报「default branch 上有 36 个依赖漏洞告警（1 critical / 3 high / 7 moderate / 25 low）」（未逐条核实是否影响本机路径） | `git push` 远端回显（2026-12-24） | 0.1 记录；修复建议进阶段1 |
 
 ### P1（工程债，阶段0 只记录不改）
 
