@@ -1,6 +1,6 @@
-# 阶段 1 接口契约 v1.2（冻结）
+# 阶段 1 接口契约 v1.3（冻结）
 
-- **冻结日期**：2026-12-24（v1.0；v1.1 对齐 D 组提案；v1.2 集成 C1/C2 后修订）
+- **冻结日期**：2026-12-24（v1.0；v1.1 对齐 D 组提案；v1.2 集成 C1/C2 后修订；v1.3 负责人拍板全部启用）
 - **基线**：`stage0-baseline` @ `6674a13`（**不合并 `main`**）
 - **唯一集成目标分支**：`stage1-implementation`
 - **契约管理者**：A（总集成与调度）；B/C/D 只能提变更提案，不能自行改本文件
@@ -462,18 +462,18 @@ def rerank(query: str, docs: list[str], *, model: str, timeout: float = 30.0) ->
 
 以下配置由 A 在 `backend/app/config.py` 预置（env 名按 pydantic-settings 大写），各组只读使用，不得自行改 `config.py`：
 
-| 模块 | 配置字段 / 环境变量 | 默认 | 说明 |
+| 模块 | 配置字段 / 环境变量 | 默认（v1.3） | 说明 |
 |---|---|---|---|
-| B1 | `docwise_stage1_evidence_backfill` / `DOCWISE_STAGE1_EVIDENCE_BACKFILL` | `false` | 回填脚本/自动回填开关 |
-| B2 | `docwise_stage1_hybrid_retrieval` / `DOCWISE_STAGE1_HYBRID_RETRIEVAL` | `false` | 混合检索总开关 |
+| B1 | `docwise_stage1_evidence_backfill` / `DOCWISE_STAGE1_EVIDENCE_BACKFILL` | `true` | 回填脚本/自动回填开关 |
+| B2 | `docwise_stage1_hybrid_retrieval` / `DOCWISE_STAGE1_HYBRID_RETRIEVAL` | `true` | 混合检索总开关 |
 | B2 | `docwise_stage1_hybrid_embedding_model` | `BAAI/bge-m3` | 嵌入模型 |
 | B2 | `docwise_stage1_hybrid_rerank_model` | `BAAI/bge-reranker-v2-m3` | 重排模型 |
 | B2 | `docwise_stage1_hybrid_timeout_seconds` | `10.0` | 单次外部调用超时 |
 | B2 | `docwise_stage1_hybrid_top_n` | `8` | 返回块数上限 |
 | B2 | `docwise_stage1_hybrid_rrf_k` | `60` | RRF 常数 |
-| C2 | `docwise_stage1_vision_read` / `DOCWISE_STAGE1_VISION_READ` | `false` | 视觉补读开关 |
+| C2 | `docwise_stage1_vision_read` / `DOCWISE_STAGE1_VISION_READ` | `true` | 视觉补读开关 |
 | C2 | `docwise_stage1_vision_model` | `glm-4v-flash` | 视觉模型 |
-| C1 | `docwise_stage1_structured_parser` | `false` | 可选解析开关 |
+| C1 | `docwise_stage1_structured_parser` | `true` | 可选解析开关（默认引擎仍 pymupdf） |
 | C1 | `docwise_stage1_structured_parser_engine` | `pymupdf` | `pymupdf|docling|mineru` |
 | D1 | `docwise_stage1_mcp` | `false` | MCP 开关 |
 | D1 | `docwise_stage1_mcp_allowed_tools` | `search_library,read_blocks` | 只读白名单 |
@@ -481,11 +481,11 @@ def rerank(query: str, docs: list[str], *, model: str, timeout: float = 30.0) ->
 | D2 | `docwise_stage1_zotero_mode` | `local_api` | `local_api|web_api` |
 | D2 | `zotero_api_key` / `zotero_library_id` / `zotero_library_type` / `zotero_local` | 空 / 空 / `user` / `false` | 只读凭据与模式（A 预置；不打印值） |
 | D3 | `docwise_stage1_log_redact` | `true` | 日志脱敏（防御性默认开） |
-| D4 | `docwise_stage1_provider_resilience` | `false` | Provider 重试/降级 |
-| D4 | `docwise_stage1_deepseek_json_repair` | `false` | DeepSeek JSON 修复/重试 |
+| D4 | `docwise_stage1_provider_resilience` | `true` | Provider 重试/降级 |
+| D4 | `docwise_stage1_deepseek_json_repair` | `true` | DeepSeek JSON 修复/重试 |
 
 - 另有 `siliconflow_api_key` / `siliconflow_base_url` / `zhipu_api_key` / `zhipu_base_url`（A 预置，供 B2/C2 读取；**不得打印值**）。
-- **默认关闭规则**：新模块默认 `false`；只有 A 在验收通过后的集成提交里才能把默认值改为 `true`，并在 `docs/stage1/acceptance.md` 记录依据。验收不过的模块保持默认关闭，不得拖累主链路。
+- **默认开启规则（v1.3，2026-12-25 负责人拍板）**：已验收模块默认全部 `true`（日志脱敏保持 `true`）；任一模块异常可单独置 `false` 回退，无需改代码；记录见 `docs/stage1/acceptance.md` 与 `enablement_record.md`。
 - 降级开关（紧急关闭）：上述开关随时可置 `false` 回到现网行为；不得引入"关不掉"的路径。
 
 ---
@@ -523,3 +523,4 @@ A 集成前检查：
 | v1.0 | 2026-12-24 | 初始冻结；批准 B 提案 1 方案 A（`mode` 扩 `hybrid` + 追加 `retrieval`）；B 提案 2 作为内部结构；B 提案 3 零 schema 变更 + 回填块编号保留 `p{页}_b{9000+seq}` 形状 | A |
 | v1.1 | 2026-12-24 | 对齐 D 组提案：MCP 允许 D1 改 `agent/packs/_budget.py`（仅会话隔离）与 `pyproject.toml`（mcp/jsonschema）；Zotero 状态加 `mock` 与 `provider` 字段；Provider 包路径改 `backend/app/providers/`；安全新增 `redact.py`/`scan_secrets.py`（不改 main.py）；`ask` 额外字段 `evidence/degraded/answer_status` 暂缓到 B2 集成后评估；开关统一用 A 预置的 `DOCWISE_STAGE1_*` | A |
 | v1.2 | 2026-12-24 | 集成 C1/C2 后修订：`SourceChannel` 扩入 `docling`/`mineru`（TableRef.source 裁决）；视觉端点 N46→**N52**（N46–N51 已被既有 Agent 端点占用）、Zotero 预留改 **N53–N55**；批准 C1 `schema_version/source/metrics` 与 C2 `failure_state/checks` 为只追加字段；登记 C1/C2 已集成 | A |
+| v1.3 | 2026-12-25 | 负责人拍板全部启用：阶段1 已验收模块默认开关改为 `true`（日志脱敏保持 `true`；Zotero 无授权时仍如实 `not_configured`）；开关置 `false` 可单独回退 | 负责人/A |

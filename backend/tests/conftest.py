@@ -28,6 +28,7 @@ from helpers import (  # noqa: E402  (必须在 DATABASE_URL 设好之后导入)
 )
 
 from app import storage  # noqa: E402
+from app.config import settings  # noqa: E402
 from app.db import (  # noqa: E402  (需在 DATABASE_URL 之后导入)
     Base,
     SessionLocal,
@@ -57,6 +58,28 @@ for _dir in (storage.UPLOADS_DIR, storage.OUTPUTS_DIR, storage.BACKUPS_DIR):
 def _is_auth_module(request) -> bool:
     name = getattr(request.module, "__name__", "")
     return name.endswith(AUTH_TEST_MODULES)
+
+_STAGE1_FLAG_NAMES = (
+    "docwise_stage1_evidence_backfill",
+    "docwise_stage1_hybrid_retrieval",
+    "docwise_stage1_vision_read",
+    "docwise_stage1_structured_parser",
+    "docwise_stage1_mcp",
+    "docwise_stage1_zotero",
+    "docwise_stage1_provider_resilience",
+    "docwise_stage1_deepseek_json_repair",
+)
+
+
+@pytest.fixture(autouse=True)
+def _stage1_flags_off_for_test_isolation(monkeypatch):
+    """测试默认关闭阶段1外部调用开关（避免测试误连外部服务）。
+
+    生产默认值由 config.py 决定（负责人 2026-12-25 拍板全部启用）；
+    需要验证开启行为的用例自行 monkeypatch 为 True。
+    """
+    for name in _STAGE1_FLAG_NAMES:
+        monkeypatch.setattr(settings, name, False)
 
 
 @pytest.fixture(autouse=True)
