@@ -51,7 +51,7 @@
 | 后端全量 | `pytest -q`（`--basetemp` 指向仓库外 `.decouple_w2b2_eval/pytest_tmp_full`） | **1084 passed, 2 warnings**（基线 1069 + 新增 15；144s；warnings 与基线同类） |
 | ruff（整个 backend，含 scripts） | `python -m ruff check .` | **All checks passed!** |
 | 契约闸 | `python scripts/check_contract.py` | **通过：90 = 90 = 90**（待实现 0） |
-| 泄漏扫描 | `python scripts/scan_secrets.py --repo <worktree>` | 见交付提交后扫描记录（0 命中） |
+| 泄漏扫描 | `python backend/scripts/scan_secrets.py --repo <worktree>` | **660 文件 / 0 命中**（跳过二进制 29） |
 | 前端 | 未触碰 `frontend/**`，未运行 | — |
 | 付费调用 | DeepSeek / 外部模型 | **0 次** |
 
