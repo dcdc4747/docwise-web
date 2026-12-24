@@ -89,7 +89,7 @@ parse_document(pdf_path, *, engine="pymupdf", pages=None, extract_tables=False) 
 | 定向回归 `test_decouple_parser.py + test_structured_parser.py + test_decouple_w1a1.py` | **67 passed** |
 | 全量 `pytest -q` | **1032 passed, 2 warnings**（115.17s；基线 995 + 新增 37） |
 | `scripts/check_contract.py` | **通过：锚点 90 = 代码 90 = 声明 90** |
-| `scripts/scan_secrets.py --repo <w1c1 worktree>` | **636 文件 / 0 命中**（提交后口径） |
+| `scripts/scan_secrets.py --repo <w1c1 worktree>` | **636 文件 / 0 命中**（实现提交 `07382fa` 口径）；含本交付单 **637 文件 / 0 命中** |
 | 两处受保护改动 sha256 | `test_agent_core.py` = `6eeef0f3…`、`style.css` = `d540f9cc…`，**未变** |
 | 付费调用 / 免费模型调用 / 子 Agent | **0 / 0 / 0** |
 
