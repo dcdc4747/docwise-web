@@ -101,3 +101,15 @@
   - 检索上下文里 **p21_b9001 确实存在（rank 6）**，但模型把 caption `p21_b152`（Table E.5）与错误的表体 `p21_b9003` 关联，引用了 `p21_b152` + `p21_b9003`。
 - 结论与根因：B1 回填块已让表格数字可被检索，但**表格块本身不带表号/表题/行列语义**，同页多张同结构表体在上下文中难以区分，模型发生 caption-body 错配；引用校验只保证块存在且进过上下文，不保证语义对应。属于**真实质量问题**，不是接口/检索故障。
 - 后续修复建议（未执行，需另立任务）：① 回填时把表题/表号/表头与表体绑定（例如在表体块 `layout` 记 `table_id`，或在上下文标注 `Table E.5 表体`）；② 检索/重排对同页多表体做去重或按表题筛选；③ 答案后校验表体与引用 caption 的表号一致性；④ 评测集复核同类表格题。
+
+## 9. 串表修复后真实 DeepSeek 复验（负责人批准 1 次；2026-12-25 04:00）
+
+- 调用限制：仅 1 次真实调用；`DOCWISE_STAGE1_PROVIDER_RESILIENCE=false`、`DOCWISE_STAGE1_DEEPSEEK_JSON_REPAIR=false` 确保不重试/不二次调用；本地转发代理记录 `count=1`。
+- 问题（S02-149，task 50 / D3 Table E.5）：`Table E.5: Neutral PAH flux ratios for log U = 3.00 中，Size = standard、Ionization = low 行的 3.3/6.2 与 7.7/8.6 两个比值分别是多少？`
+- 调用统计：**1 次** HTTP 200；`deepseek-flash`；prompt **868** tokens、completion **207** tokens（reasoning 140）、total **1075** tokens；上游 **860ms**，客户端端到端 **6000ms**。
+- 检索状态：`mode="hybrid"`、`retrieval.used="hybrid_rerank"`、`degraded=false`；stages：fts(8, 23.5ms) → dense(342→8, 4694ms) → rrf(8→8, 0.06ms) → rerank(8→8, 247ms)。
+- 回答原文：`Size = standard、Ionization = low 行的 3.3/6.2 比值为 1.193，7.7/8.6 比值为 4.503。`
+- 引用块 id：`["p21_b9001", "p21_b152"]`（表体 `p21_b9001` + 表题 `p21_b152`）
+- `verification`：`status="table_match"`、`requested_tables=["E.5"]`、`cited_tables=["E.5"]`、`matched_body_tables=["E.5"]`
+- **答案判定：正确**（对照 `p21_b9001` 原文 `standard low 1.193 0.337 4.503 0.296 3.152`：3.3/6.2=1.193、7.7/8.6=4.503）。
+- 对比修复前：修复前答成同页 E.7 的 1.528/3.562 且引用 `p21_b152 + p21_b9003`；修复后上下文只保留 Table E.5 表题+表体（其余为普通正文），模型正确引用 `p21_b9001`。
