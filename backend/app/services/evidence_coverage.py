@@ -114,6 +114,19 @@ _STAMP_RE = re.compile(
     re.IGNORECASE,
 )
 _ARXIV_STAMP_RE = re.compile(r"^arxiv:\d{4}\.\d{4,5}v\d+", re.IGNORECASE)
+# 表题（Table E.5 / Tab. 2 / 表 1）与表格数字（排除 3.3/6.2 这类比值里的数字）
+_TABLE_CAPTION_RE = re.compile(
+    r"^\s*(?:table|tab\.?|表)\s*([A-Za-z]?\.?\d+(?:\.\d+)?)(?![A-Za-z0-9.])",
+    re.IGNORECASE,
+)
+_TABLE_NUMERIC_RE = re.compile(r"(?<![\d./])\d+(?:\.\d+)?(?![\d./])")
+_TABLE_LAYOUT_KEYS = (
+    "table_id",
+    "table_label",
+    "table_caption",
+    "table_caption_block_id",
+    "table_header",
+)
 
 # 抽取器契约：传入源 PDF 路径，返回 ``[{"page_index", "text", "layout"}]``
 Extractor = Callable[[Path], list[dict[str, Any]]]
@@ -541,16 +554,148 @@ def is_covered(text: str, ctx: _PageContext | None) -> bool:
     return False
 
 
+# ── 表格绑定（表题/表号/表头 → 表体块） ─────────────────────────────────────
+
+
+def normalize_table_id(value: str | None) -> str:
+    """表号归一化：`Table E.5` / `表 e.5` → `E.5`；`Table 2` → `2`。"""
+    return re.sub(r"\s+", "", str(value or "")).upper()
+
+
+def parse_table_caption(text: str | None) -> tuple[str, str] | None:
+    """识别表题行，返回 `(table_id, 原文表题)`；不是表题返回 None。"""
+    raw = unicodedata.normalize("NFKC", text or "").strip()
+    if not raw or len(raw) > 320:
+        return None
+    match = _TABLE_CAPTION_RE.match(raw)
+    if not match:
+        return None
+    table_id = normalize_table_id(match.group(1))
+    if not table_id:
+        return None
+    return table_id, raw
+
+
+def looks_like_table_body(text: str | None) -> bool:
+    """含 ≥3 个独立数字的表体块（排除比值里的 3.3/6.2）。"""
+    return len(_TABLE_NUMERIC_RE.findall(text or "")) >= 3
+
+
+_ROW_LABEL_RE = re.compile(
+    r"\b(?:small|medium|large|standard|high|low)\b", re.IGNORECASE
+)
+
+
+def table_header_of(text: str | None) -> str:
+    """表体表头：取第一个独立数字/行标签（small/low 等）之前的文本。"""
+    raw = (text or "").strip()
+    cut = len(raw)
+    for pattern in (_TABLE_NUMERIC_RE, _ROW_LABEL_RE):
+        match = pattern.search(raw)
+        if match and match.start() >= 8:
+            cut = min(cut, match.start())
+    if cut < len(raw):
+        return raw[:cut].strip()[:300]
+    return raw[:160].strip()
+
+
+def compute_page_table_bindings(
+    items: list[dict[str, Any]],
+    existing_caption_blocks: list[tuple[str, str]] | None = None,
+) -> dict[int, dict[str, Any]]:
+    """把同页表体块绑定到最近的表题（优先上方表题，其次下方表题）。
+
+    返回 `{item_index: {table_id, table_label, table_caption,
+    table_caption_block_id, table_header}}`；只绑定“看起来像表体”的块
+    （≥3 个独立数字），普通正文不绑定，避免误伤。
+    """
+    caption_map: dict[str, str] = {}
+    for block_id, text in existing_caption_blocks or []:
+        parsed = parse_table_caption(text)
+        if parsed and parsed[0] not in caption_map:
+            caption_map[parsed[0]] = block_id
+
+    captions: list[dict[str, Any]] = []
+    for idx, item in enumerate(items):
+        parsed = parse_table_caption(item.get("text"))
+        if not parsed:
+            continue
+        layout = item.get("layout") or {}
+        try:
+            y0 = float(layout.get("y0"))
+            y1 = float(layout.get("y1"))
+        except (TypeError, ValueError):
+            continue
+        captions.append(
+            {
+                "idx": idx,
+                "table_id": parsed[0],
+                "text": parsed[1],
+                "y0": y0,
+                "y1": y1,
+            }
+        )
+    if not captions:
+        return {}
+    captions.sort(key=lambda item: (item["y0"], item["y1"]))
+
+    bindings: dict[int, dict[str, Any]] = {}
+    for idx, item in enumerate(items):
+        if parse_table_caption(item.get("text")):
+            continue
+        text = item.get("text") or ""
+        if not looks_like_table_body(text):
+            continue
+        layout = item.get("layout") or {}
+        try:
+            y0 = float(layout.get("y0"))
+            y1 = float(layout.get("y1"))
+        except (TypeError, ValueError):
+            continue
+        above = [cap for cap in captions if cap["y1"] <= y0 + 6]
+        chosen = None
+        if above:
+            chosen = max(above, key=lambda cap: cap["y1"])
+            if y0 - chosen["y1"] > 750:
+                chosen = None
+        if chosen is None:
+            below = [cap for cap in captions if cap["y0"] >= y1 - 6]
+            if below:
+                candidate = min(below, key=lambda cap: cap["y0"])
+                if candidate["y0"] - y1 <= 750:
+                    chosen = candidate
+        if chosen is None:
+            continue
+        table_id = chosen["table_id"]
+        bindings[idx] = {
+            "table_id": table_id,
+            "table_label": f"Table {table_id}",
+            "table_caption": chosen["text"][:300],
+            "table_caption_block_id": caption_map.get(table_id),
+            "table_header": table_header_of(text),
+        }
+    return bindings
+
+
 # ── 计划 / 诊断 / 回填 ───────────────────────────────────────────────────────
 
 
-def _backfill_layout(original: dict[str, Any], page_index: int) -> dict[str, Any]:
+def _backfill_layout(
+    original: dict[str, Any],
+    page_index: int,
+    binding: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     layout = dict(original or {})
     layout["source"] = BACKFILL_SOURCE
     layout["page"] = page_index + 1
     coords = [layout.get(key) for key in ("x0", "y0", "x1", "y1")]
     if all(isinstance(value, int | float) for value in coords):
         layout["bbox"] = [float(value) for value in coords]
+    if binding:
+        for key in _TABLE_LAYOUT_KEYS:
+            value = binding.get(key)
+            if value not in (None, ""):
+                layout[key] = value
     return layout
 
 
@@ -665,6 +810,12 @@ def _build_plan(
         if page_index is not None:
             existing_pages[page_index] = existing_pages.get(page_index, 0) + 1
 
+    existing_by_page: dict[int, list[TaskBlock]] = {}
+    for block in non_backfill:
+        page_index = _page_of_block(block)
+        if page_index is not None:
+            existing_by_page.setdefault(page_index, []).append(block)
+
     pages = sorted(set(by_page) | set(existing_pages))
     per_page: list[dict[str, int]] = []
     blocks_to_insert: list[BackfillBlock] = []
@@ -675,9 +826,16 @@ def _build_plan(
         items = by_page.get(page_index, [])
         base_ctx = non_backfill_ctx.get(page_index)
         full_ctx = all_ctx.get(page_index)
+        bindings = compute_page_table_bindings(
+            items,
+            [
+                (block.block_id, block.text or "")
+                for block in existing_by_page.get(page_index, [])
+            ],
+        )
         seq = 0
         page_missing = 0
-        for item in items:
+        for idx, item in enumerate(items):
             text = item["text"]
             if is_covered(text, base_ctx):
                 continue
@@ -693,7 +851,9 @@ def _build_plan(
                     block_id=block_id,
                     text=text,
                     page=page_index + 1,
-                    layout=_backfill_layout(item["layout"], page_index),
+                    layout=_backfill_layout(
+                        item["layout"], page_index, binding=bindings.get(idx)
+                    ),
                     reason=MISSING_REASON,
                 )
             )
@@ -806,6 +966,145 @@ def apply_backfill_blocks(
         "reason": report.reason,
         "error": report.error,
     }
+
+
+def bind_existing_backfill_blocks(
+    task_id: int,
+    *,
+    db: Session,
+    extractor: Extractor | None = None,
+    commit: bool = True,
+) -> dict[str, Any]:
+    """给存量回填块补写表题/表号/表头绑定（幂等；只改 layout 的 table_* 键）。"""
+    task = db.get(Task, task_id)
+    if task is None:
+        return {"task_id": task_id, "scanned": 0, "bound": 0, "unchanged": 0,
+                "no_binding": 0, "reason": REPORT_REASON_NO_TASK}
+    if task.text_source == "ocr":
+        return {"task_id": task_id, "scanned": 0, "bound": 0, "unchanged": 0,
+                "no_binding": 0, "reason": REPORT_REASON_OCR}
+    if task.status != TaskState.COMPLETED.value:
+        return {"task_id": task_id, "scanned": 0, "bound": 0, "unchanged": 0,
+                "no_binding": 0, "reason": REPORT_REASON_NOT_COMPLETED}
+    original_path = (task.original_path or "").strip()
+    pdf_path = Path(original_path) if original_path else None
+    if not pdf_path or not pdf_path.is_file():
+        return {"task_id": task_id, "scanned": 0, "bound": 0, "unchanged": 0,
+                "no_binding": 0, "reason": REPORT_REASON_NO_PDF}
+    try:
+        source_blocks = extract_source_blocks(pdf_path, extractor=extractor)
+    except ExtractionError as exc:
+        return {"task_id": task_id, "scanned": 0, "bound": 0, "unchanged": 0,
+                "no_binding": 0, "reason": exc.code, "error": exc.message}
+
+    existing = list(
+        db.scalars(
+            select(TaskBlock)
+            .where(TaskBlock.task_id == task_id)
+            .order_by(TaskBlock.id)
+        ).all()
+    )
+    backfill = [b for b in existing if is_backfill_block(b)]
+    non_backfill = [b for b in existing if not is_backfill_block(b)]
+    existing_by_page: dict[int, list[TaskBlock]] = {}
+    for block in non_backfill:
+        page_index = _page_of_block(block)
+        if page_index is not None:
+            existing_by_page.setdefault(page_index, []).append(block)
+
+    kept, _ = filter_source_blocks(source_blocks)
+    by_page: dict[int, list[dict[str, Any]]] = {}
+    for item in kept:
+        by_page.setdefault(item["page_index"], []).append(item)
+
+    scanned = bound = unchanged = no_binding = 0
+    for page_index in sorted({_page_of_block(b) for b in backfill} - {None}):
+        items = by_page.get(page_index, [])
+        bindings = compute_page_table_bindings(
+            items,
+            [
+                (block.block_id, block.text or "")
+                for block in existing_by_page.get(page_index, [])
+            ],
+        )
+        by_text: dict[str, list[int]] = {}
+        for idx, item in enumerate(items):
+            by_text.setdefault(normalize_text(item.get("text")), []).append(idx)
+        page_blocks = [
+            b for b in backfill if _page_of_block(b) == page_index
+        ]
+        used: set[int] = set()
+        for block in page_blocks:
+            scanned += 1
+            idx: int | None = None
+            for candidate_idx in by_text.get(normalize_text(block.text), []):
+                if candidate_idx not in used:
+                    idx = candidate_idx
+                    break
+            if idx is None:
+                # 文本不匹配时退回 bbox 坐标匹配
+                b_layout = block.layout or {}
+                for candidate_idx, item in enumerate(items):
+                    if candidate_idx in used:
+                        continue
+                    i_layout = item.get("layout") or {}
+                    if all(
+                        b_layout.get(k) is not None
+                        and i_layout.get(k) is not None
+                        and abs(float(b_layout[k]) - float(i_layout[k])) <= 0.5
+                        for k in ("x0", "y0", "x1", "y1")
+                    ):
+                        idx = candidate_idx
+                        break
+            if idx is None or idx not in bindings:
+                no_binding += 1
+                continue
+            used.add(idx)
+            binding = bindings[idx]
+            new_layout = dict(block.layout or {})
+            before = {k: new_layout.get(k) for k in _TABLE_LAYOUT_KEYS}
+            for key in _TABLE_LAYOUT_KEYS:
+                value = binding.get(key)
+                if value not in (None, ""):
+                    new_layout[key] = value
+            if before == {k: new_layout.get(k) for k in _TABLE_LAYOUT_KEYS}:
+                unchanged += 1
+            else:
+                block.layout = new_layout
+                bound += 1
+    if commit:
+        db.commit()
+    else:
+        db.flush()
+    return {
+        "task_id": task_id,
+        "scanned": scanned,
+        "bound": bound,
+        "unchanged": unchanged,
+        "no_binding": no_binding,
+        "reason": "bound" if bound or unchanged else "no-table-bindings",
+    }
+
+
+def unbind_backfill_tables(db: Session, *, task_id: int | None = None) -> int:
+    """回滚：只移除回填块 layout 里的 table_* 键（不动其他字段/其他块）。"""
+    stmt = select(TaskBlock)
+    if task_id is not None:
+        stmt = stmt.where(TaskBlock.task_id == task_id)
+    changed = 0
+    for block in db.scalars(stmt).all():
+        if not is_backfill_block(block):
+            continue
+        layout = dict(block.layout or {})
+        if not any(key in layout for key in _TABLE_LAYOUT_KEYS):
+            continue
+        for key in _TABLE_LAYOUT_KEYS:
+            layout.pop(key, None)
+        block.layout = layout
+        changed += 1
+    if changed:
+        db.commit()
+    return changed
 
 
 def rollback_backfill_blocks(db: Session, *, task_id: int | None = None) -> int:

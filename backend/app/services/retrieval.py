@@ -35,6 +35,7 @@ from ..config import settings
 from ..engine import is_native_pair
 from ..models import Task, TaskBlock
 from . import embeddings
+from .evidence_coverage import normalize_table_id, parse_table_caption
 from .search import fts_hits_for_task
 
 logger = logging.getLogger(__name__)
@@ -60,6 +61,13 @@ class Candidate:
     scores: dict[str, float] = field(default_factory=dict)
     ranks: dict[str, int] = field(default_factory=dict)
     flags: list[str] = field(default_factory=list)
+    # 表格绑定元数据（内部使用；不进 to_dict/public 响应）
+    table_id: str | None = None
+    table_label: str = ""
+    table_caption: str = ""
+    table_header: str = ""
+    is_table_body: bool = False
+    is_table_caption: bool = False
 
     def to_dict(self) -> dict:
         return {
@@ -169,6 +177,70 @@ def _dedup(block_ids: Sequence[str]) -> list[str]:
             seen.add(block_id)
             out.append(block_id)
     return out
+
+
+_TABLE_QUERY_RE = re.compile(
+    r"(?:\btable\b|\btab\.?\b|表)\s*([A-Za-z]?\.?\d+(?:\.\d+)?)",
+    re.IGNORECASE,
+)
+
+
+def requested_table_ids(query: str | None) -> set[str]:
+    """从问题中抽取表号（Table E.5 / Tab. 2 / 表 1）→ {"E.5"}。"""
+    out: set[str] = set()
+    for match in _TABLE_QUERY_RE.finditer(query or ""):
+        table_id = normalize_table_id(match.group(1))
+        if table_id:
+            out.add(table_id)
+    return out
+
+
+def _table_meta_of(block: _Block) -> dict:
+    """读取块的表格绑定：表体来自 layout.table_id；表题从文字识别。"""
+    layout = block.layout if isinstance(block.layout, dict) else {}
+    raw_id = layout.get("table_id")
+    if raw_id:
+        table_id = normalize_table_id(str(raw_id))
+        return {
+            "table_id": table_id,
+            "table_label": str(layout.get("table_label") or f"Table {table_id}"),
+            "table_caption": str(layout.get("table_caption") or ""),
+            "table_header": str(layout.get("table_header") or ""),
+            "is_table_body": True,
+            "is_table_caption": False,
+        }
+    for value in (block.text, block.translated):
+        parsed = parse_table_caption(value)
+        if parsed:
+            table_id, caption = parsed
+            return {
+                "table_id": table_id,
+                "table_label": f"Table {table_id}",
+                "table_caption": caption[:300],
+                "table_header": "",
+                "is_table_body": False,
+                "is_table_caption": True,
+            }
+    return {
+        "table_id": None,
+        "table_label": "",
+        "table_caption": "",
+        "table_header": "",
+        "is_table_body": False,
+        "is_table_caption": False,
+    }
+
+
+def _rerank_text(block: _Block, meta: dict) -> str:
+    """重排文本：表体前置表号/表题/表头，帮助模型/重排区分同页多表。"""
+    if meta.get("table_id") and meta.get("is_table_body"):
+        prefix = f"[{meta['table_label']} 表体]"
+        if meta.get("table_caption"):
+            prefix += f" {meta['table_caption']}"
+        if meta.get("table_header"):
+            prefix += f" 表头: {meta['table_header']}"
+        return (prefix + "\n" + block.combined).strip()[:RERANK_DOC_MAX_CHARS]
+    return block.combined[:RERANK_DOC_MAX_CHARS]
 
 
 def _top_n() -> int:
@@ -290,12 +362,28 @@ def retrieve(
     ]
 
     blocks = _load_blocks(db, task_id)
+    requested_tables = requested_table_ids(query_text)
+    block_meta = {bid: _table_meta_of(block) for bid, block in blocks.items()}
+    matching_table_ids = [
+        bid
+        for bid, meta in block_meta.items()
+        if requested_tables and meta.get("table_id") in requested_tables
+    ]
+    table_scope_active = bool(requested_tables and matching_table_ids)
+
+    def allowed_by_table(block_id: str) -> bool:
+        if not table_scope_active:
+            return True
+        table_id = block_meta.get(block_id, {}).get("table_id")
+        return table_id is None or table_id in requested_tables
+
     candidates: dict[str, Candidate] = {}
 
     def candidate_of(block_id: str) -> Candidate:
         cand = candidates.get(block_id)
         if cand is None:
             block = blocks[block_id]
+            meta = block_meta.get(block_id) or _table_meta_of(block)
             cand = Candidate(
                 task_id=task_id,
                 block_id=block.block_id,
@@ -303,7 +391,17 @@ def retrieve(
                 text=block.text,
                 translated=block.translated,
                 source_channel=source_channel_of(block.layout, task),
+                table_id=meta.get("table_id"),
+                table_label=str(meta.get("table_label") or ""),
+                table_caption=str(meta.get("table_caption") or ""),
+                table_header=str(meta.get("table_header") or ""),
+                is_table_body=bool(meta.get("is_table_body")),
+                is_table_caption=bool(meta.get("is_table_caption")),
             )
+            if cand.is_table_body:
+                cand.flags.append("table_body")
+            if cand.is_table_caption:
+                cand.flags.append("table_caption")
             candidates[block_id] = cand
         return cand
 
@@ -316,6 +414,12 @@ def retrieve(
         cand.scores["fts"] = float(hit.get("score", 0.0))
         cand.ranks["fts"] = rank
         fts_order.append(block_id)
+
+    if table_scope_active:
+        fts_order = [bid for bid in fts_order if allowed_by_table(bid)]
+        for bid in matching_table_ids:
+            candidate_of(bid)
+        fts_order = _dedup(matching_table_ids + fts_order)
 
     if fts_only:
         return RetrievalResult(
@@ -353,6 +457,8 @@ def retrieve(
                 score = sum(x * y for x, y in zip(q_vec, vec))
                 scored.append((bid, float(score)))
             scored.sort(key=lambda item: (-item[1], task_id, item[0]))
+            if table_scope_active:
+                scored = [item for item in scored if allowed_by_table(item[0])]
             dense_order = [bid for bid, _ in scored[:top_n]]
             for rank, (bid, score) in enumerate(scored[:top_n], start=1):
                 cand = candidate_of(bid)
@@ -391,9 +497,18 @@ def retrieve(
     t0 = _CLOCK()
     fusion = rrf_fuse([fts_order, dense_order], k=_rrf_k())
     union_ids = _dedup(fts_order + dense_order)
+    if table_scope_active:
+        union_ids = _dedup(
+            matching_table_ids + [bid for bid in union_ids if allowed_by_table(bid)]
+        )
     rrf_order = sorted(
         union_ids, key=lambda bid: (-fusion.get(bid, 0.0), task_id, bid)
     )
+    if table_scope_active:
+        rrf_order = _dedup(
+            matching_table_ids
+            + [bid for bid in rrf_order if bid not in matching_table_ids]
+        )
     for rank, bid in enumerate(rrf_order, start=1):
         cand = candidate_of(bid)
         cand.scores["rrf"] = float(fusion.get(bid, 0.0))
@@ -415,7 +530,8 @@ def retrieve(
     final_ids: list[str] = []
     if union_ids:
         docs = [
-            blocks[bid].combined[:RERANK_DOC_MAX_CHARS] for bid in union_ids
+            _rerank_text(blocks[bid], block_meta.get(bid, {}))
+            for bid in union_ids
         ]
         try:
             scores = embeddings.rerank(query_text, docs)
@@ -441,7 +557,13 @@ def retrieve(
                 cand = candidate_of(bid)
                 cand.scores["rerank"] = score_map[bid]
                 cand.ranks["rerank"] = rank
-            final_ids = rerank_order[:limit]
+            if table_scope_active:
+                final_ids = _dedup(
+                    matching_table_ids
+                    + [bid for bid in rerank_order if bid not in matching_table_ids]
+                )[:limit]
+            else:
+                final_ids = rerank_order[:limit]
 
     if union_ids and not rerank_ok:
         reason = rerank_reason or "rerank_unavailable"

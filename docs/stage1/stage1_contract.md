@@ -1,6 +1,6 @@
-# 阶段 1 接口契约 v1.3（冻结）
+# 阶段 1 接口契约 v1.4（冻结）
 
-- **冻结日期**：2026-12-24（v1.0；v1.1 对齐 D 组提案；v1.2 集成 C1/C2 后修订；v1.3 负责人拍板全部启用）
+- **冻结日期**：2026-12-24（v1.0；v1.1 对齐 D 组提案；v1.2 集成 C1/C2 后修订；v1.3 负责人拍板全部启用；v1.4 串表修复）
 - **基线**：`stage0-baseline` @ `6674a13`（**不合并 `main`**）
 - **唯一集成目标分支**：`stage1-implementation`
 - **契约管理者**：A（总集成与调度）；B/C/D 只能提变更提案，不能自行改本文件
@@ -90,9 +90,16 @@ type EvidenceStatus =
   "source": "text-layer-backfill",
   "page": 13,
   "bbox": [72.0, 320.5, 520.0, 340.0],
-  "row_range": [2, 5]
+  "row_range": [2, 5],
+  "table_id": "E.5",
+  "table_label": "Table E.5",
+  "table_caption": "Table E.5: Neutral PAH flux ratios for log 3.00.",
+  "table_caption_block_id": "p21_b152",
+  "table_header": "Size Ionization 3.3/6.2 6.2/7.7 7.7/8.6 8.6/11.3 11.3/17"
 }
 ```
+
+- **表格绑定（v1.4，B1 串表修复）**：回填块若为表体（≥3 个独立数字且同页上方/下方有表题 `Table X` / `Tab. X` / `表 X`），在 `layout` 追加 `table_id`（如 `E.5`）、`table_label`、`table_caption`、`table_caption_block_id`、`table_header`；存量回填块由 `scripts/bind_backfill_tables.py` 补写（幂等，可 `--rollback`）。表题块本身不修改。
 
 - 既有键（`unit_h/y0/page_h/x0/x1/y1/bold`）语义不变；新键一律可选、只许追加。
 - **老任务来源推导**（无 `layout.source` 时，按顺序判定，接口层计算，不落库）：
@@ -190,6 +197,7 @@ def retrieve(
 - 候选文本与 0.5 口径一致：`combined = text + "\n" + translated`（空值跳过）；rerank 单块截断 ≤1200 字符；`limit` 默认 8、上限 20。
 - **作用域**：必须按 `user_id` 收口，排除回收站（`deleted_at` 非空）与归档（`archived_at` 非空）；`task_id` 必填（本篇问答）。全局检索如需要另开接口，不在本次冻结范围。
 - 页码从 `block_id` 推导；推不出为 `null`。
+- **表号筛选（v1.4）**：问题中出现 `Table X` / `Tab. X` / `表 X` 且任务内存在 `layout.table_id == X` 的表体/表题块时，检索只保留「非表格块 + 目标表块」，过滤同页/其他表的表体与表题，并把目标表题+表体优先放入最终上下文；重排文本前置 `[Table X 表体] 表题/表头`。
 
 ### 3.2 分数与排序语义（**只冻结口径，不跨方法比较原始分**）
 
@@ -235,6 +243,10 @@ def retrieve(
 ```
 
 - `source_block_ids` 语义与校验**不变**：只保留本任务真实存在且确实进入上下文的块。
+- **表号引用校验（v1.4，只追加可选字段）**：问题点名表号时，回答后校验引用块的表号；响应可追加 `verification: {status, requested_tables, cited_tables, matched_body_tables}`：
+  - `table_match`：引用了目标表体，正常返回；
+  - `table_unverified`：只引用了目标表题/未引用目标表体，答案末尾追加「表格归属未核验」提示；
+  - `table_mismatch`：引用了其他表的表体，**不静默给出串表答案**——答案替换为「引用校验未通过…」、`source_block_ids=[]`。
 - `mode` 真实性：实际走到混合/重排 → `hybrid`；embedding 失败回退 FTS → `mode="fts"` 且 `retrieval.degraded=true`；低于 `docwise_ask_full_context_max_chars` → `full_context`（行为不变）。
 - 不新增端点；`backend/.contract/api.json` 端点计数不变。`docs/contracts/api.md` §1.6 由 A 同步（见本次提交）。
 - 前端 mock 由 A 维护；D5 消费时如需要 `retrieval` 徽标，按"降级/正常"两态展示，不显示内部原始分。
@@ -524,3 +536,4 @@ A 集成前检查：
 | v1.1 | 2026-12-24 | 对齐 D 组提案：MCP 允许 D1 改 `agent/packs/_budget.py`（仅会话隔离）与 `pyproject.toml`（mcp/jsonschema）；Zotero 状态加 `mock` 与 `provider` 字段；Provider 包路径改 `backend/app/providers/`；安全新增 `redact.py`/`scan_secrets.py`（不改 main.py）；`ask` 额外字段 `evidence/degraded/answer_status` 暂缓到 B2 集成后评估；开关统一用 A 预置的 `DOCWISE_STAGE1_*` | A |
 | v1.2 | 2026-12-24 | 集成 C1/C2 后修订：`SourceChannel` 扩入 `docling`/`mineru`（TableRef.source 裁决）；视觉端点 N46→**N52**（N46–N51 已被既有 Agent 端点占用）、Zotero 预留改 **N53–N55**；批准 C1 `schema_version/source/metrics` 与 C2 `failure_state/checks` 为只追加字段；登记 C1/C2 已集成 | A |
 | v1.3 | 2026-12-25 | 负责人拍板全部启用：阶段1 已验收模块默认开关改为 `true`（日志脱敏保持 `true`；Zotero 无授权时仍如实 `not_configured`）；开关置 `false` 可单独回退 | 负责人/A |
+| v1.4 | 2026-12-25 | 串表修复：B1 回填块 layout 追加 `table_id/table_label/table_caption/table_caption_block_id/table_header` 并补写存量 34 个表体；检索按问题表号筛选同页多表体；上下文标注「Table X 表体」；`/ask` 追加 `verification` 表号引用校验（mismatch 拒答/清空引用，unverified 标注） | 负责人/A |

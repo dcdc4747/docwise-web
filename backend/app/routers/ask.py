@@ -27,6 +27,7 @@ from ..memory import enrich, resolve_active
 from ..models import TaskBlock, User
 from ..providers import ProviderError
 from ..services import retrieval as retrieval_service
+from ..services.evidence_coverage import parse_table_caption
 
 logger = logging.getLogger(__name__)
 
@@ -143,6 +144,114 @@ def _keep_known_sources(ids: list[str], known: set[str]) -> list[str]:
     return kept
 
 
+def _annotate_text(text: str, layout) -> str:
+    """表体块在上下文里显式标注表号/表题/表头（防同页多表串表）。"""
+    if not isinstance(layout, dict):
+        return text
+    table_id = layout.get("table_id")
+    if not table_id:
+        return text
+    label = layout.get("table_label") or f"Table {table_id}"
+    parts = [f"【{label} 表体】"]
+    if layout.get("table_caption"):
+        parts.append(f"表题: {layout['table_caption']}")
+    if layout.get("table_header"):
+        parts.append(f"表头: {layout['table_header']}")
+    return " ".join(parts) + "\n" + text
+
+
+def _annotate_candidate(candidate) -> str:
+    text = candidate.translated or candidate.text
+    if not candidate.table_id or not candidate.is_table_body:
+        return text
+    label = candidate.table_label or f"Table {candidate.table_id}"
+    parts = [f"【{label} 表体】"]
+    if candidate.table_caption:
+        parts.append(f"表题: {candidate.table_caption}")
+    if candidate.table_header:
+        parts.append(f"表头: {candidate.table_header}")
+    return " ".join(parts) + "\n" + text
+
+
+def _block_table_info(blocks) -> dict[str, tuple[str | None, bool]]:
+    """block_id → (table_id, is_table_body)；表题块从文字识别，表体从 layout 读。"""
+    info: dict[str, tuple[str | None, bool]] = {}
+    for block in blocks:
+        layout = block.layout if isinstance(block.layout, dict) else {}
+        raw_id = layout.get("table_id")
+        if raw_id:
+            info[block.block_id] = (str(raw_id).strip().upper(), True)
+            continue
+        parsed = parse_table_caption(block.text) or parse_table_caption(
+            block.translated
+        )
+        if parsed:
+            info[block.block_id] = (parsed[0], False)
+    return info
+
+
+def _verify_table_citations(
+    question: str,
+    answer: str,
+    source_ids: list[str],
+    block_info: dict[str, tuple[str | None, bool]],
+) -> tuple[dict | None, str, list[str]]:
+    """问题点名单张表时，校验引用是否包含该表表体、是否误引其他表。"""
+    requested = retrieval_service.requested_table_ids(question)
+    if not requested:
+        return None, answer, source_ids
+    cited_tables: set[str] = set()
+    cited_body_tables: set[str] = set()
+    for block_id in source_ids:
+        info = block_info.get(block_id)
+        if not info:
+            continue
+        table_id, is_body = info
+        if table_id:
+            cited_tables.add(table_id)
+            if is_body:
+                cited_body_tables.add(table_id)
+    mismatch = sorted(t for t in cited_tables if t not in requested)
+    matched = sorted(t for t in cited_body_tables if t in requested)
+    if mismatch:
+        requested_label = "/".join(f"Table {t}" for t in sorted(requested))
+        wrong_label = "/".join(f"Table {t}" for t in mismatch)
+        return (
+            {
+                "status": "table_mismatch",
+                "requested_tables": sorted(requested),
+                "cited_tables": sorted(cited_tables),
+                "matched_body_tables": matched,
+            },
+            f"【引用校验未通过】问题指定 {requested_label}，但回答引用了其他表格"
+            f"（{wrong_label}），为避免串表不给出确定答案。请核对原文表格后再试。",
+            [],
+        )
+    if not matched:
+        requested_label = "/".join(f"Table {t}" for t in sorted(requested))
+        return (
+            {
+                "status": "table_unverified",
+                "requested_tables": sorted(requested),
+                "cited_tables": sorted(cited_tables),
+                "matched_body_tables": [],
+            },
+            answer
+            + f"\n（注：引用中未包含 {requested_label} 的表体块，表格归属未核验。）",
+            source_ids,
+        )
+    return (
+        {
+            "status": "table_match",
+            "requested_tables": sorted(requested),
+            "cited_tables": sorted(cited_tables),
+            "matched_body_tables": matched,
+        },
+        answer,
+        source_ids,
+    )
+
+
 def _call_answer_question(
     items: list[tuple[str, str]],
     question: str,
@@ -175,12 +284,18 @@ def _finish_ask(
     mode: str,
     called_model: bool = True,
     retrieval: dict | None = None,
+    block_info: dict | None = None,
 ) -> dict:
     """问答收尾：**落一条台账**（N15 的服务端写入路径），再按契约形状返回。
 
     ⚠️ 台账写失败**不影响回答**：`record_ask` 自己容错（内部单开会话、异常只记日志），
     所以这里连返回值都不用判——用户照样拿到答案。
     """
+    verification = None
+    if block_info is not None:
+        verification, answer, source_ids = _verify_table_citations(
+            question, answer, source_ids, block_info
+        )
     record_ask(
         user_id=user.id,
         task_id=task_id,
@@ -192,6 +307,8 @@ def _finish_ask(
     payload = {"answer": answer, "source_block_ids": source_ids, "mode": mode}
     if retrieval is not None:
         payload["retrieval"] = retrieval
+    if verification is not None:
+        payload["verification"] = verification
     return payload
 
 
@@ -224,6 +341,8 @@ def _ask_hybrid_fallback(
     focus_kwargs: dict,
     hint: str,
     reason: str,
+    block_by_id: dict | None = None,
+    block_info: dict | None = None,
 ) -> dict:
     """混合检索内部异常 → 降级走旧 FTS5 路径；FTS 也异常 → 诚实无命中。"""
     started = time.perf_counter()
@@ -277,6 +396,16 @@ def _ask_hybrid_fallback(
             called_model=False,
             retrieval=retrieval_info,
         )
+    if block_by_id:
+        hits = [
+            (
+                block_id,
+                _annotate_text(
+                    text, getattr(block_by_id.get(block_id), "layout", None)
+                ),
+            )
+            for block_id, text in hits
+        ]
     hit_ids = {block_id for block_id, _ in hits}
     anchor_rows = [
         row for row in items if row[0] in focus_ids and row[0] not in hit_ids
@@ -293,6 +422,7 @@ def _ask_hybrid_fallback(
         ),
         mode="fts",
         retrieval=retrieval_info,
+        block_info=block_info,
     )
 
 
@@ -306,6 +436,8 @@ def _ask_hybrid(
     focus_ids: list[str],
     focus_kwargs: dict,
     hint: str,
+    block_by_id: dict | None = None,
+    block_info: dict | None = None,
 ) -> dict:
     """混合检索问答路径（开关开启时，超全量阈值走这里）。"""
     try:
@@ -328,11 +460,13 @@ def _ask_hybrid(
             focus_kwargs=focus_kwargs,
             hint=hint,
             reason="hybrid_unavailable",
+            block_by_id=block_by_id,
+            block_info=block_info,
         )
 
     retrieval_info = result.public_dict()
     hits = [
-        (candidate.block_id, candidate.translated or candidate.text)
+        (candidate.block_id, _annotate_candidate(candidate))
         for candidate in result.items
         if (candidate.translated or candidate.text)
     ]
@@ -367,6 +501,7 @@ def _ask_hybrid(
         ),
         mode=mode,
         retrieval=retrieval_info,
+        block_info=block_info,
     )
 
 
@@ -386,8 +521,10 @@ def ask_paper(
     blocks = db.scalars(
         select(TaskBlock).where(TaskBlock.task_id == task_id).order_by(TaskBlock.id)
     ).all()
+    block_by_id = {b.block_id: b for b in blocks}
+    block_info = _block_table_info(blocks)
     items = [
-        (b.block_id, b.translated or b.text)
+        (b.block_id, _annotate_text(b.translated or b.text, b.layout))
         for b in blocks
         if (b.translated or b.text)
     ]
@@ -418,6 +555,7 @@ def ask_paper(
             answer=result["answer"],
             source_ids=_keep_known_sources(result["source_block_ids"], known_ids),
             mode="full_context",
+            block_info=block_info,
         )
 
     if settings.docwise_stage1_hybrid_retrieval:
@@ -430,9 +568,21 @@ def ask_paper(
             focus_ids=focus_ids,
             focus_kwargs=focus_kwargs,
             hint=hint,
+            block_by_id=block_by_id,
+            block_info=block_info,
         )
 
     hits = _fts_search(db, task_id, question)
+    if hits:
+        hits = [
+            (
+                block_id,
+                _annotate_text(
+                    text, getattr(block_by_id.get(block_id), "layout", None)
+                ),
+            )
+            for block_id, text in hits
+        ]
     if not hits:
         # 检索没召回 → **一次模型都没调**，如实兜底（台账也照这个事实记）
         return _finish_ask(
@@ -461,4 +611,5 @@ def ask_paper(
             result["source_block_ids"], {block_id for block_id, _ in hits}
         ),
         mode="fts",
+        block_info=block_info,
     )

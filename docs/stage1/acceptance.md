@@ -178,3 +178,18 @@ B1、B2、D1–D5（见 `stage1_ownership.md` 状态列）。
 - 实际服务冒烟（本地 mock DeepSeek，0 付费）：health `features` 全 true；demo 登录；任务 43 块含 `source/evidence_status`；任务 50 有 179 个回填块；Zotero `not_configured/real`；`/ask` 返回 `mode=hybrid`、`retrieval.used=hybrid_rerank`、`source_block_ids=["p0_b4"]`。详见 `enablement_record.md` §6。
 - C1/C2 未接入问答上下文，列为遗留（开关 true，服务/N52 可用；问答仍用 task_blocks + 混合检索）。
 - 推送：`stage1-implementation` 已推 origin 与 gitee；`main` 未合并。
+
+---
+
+## 15. 串表修复（2026-12-25 03:52，S02-149 真实冒烟答错后）
+
+- 问题：真实 DeepSeek 单条冒烟 S02-149（D3 Table E.5）引用同页 E.7 表体 `p21_b9003`，答成 1.528/3.562（正确 1.193/4.503）。
+- 修复：
+  - B1 回填块 `layout` 追加 `table_id/table_label/table_caption/table_caption_block_id/table_header`；存量 2607 回填块扫描，**34 个表体块完成绑定**（task 49/50 各 17），其余 2573 为正文/公式/无表题块不强行绑定；二次 apply `bound=0/unchanged=34`。
+  - 检索按问题表号过滤其他表表体/表题并优先目标表题+表体；重排文本前置 `[Table X 表体] 表题/表头`。
+  - 上下文标注 `【Table X 表体】`；`/ask` 追加 `verification` 表号引用校验：`table_mismatch` 拒答并清空引用、`table_unverified` 标注、`table_match` 正常。
+- 离线复核（D3 全部 26 道 T4 表格题，生产 `retrieve`，免费模型）：目标表体进入 top2 **26/26**，串表污染 **0**，降级 **0**。
+- 新增测试：`backend/tests/test_table_binding.py` **6 passed**。
+- 全量回归：后端 **990 passed**；前端 **64 files / 792 passed** + `vite build` 成功；契约闸 **90=90**；ruff 通过；泄漏扫描 **611 文件 / 0 命中**；受保护两文件哈希未变。
+- 契约升级 **v1.4**；文档 `docs/stage1/table_binding_fix.md`；主库回填绑定备份 `.stage1_state/backups/docwise-20261225-034006.db`（及 034416）。
+- 未再调用真实 DeepSeek；如需再真问一条验证，先报数等负责人批准。
