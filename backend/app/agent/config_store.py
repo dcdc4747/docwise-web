@@ -7,7 +7,7 @@
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -71,9 +71,19 @@ TIER_MODELS: dict[str, dict[str, str]] = {
 class ResolvedConfig:
     base_url: str
     model: str
-    api_key: str
+    api_key: str = field(repr=False)  # 明文 Key 不进 repr/日志
     tier: str
     source: str  # "user" / "server"
+
+    def safe_dict(self) -> dict:
+        """可安全打印/返回的摘要（Key 只留掩码）。"""
+        return {
+            "base_url": self.base_url,
+            "model": self.model,
+            "tier": self.tier,
+            "source": self.source,
+            "api_key": crypto.hint(self.api_key) if self.api_key else "",
+        }
 
 
 
