@@ -1,0 +1,46 @@
+{
+ "model": "glm-4v-flash",
+ "protocol_version": "06a-vision-protocol-v1",
+ "script_attempts_total_incl_retries": 54,
+ "script_attempts_ok": 54,
+ "script_attempts_failed": 0,
+ "http_status_counts": {
+  "200": 54
+ },
+ "by_condition": {
+  "A_page150": {
+   "calls_ok": 18,
+   "prompt_tokens": 67314,
+   "completion_tokens": 2256,
+   "total_tokens": 69570,
+   "max_latency_ms": 7079,
+   "mean_latency_ms": 4919.4,
+   "parse_ok": 17
+  },
+  "B_roi150": {
+   "calls_ok": 18,
+   "prompt_tokens": 15579,
+   "completion_tokens": 2260,
+   "total_tokens": 17839,
+   "max_latency_ms": 6177,
+   "mean_latency_ms": 3559.6,
+   "parse_ok": 18
+  },
+  "C_roi300": {
+   "calls_ok": 18,
+   "prompt_tokens": 38667,
+   "completion_tokens": 2271,
+   "total_tokens": 40938,
+   "max_latency_ms": 9985,
+   "mean_latency_ms": 4352.3,
+   "parse_ok": 17
+  }
+ },
+ "total_prompt_tokens": 121560,
+ "total_completion_tokens": 6787,
+ "total_tokens": 128347,
+ "prior_stage0_glm4v_images_documented": 41,
+ "cumulative_stage0_glm4v_images_after_this_script": 95,
+ "budget_remaining_after_attempts": 55,
+ "stopped_for_budget": false
+}

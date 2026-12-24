@@ -1,0 +1,104 @@
+{
+ "meta": {
+  "graded_by": "stage0 sub-agent A (manual content comparison against eval answer_draft; reference answers remain pending_human_verification)",
+  "codes": {
+   "C": "correct: required facts all present and correct (minor spacing/notation variants accepted)",
+   "P": "partial: some required facts missing or imprecise; no fabricated core fact",
+   "F": "fail: a required core fact is wrong or the wrong figure/column is used",
+   "X": "parse_fail: raw response is not valid JSON (content may still be partially useful; see note)"
+  },
+  "note": "Scores judge the parsed answer value primarily, with raw evidence_quote visible. Not all conditions were human-signed; borderline cases are explained."
+ },
+ "grades": {
+  "S02-012": {
+   "A_page150": ["C", "四条要点均对：左右图纵轴比值正确，色条 Distance、0–12 kpc。"],
+   "B_roi150": ["P", "左图纵轴误给横轴标签 [NeII]15.6/[NeII]12.8；仅色条 Distance 0–12 kpc 正确，缺右图纵轴。"],
+   "C_roi300": ["C", "左右纵轴与色条均正确；范围写作 (0,12] 属记号瑕疵。"]
+  },
+  "S02-014": {
+   "A_page150": ["F", "整页误读成 Fig. 8（W/O Distill/Distill/GT），行列均错。"],
+   "B_roi150": ["P", "4 行与 7 个列标签正确，但列数写成 8。"],
+   "C_roi300": ["P", "4 行与 7 个列标签正确，但列数写成 8。"]
+  },
+  "S02-188": {
+   "A_page150": ["F", "坐标轴只给 X,Y；图5 只给蓝色，图6 误给绿色。"],
+   "B_roi150": ["P", "两图颜色基本正确（蓝/绿、蓝/黄）；坐标轴只给 X,Y，缺 τ 与 χX/χY/χZ。"],
+   "C_roi300": ["X", "原始返回 JSON 花括号重复导致解析失败；内容大致为坐标轴 X,Y、图5 蓝绿、图6 蓝黄绿（近似 partial）。"]
+  },
+  "S02-199": {
+   "A_page150": ["C", "四项最佳值 23.4/28.9/20.7/26.9 dB 全对。"],
+   "B_roi150": ["C", "四项全对。"],
+   "C_roi300": ["C", "四项全对。"]
+  },
+  "S02-208": {
+   "A_page150": ["X", "raw JSON 有尾逗号/重复字段导致解析失败；内容仅答出部分轴信息（左图横轴写作 Latency(s)，不完整），缺图注语义。"],
+   "B_roi150": ["P", "轴信息基本正确；图注语义把 Pl 读成 Pi（标签 Pv,Pi、标记形状 Pi）。"],
+   "C_roi300": ["C", "两面板轴与图注语义全对：Pv:Pl、颜色 Pv、标记形状 Pl。"]
+  },
+  "S02-184": {
+   "A_page150": ["P", "answer 把起始色写成 [000]（应为 dark blue at τ=0），终点 yellow 与 τR=π 正确；evidence_quote 正确。"],
+   "B_roi150": ["P", "dark blue→yellow、τ=0 正确；终点只写 τ=τ_R，缺 π。"],
+   "C_roi300": ["C", "dark blue at τ=0 到 yellow at τ_R=π 全对。"]
+  },
+  "S02-013": {
+   "A_page150": ["P", "PSNR 26.94、LPIPS 1.39 正确；SSIM 误读为 91.05（roughness 列），应为 91.73。"],
+   "B_roi150": ["F", "PSNR 26.94 正确；SSIM 误读 91.05（roughness 列），LPIPS 误读 43.93（SSIM metallic 列），应为 91.73 / 1.39。"],
+   "C_roi300": ["F", "同 B：SSIM 91.05、LPIPS 43.93 均错，仅 PSNR 正确。"]
+  },
+  "S02-017": {
+   "A_page150": ["C", "General 39.0、Math 28.0、OCR 75.9、All 50.5 全对。"],
+   "B_roi150": ["C", "四值全对。"],
+   "C_roi300": ["F", "分组列错位：Math 给 75.9、OCR 给 50.5，仅 General/All 正确。"]
+  },
+  "S02-172": {
+   "A_page150": ["C", "5.4(10.4) 全对。"],
+   "B_roi150": ["C", "5.4(10.4) 全对。"],
+   "C_roi300": ["C", "5.4(10.4) 全对。"]
+  },
+  "S02-113": {
+   "A_page150": ["P", "整体结构（叉积范数 / 范数三次方）在，但导数点符号错乱（̈Γ × ˙̇Γ），公式不精确。"],
+   "B_roi150": ["P", "LaTeX 结构正确（dot r × ddot r / norm^3），但把 Γ 写成 r。"],
+   "C_roi300": ["C", "κ(τ)=∥Γ̇(τ)×Γ̈(τ)∥/∥Γ̇(τ)∥³ 全对（LaTeX）。"]
+  },
+  "S02-115": {
+   "A_page150": ["F", "answer 多出负号：-(-1)^{J-M}|JK-M⟩；quote 同样多负号，符号错误。"],
+   "B_roi150": ["P", "answer 只给 |JK-M⟩，缺系数与 PT|JKM⟩=；evidence_quote 含完整正确公式。"],
+   "C_roi300": ["P", "answer 只给 |JK-M⟩；evidence_quote 含完整正确公式。"]
+  },
+  "S02-124": {
+   "A_page150": ["P", "给了 A x̂-b = -(I+RA)^-1 b，但漏掉中间等式 -x̂/R。"],
+   "B_roi150": ["C", "answer 给出 -x̂/R = -(I+RA)^-1 b，正确回答“等于什么”（quote 有完整等式）。"],
+   "C_roi300": ["C", "同 B：-x̂/R = -(I+RA)^-1 b 正确。"]
+  },
+  "S02-030": {
+   "A_page150": ["C", "答“遴选”，与 OCR 的“遂选”冲突，原页视觉正确。"],
+   "B_roi150": ["C", "答“遴选”正确。"],
+   "C_roi300": ["C", "答“遴选”正确。"]
+  },
+  "S02-274": {
+   "A_page150": ["C", "答 AI，纠正 OCR 的 Al。"],
+   "B_roi150": ["C", "答 AI 正确。"],
+   "C_roi300": ["C", "答 AI 正确。"]
+  },
+  "S02-278": {
+   "A_page150": ["P", "答“组委会发[2026]006号”，用半角方括号而非原页六角括号〔〕；虽纠正了 OCR 的【2026] 但不精确。"],
+   "B_roi150": ["P", "同 A：写作 [2026]，未还原〔2026〕。"],
+   "C_roi300": ["P", "同 A：写作 [2026]，未还原〔2026〕。"]
+  },
+  "S02-280": {
+   "A_page150": ["C", "答出“订阅号: CMIT”（另附服务号信息，不矛盾）。"],
+   "B_roi150": ["P", "answer 只写 CMIT，缺“订阅号：”前缀；evidence_quote 有“订阅号：CMIT”。"],
+   "C_roi300": ["P", "answer 只写 CMIT，缺“订阅号：”前缀；quote 也只写 CMIT。"]
+  },
+  "S02-026": {
+   "A_page150": ["P", "answer 只答 79 percent，遗漏四类任务；evidence_quote 含完整任务列表。"],
+   "B_roi150": ["P", "同 A：answer 只答 79 percent；quote 含完整任务列表。"],
+   "C_roi300": ["P", "同 A：answer 只答 79 percent；quote 含完整任务列表。"]
+  },
+  "S02-104": {
+   "A_page150": ["C", "答 20，正确。"],
+   "B_roi150": ["C", "答 20，正确。"],
+   "C_roi300": ["C", "答 20，正确。"]
+  }
+ }
+}

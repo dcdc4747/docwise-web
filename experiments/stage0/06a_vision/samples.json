@@ -1,0 +1,137 @@
+{
+ "protocol_version": "06a-vision-protocol-v1",
+ "notes": "Stage 0.6.2 Q&A/Agent line only. ROI is in PDF page points (PyMuPDF top-left origin). roi_source=eval.bbox if copied from eval visual.bbox; derived if eval visual has no bbox or eval bbox was verified wrong/tight by inspection. key_checks are short pre-registered tokens for auxiliary checking, not a substitute for manual grading.",
+ "conditions": {
+  "A_page150": {"kind": "page", "dpi": 150},
+  "B_roi150": {"kind": "roi", "dpi": 150},
+  "C_roi300": {"kind": "roi", "dpi": 300}
+ },
+ "samples": [
+  {
+   "sample_id": "S02-012", "doc_alias": "D3", "page": 9, "question_type": "T5",
+   "evidence_status_eval": "visual_only", "group": "chart",
+   "roi": [30.0, 48.0, 565.0, 256.0], "roi_source": "eval.bbox",
+   "roi_note": "Fig. 5 two scatter panels + colour bar",
+   "key_checks": ["11.3", "7.7", "6.2", "Distance", "0", "12"]
+  },
+  {
+   "sample_id": "S02-014", "doc_alias": "D4", "page": 7, "question_type": "T5",
+   "evidence_status_eval": "visual_only", "group": "chart",
+   "roi": [50.0, 232.0, 300.0, 358.0], "roi_source": "eval.bbox",
+   "roi_note": "Fig. 7 ablation image grid (4 x 7)",
+   "key_checks": ["4", "7", "Albedo", "Roughness", "Metallic", "Relight", "A1", "A5", "Ours", "GT"]
+  },
+  {
+   "sample_id": "S02-188", "doc_alias": "D1", "page": 8, "question_type": "T5",
+   "evidence_status_eval": "visual_only", "group": "chart",
+   "roi": [54.0, 267.4, 531.5, 665.5], "roi_source": "eval.bbox",
+   "roi_note": "Fig. 5 and Fig. 6 trajectory plots",
+   "key_checks": ["blue", "green", "yellow", "X", "Y", "Z"]
+  },
+  {
+   "sample_id": "S02-199", "doc_alias": "D4", "page": 1, "question_type": "T5",
+   "evidence_status_eval": "visual_only", "group": "chart",
+   "roi": [51.5, 213.1, 560.6, 370.4], "roi_source": "eval.bbox",
+   "roi_note": "Fig. 1 Quality-Efficiency radar chart (right side) with small annotated values",
+   "key_checks": ["23.4", "28.9", "20.7", "26.9"]
+  },
+  {
+   "sample_id": "S02-208", "doc_alias": "D5", "page": 6, "question_type": "T5",
+   "evidence_status_eval": "visual_only", "group": "chart",
+   "roi": [312.0, 50.0, 570.0, 425.0], "roi_source": "derived",
+   "roi_note": "eval.bbox is the whole page [0,0,612,792], identical to condition A; derived ROI covers Fig. 4 panels + legend + full caption (verified by crop inspection)",
+   "key_checks": ["Latency", "Sample", "Avg", "Peak GPU Memory", "Pv", "Pl"]
+  },
+  {
+   "sample_id": "S02-184", "doc_alias": "D1", "page": 3, "question_type": "T5",
+   "evidence_status_eval": "verified_cross_modal", "group": "chart",
+   "roi": [317.0, 52.1, 562.1, 447.6], "roi_source": "eval.bbox",
+   "roi_note": "FIG. 1(a) orbit + caption (caption itself states colour code)",
+   "key_checks": ["dark blue", "yellow", "0", "π"]
+  },
+  {
+   "sample_id": "S02-013", "doc_alias": "D4", "page": 8, "question_type": "T4",
+   "evidence_status_eval": "verified_cross_modal", "group": "table",
+   "roi": [50.0, 76.0, 562.0, 318.0], "roi_source": "eval.bbox",
+   "roi_note": "Table 1 Ours row vs relight columns; dense numeric table with notes",
+   "key_checks": ["26.94", "91.73", "1.39"]
+  },
+  {
+   "sample_id": "S02-017", "doc_alias": "D5", "page": 5, "question_type": "T4",
+   "evidence_status_eval": "verified_cross_modal", "group": "table",
+   "roi": [54.0, 70.0, 558.0, 298.0], "roi_source": "eval.bbox",
+   "roi_note": "Table 1 grouped header (Average group) and many rows",
+   "key_checks": ["39.0", "28.0", "75.9", "50.5"]
+  },
+  {
+   "sample_id": "S02-172", "doc_alias": "D4", "page": 8, "question_type": "T4",
+   "evidence_status_eval": "verified_cross_modal", "group": "table",
+   "roi": [50.0, 76.0, 562.0, 318.0], "roi_source": "eval.bbox",
+   "roi_note": "same table/page as S02-013; digit + parenthesis precision cell",
+   "key_checks": ["5.4", "10.4"]
+  },
+  {
+   "sample_id": "S02-113", "doc_alias": "D1", "page": 4, "question_type": "T3",
+   "evidence_status_eval": "verified_text", "group": "formula",
+   "roi": [115.0, 432.0, 310.0, 476.0], "roi_source": "derived",
+   "roi_note": "eval.visual is null (text-layer item); ROI located from PDF text block for Eq. (11)",
+   "key_checks": ["κ", "Γ", "3"]
+  },
+  {
+   "sample_id": "S02-115", "doc_alias": "D1", "page": 7, "question_type": "T3",
+   "evidence_status_eval": "verified_text", "group": "formula",
+   "roi": [88.0, 630.0, 312.0, 670.0], "roi_source": "derived",
+   "roi_note": "eval.visual is null; ROI located for Eq. (34) with superscript",
+   "key_checks": ["PT", "JKM", "J", "M"]
+  },
+  {
+   "sample_id": "S02-124", "doc_alias": "D2", "page": 11, "question_type": "T3",
+   "evidence_status_eval": "verified_text", "group": "formula",
+   "roi": [228.0, 76.0, 550.0, 116.0], "roi_source": "derived",
+   "roi_note": "eval.visual is null; ROI located for Eq. (5) with hat and inverse",
+   "key_checks": ["Ax", "b", "R", "I", "RA", "1"]
+  },
+  {
+   "sample_id": "S02-030", "doc_alias": "D10", "page": 6, "question_type": "T8",
+   "evidence_status_eval": "conflict", "group": "scan_conflict",
+   "roi": [90.0, 132.0, 780.0, 222.0], "roi_source": "derived",
+   "roi_note": "eval.bbox [78,138,230,175] overlaps only '择优推荐与全' and misses the target phrase; derived ROI covers first two lines including 遴选/遂选",
+   "key_checks": ["遴选"]
+  },
+  {
+   "sample_id": "S02-274", "doc_alias": "D9", "page": 1, "question_type": "T8",
+   "evidence_status_eval": "conflict", "group": "scan_conflict",
+   "roi": [25.0, 25.0, 610.0, 185.0], "roi_source": "derived",
+   "roi_note": "eval.bbox y1=148.3 cuts off the third title line containing 'in the Age of AI'; derived ROI includes all three title lines",
+   "key_checks": ["AI"]
+  },
+  {
+   "sample_id": "S02-278", "doc_alias": "D10", "page": 1, "question_type": "T8",
+   "evidence_status_eval": "conflict", "group": "scan_conflict",
+   "roi": [560.0, 245.0, 800.0, 300.0], "roi_source": "derived",
+   "roi_note": "eval.bbox [553.4,164,856.8,227.1] covers header title strokes, not the 发文字号 line; derived ROI covers '组委会发〔2026〕006号'",
+   "key_checks": ["〔2026〕"]
+  },
+  {
+   "sample_id": "S02-280", "doc_alias": "D10", "page": 7, "question_type": "T8",
+   "evidence_status_eval": "conflict", "group": "scan_conflict",
+   "roi": [125.0, 504.6, 490.9, 908.3], "roi_source": "eval.bbox",
+   "roi_note": "QR code + caption 订阅号：CMIT (small text near QR code)",
+   "key_checks": ["订阅号", "CMIT"]
+  },
+  {
+   "sample_id": "S02-026", "doc_alias": "D9", "page": 1, "question_type": "T1",
+   "evidence_status_eval": "ocr_unverified", "group": "scan_ocr_unverified",
+   "roi": [337.0, 512.0, 626.0, 705.0], "roi_source": "derived",
+   "roi_note": "eval.visual is null (OCR-reuse item); ROI covers OCR block p0_b3 paragraph in right column lower area",
+   "key_checks": ["79", "e-discovery", "legal research", "document review", "contract analysis"]
+  },
+  {
+   "sample_id": "S02-104", "doc_alias": "D9", "page": 1, "question_type": "T2",
+   "evidence_status_eval": "ocr_unverified", "group": "scan_ocr_unverified",
+   "roi": [38.0, 768.0, 430.0, 814.0], "roi_source": "derived",
+   "roi_note": "eval.visual is null (OCR-reuse item); ROI covers page footer with start page number",
+   "key_checks": ["20"]
+  }
+ ]
+}

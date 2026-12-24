@@ -1,0 +1,2613 @@
+{
+ "note": "Aggregated from 06a_vision_results.json + 06a_vision_grades.json (manual agent grading; reference answers pending_human_verification).",
+ "summary": {
+  "n_calls": 54,
+  "conditions": {
+   "A_page150": {
+    "label": "A 整页150dpi",
+    "n": 18,
+    "correct": 8,
+    "partial": 6,
+    "fail": 3,
+    "parse_fail": 1,
+    "strict_pass_rate": 0.4444,
+    "weighted_score": 0.6111,
+    "mean_latency_ms": 4919.4,
+    "total_tokens": 69570,
+    "key_hits_answer_rate": 0.6232,
+    "key_hits_full_rate": 0.7536,
+    "parsed_json_rate": 0.9444,
+    "bbox_present": 14,
+    "bbox_null": 1,
+    "bbox_valid": 14,
+    "bbox_full_image": 1
+   },
+   "B_roi150": {
+    "label": "B 裁剪150dpi",
+    "n": 18,
+    "correct": 7,
+    "partial": 10,
+    "fail": 1,
+    "parse_fail": 0,
+    "strict_pass_rate": 0.3889,
+    "weighted_score": 0.6667,
+    "mean_latency_ms": 3559.6,
+    "total_tokens": 17839,
+    "key_hits_answer_rate": 0.6812,
+    "key_hits_full_rate": 0.7971,
+    "parsed_json_rate": 1.0,
+    "bbox_present": 17,
+    "bbox_null": 0,
+    "bbox_valid": 16,
+    "bbox_full_image": 7
+   },
+   "C_roi300": {
+    "label": "C 裁剪300dpi",
+    "n": 18,
+    "correct": 10,
+    "partial": 5,
+    "fail": 2,
+    "parse_fail": 1,
+    "strict_pass_rate": 0.5556,
+    "weighted_score": 0.6944,
+    "mean_latency_ms": 4352.3,
+    "total_tokens": 40938,
+    "key_hits_answer_rate": 0.6957,
+    "key_hits_full_rate": 0.7971,
+    "parsed_json_rate": 0.9444,
+    "bbox_present": 15,
+    "bbox_null": 2,
+    "bbox_valid": 14,
+    "bbox_full_image": 4
+   }
+  },
+  "by_group_condition": {
+   "chart": {
+    "A_page150": {
+     "n": 6,
+     "C": 2,
+     "P": 1,
+     "F": 2,
+     "X": 1
+    },
+    "B_roi150": {
+     "n": 6,
+     "C": 1,
+     "P": 5,
+     "F": 0,
+     "X": 0
+    },
+    "C_roi300": {
+     "n": 6,
+     "C": 4,
+     "P": 1,
+     "F": 0,
+     "X": 1
+    }
+   },
+   "formula": {
+    "A_page150": {
+     "n": 3,
+     "C": 0,
+     "P": 2,
+     "F": 1,
+     "X": 0
+    },
+    "B_roi150": {
+     "n": 3,
+     "C": 1,
+     "P": 2,
+     "F": 0,
+     "X": 0
+    },
+    "C_roi300": {
+     "n": 3,
+     "C": 2,
+     "P": 1,
+     "F": 0,
+     "X": 0
+    }
+   },
+   "scan_conflict": {
+    "A_page150": {
+     "n": 4,
+     "C": 3,
+     "P": 1,
+     "F": 0,
+     "X": 0
+    },
+    "B_roi150": {
+     "n": 4,
+     "C": 2,
+     "P": 2,
+     "F": 0,
+     "X": 0
+    },
+    "C_roi300": {
+     "n": 4,
+     "C": 2,
+     "P": 2,
+     "F": 0,
+     "X": 0
+    }
+   },
+   "scan_ocr_unverified": {
+    "A_page150": {
+     "n": 2,
+     "C": 1,
+     "P": 1,
+     "F": 0,
+     "X": 0
+    },
+    "B_roi150": {
+     "n": 2,
+     "C": 1,
+     "P": 1,
+     "F": 0,
+     "X": 0
+    },
+    "C_roi300": {
+     "n": 2,
+     "C": 1,
+     "P": 1,
+     "F": 0,
+     "X": 0
+    }
+   },
+   "table": {
+    "A_page150": {
+     "n": 3,
+     "C": 2,
+     "P": 1,
+     "F": 0,
+     "X": 0
+    },
+    "B_roi150": {
+     "n": 3,
+     "C": 2,
+     "P": 0,
+     "F": 1,
+     "X": 0
+    },
+    "C_roi300": {
+     "n": 3,
+     "C": 1,
+     "P": 0,
+     "F": 2,
+     "X": 0
+    }
+   }
+  },
+  "by_qtype_condition": {
+   "T1": {
+    "A_page150": {
+     "n": 1,
+     "C": 0,
+     "P": 1,
+     "F": 0,
+     "X": 0
+    },
+    "B_roi150": {
+     "n": 1,
+     "C": 0,
+     "P": 1,
+     "F": 0,
+     "X": 0
+    },
+    "C_roi300": {
+     "n": 1,
+     "C": 0,
+     "P": 1,
+     "F": 0,
+     "X": 0
+    }
+   },
+   "T2": {
+    "A_page150": {
+     "n": 1,
+     "C": 1,
+     "P": 0,
+     "F": 0,
+     "X": 0
+    },
+    "B_roi150": {
+     "n": 1,
+     "C": 1,
+     "P": 0,
+     "F": 0,
+     "X": 0
+    },
+    "C_roi300": {
+     "n": 1,
+     "C": 1,
+     "P": 0,
+     "F": 0,
+     "X": 0
+    }
+   },
+   "T3": {
+    "A_page150": {
+     "n": 3,
+     "C": 0,
+     "P": 2,
+     "F": 1,
+     "X": 0
+    },
+    "B_roi150": {
+     "n": 3,
+     "C": 1,
+     "P": 2,
+     "F": 0,
+     "X": 0
+    },
+    "C_roi300": {
+     "n": 3,
+     "C": 2,
+     "P": 1,
+     "F": 0,
+     "X": 0
+    }
+   },
+   "T4": {
+    "A_page150": {
+     "n": 3,
+     "C": 2,
+     "P": 1,
+     "F": 0,
+     "X": 0
+    },
+    "B_roi150": {
+     "n": 3,
+     "C": 2,
+     "P": 0,
+     "F": 1,
+     "X": 0
+    },
+    "C_roi300": {
+     "n": 3,
+     "C": 1,
+     "P": 0,
+     "F": 2,
+     "X": 0
+    }
+   },
+   "T5": {
+    "A_page150": {
+     "n": 6,
+     "C": 2,
+     "P": 1,
+     "F": 2,
+     "X": 1
+    },
+    "B_roi150": {
+     "n": 6,
+     "C": 1,
+     "P": 5,
+     "F": 0,
+     "X": 0
+    },
+    "C_roi300": {
+     "n": 6,
+     "C": 4,
+     "P": 1,
+     "F": 0,
+     "X": 1
+    }
+   },
+   "T8": {
+    "A_page150": {
+     "n": 4,
+     "C": 3,
+     "P": 1,
+     "F": 0,
+     "X": 0
+    },
+    "B_roi150": {
+     "n": 4,
+     "C": 2,
+     "P": 2,
+     "F": 0,
+     "X": 0
+    },
+    "C_roi300": {
+     "n": 4,
+     "C": 2,
+     "P": 2,
+     "F": 0,
+     "X": 0
+    }
+   }
+  },
+  "by_status_condition": {
+   "conflict": {
+    "A_page150": {
+     "n": 4,
+     "C": 3,
+     "P": 1,
+     "F": 0,
+     "X": 0
+    },
+    "B_roi150": {
+     "n": 4,
+     "C": 2,
+     "P": 2,
+     "F": 0,
+     "X": 0
+    },
+    "C_roi300": {
+     "n": 4,
+     "C": 2,
+     "P": 2,
+     "F": 0,
+     "X": 0
+    }
+   },
+   "ocr_unverified": {
+    "A_page150": {
+     "n": 2,
+     "C": 1,
+     "P": 1,
+     "F": 0,
+     "X": 0
+    },
+    "B_roi150": {
+     "n": 2,
+     "C": 1,
+     "P": 1,
+     "F": 0,
+     "X": 0
+    },
+    "C_roi300": {
+     "n": 2,
+     "C": 1,
+     "P": 1,
+     "F": 0,
+     "X": 0
+    }
+   },
+   "verified_cross_modal": {
+    "A_page150": {
+     "n": 4,
+     "C": 2,
+     "P": 2,
+     "F": 0,
+     "X": 0
+    },
+    "B_roi150": {
+     "n": 4,
+     "C": 2,
+     "P": 1,
+     "F": 1,
+     "X": 0
+    },
+    "C_roi300": {
+     "n": 4,
+     "C": 2,
+     "P": 0,
+     "F": 2,
+     "X": 0
+    }
+   },
+   "verified_text": {
+    "A_page150": {
+     "n": 3,
+     "C": 0,
+     "P": 2,
+     "F": 1,
+     "X": 0
+    },
+    "B_roi150": {
+     "n": 3,
+     "C": 1,
+     "P": 2,
+     "F": 0,
+     "X": 0
+    },
+    "C_roi300": {
+     "n": 3,
+     "C": 2,
+     "P": 1,
+     "F": 0,
+     "X": 0
+    }
+   },
+   "visual_only": {
+    "A_page150": {
+     "n": 5,
+     "C": 2,
+     "P": 0,
+     "F": 2,
+     "X": 1
+    },
+    "B_roi150": {
+     "n": 5,
+     "C": 1,
+     "P": 4,
+     "F": 0,
+     "X": 0
+    },
+    "C_roi300": {
+     "n": 5,
+     "C": 3,
+     "P": 1,
+     "F": 0,
+     "X": 1
+    }
+   }
+  },
+  "overall": {
+   "n": 54,
+   "C": 25,
+   "P": 21,
+   "F": 6,
+   "X": 2,
+   "strict_pass_rate": 0.463,
+   "weighted_score": 0.6574
+  },
+  "conflict_samples": {
+   "S02-030": {
+    "A_page150": {
+     "grade": "C",
+     "note": "答“遴选”，与 OCR 的“遂选”冲突，原页视觉正确。"
+    },
+    "B_roi150": {
+     "grade": "C",
+     "note": "答“遴选”正确。"
+    },
+    "C_roi300": {
+     "grade": "C",
+     "note": "答“遴选”正确。"
+    }
+   },
+   "S02-274": {
+    "A_page150": {
+     "grade": "C",
+     "note": "答 AI，纠正 OCR 的 Al。"
+    },
+    "B_roi150": {
+     "grade": "C",
+     "note": "答 AI 正确。"
+    },
+    "C_roi300": {
+     "grade": "C",
+     "note": "答 AI 正确。"
+    }
+   },
+   "S02-278": {
+    "A_page150": {
+     "grade": "P",
+     "note": "答“组委会发[2026]006号”，用半角方括号而非原页六角括号〔〕；虽纠正了 OCR 的【2026] 但不精确。"
+    },
+    "B_roi150": {
+     "grade": "P",
+     "note": "同 A：写作 [2026]，未还原〔2026〕。"
+    },
+    "C_roi300": {
+     "grade": "P",
+     "note": "同 A：写作 [2026]，未还原〔2026〕。"
+    }
+   },
+   "S02-280": {
+    "A_page150": {
+     "grade": "C",
+     "note": "答出“订阅号: CMIT”（另附服务号信息，不矛盾）。"
+    },
+    "B_roi150": {
+     "grade": "P",
+     "note": "answer 只写 CMIT，缺“订阅号：”前缀；evidence_quote 有“订阅号：CMIT”。"
+    },
+    "C_roi300": {
+     "grade": "P",
+     "note": "answer 只写 CMIT，缺“订阅号：”前缀；quote 也只写 CMIT。"
+    }
+   }
+  },
+  "unreadable_cases": [],
+  "bbox_A_vs_target": {
+   "valid_bboxes": 14,
+   "iou_gt_0": 6,
+   "iou_ge_0.3": 0,
+   "iou_ge_0.5": 0,
+   "center_in_target": 3,
+   "full_image_bbox": 1,
+   "per_sample": [
+    {
+     "sample_id": "S02-012",
+     "iou": 0.282,
+     "center_in_target": true,
+     "area_frac": 0.0827,
+     "full_image": false
+    },
+    {
+     "sample_id": "S02-014",
+     "iou": 0.0,
+     "center_in_target": false,
+     "area_frac": 0.019,
+     "full_image": false
+    },
+    {
+     "sample_id": "S02-188",
+     "iou": 0.0,
+     "center_in_target": false,
+     "area_frac": 0.019,
+     "full_image": false
+    },
+    {
+     "sample_id": "S02-013",
+     "iou": 0.021,
+     "center_in_target": true,
+     "area_frac": 0.0053,
+     "full_image": false
+    },
+    {
+     "sample_id": "S02-017",
+     "iou": 0.237,
+     "center_in_target": false,
+     "area_frac": 1.0,
+     "full_image": true
+    },
+    {
+     "sample_id": "S02-172",
+     "iou": 0.0,
+     "center_in_target": false,
+     "area_frac": 0.0014,
+     "full_image": false
+    },
+    {
+     "sample_id": "S02-113",
+     "iou": 0.028,
+     "center_in_target": false,
+     "area_frac": 0.0024,
+     "full_image": false
+    },
+    {
+     "sample_id": "S02-115",
+     "iou": 0.0,
+     "center_in_target": false,
+     "area_frac": 0.0523,
+     "full_image": false
+    },
+    {
+     "sample_id": "S02-124",
+     "iou": 0.113,
+     "center_in_target": false,
+     "area_frac": 0.1046,
+     "full_image": false
+    },
+    {
+     "sample_id": "S02-030",
+     "iou": 0.0,
+     "center_in_target": false,
+     "area_frac": 0.0033,
+     "full_image": false
+    },
+    {
+     "sample_id": "S02-274",
+     "iou": 0.061,
+     "center_in_target": true,
+     "area_frac": 0.0108,
+     "full_image": false
+    },
+    {
+     "sample_id": "S02-280",
+     "iou": 0.0,
+     "center_in_target": false,
+     "area_frac": 0.0086,
+     "full_image": false
+    },
+    {
+     "sample_id": "S02-026",
+     "iou": 0.0,
+     "center_in_target": false,
+     "area_frac": 0.0121,
+     "full_image": false
+    },
+    {
+     "sample_id": "S02-104",
+     "iou": 0.0,
+     "center_in_target": false,
+     "area_frac": 0.0002,
+     "full_image": false
+    }
+   ]
+  }
+ },
+ "rows": [
+  {
+   "sample_id": "S02-012",
+   "doc_alias": "D3",
+   "page": 9,
+   "question_type": "T5",
+   "group": "chart",
+   "evidence_status_eval": "visual_only",
+   "condition": "A_page150",
+   "grade": "C",
+   "grade_note": "四条要点均对：左右图纵轴比值正确，色条 Distance、0–12 kpc。",
+   "parse_ok": true,
+   "unreadable_flag": false,
+   "confidence": "high",
+   "latency_ms": 5452,
+   "total_tokens": 3428,
+   "key_check_hits_answer": [
+    "11.3",
+    "7.7",
+    "6.2",
+    "Distance",
+    "0",
+    "12"
+   ],
+   "key_check_hits_full": [
+    "11.3",
+    "7.7",
+    "6.2",
+    "Distance",
+    "0",
+    "12"
+   ],
+   "key_check_total": 6,
+   "image_px": [
+    1241,
+    1754
+   ],
+   "image_bytes": 528484,
+   "bbox_present": true,
+   "bbox_valid": true,
+   "bbox_null": false,
+   "bbox_full_image": false,
+   "bbox_area_frac": 0.0827,
+   "iou_with_target_px": 0.282,
+   "target_intersect_ratio": 0.302,
+   "center_in_target": true
+  },
+  {
+   "sample_id": "S02-012",
+   "doc_alias": "D3",
+   "page": 9,
+   "question_type": "T5",
+   "group": "chart",
+   "evidence_status_eval": "visual_only",
+   "condition": "B_roi150",
+   "grade": "P",
+   "grade_note": "左图纵轴误给横轴标签 [NeII]15.6/[NeII]12.8；仅色条 Distance 0–12 kpc 正确，缺右图纵轴。",
+   "parse_ok": true,
+   "unreadable_flag": false,
+   "confidence": "high",
+   "latency_ms": 6177,
+   "total_tokens": 1290,
+   "key_check_hits_answer": [
+    "Distance",
+    "0",
+    "12"
+   ],
+   "key_check_hits_full": [
+    "Distance",
+    "0",
+    "12"
+   ],
+   "key_check_total": 6,
+   "image_px": [
+    1116,
+    434
+   ],
+   "image_bytes": 100517,
+   "bbox_present": true,
+   "bbox_valid": true,
+   "bbox_null": false,
+   "bbox_full_image": true,
+   "bbox_area_frac": 1.0
+  },
+  {
+   "sample_id": "S02-012",
+   "doc_alias": "D3",
+   "page": 9,
+   "question_type": "T5",
+   "group": "chart",
+   "evidence_status_eval": "visual_only",
+   "condition": "C_roi300",
+   "grade": "C",
+   "grade_note": "左右纵轴与色条均正确；范围写作 (0,12] 属记号瑕疵。",
+   "parse_ok": true,
+   "unreadable_flag": false,
+   "confidence": "high",
+   "latency_ms": 5569,
+   "total_tokens": 3125,
+   "key_check_hits_answer": [
+    "11.3",
+    "7.7",
+    "6.2",
+    "Distance",
+    "0",
+    "12"
+   ],
+   "key_check_hits_full": [
+    "11.3",
+    "7.7",
+    "6.2",
+    "Distance",
+    "0",
+    "12"
+   ],
+   "key_check_total": 6,
+   "image_px": [
+    2230,
+    867
+   ],
+   "image_bytes": 234195,
+   "bbox_present": false,
+   "bbox_valid": false,
+   "bbox_null": true,
+   "bbox_full_image": false
+  },
+  {
+   "sample_id": "S02-014",
+   "doc_alias": "D4",
+   "page": 7,
+   "question_type": "T5",
+   "group": "chart",
+   "evidence_status_eval": "visual_only",
+   "condition": "A_page150",
+   "grade": "F",
+   "grade_note": "整页误读成 Fig. 8（W/O Distill/Distill/GT），行列均错。",
+   "parse_ok": true,
+   "unreadable_flag": false,
+   "confidence": "high",
+   "latency_ms": 6471,
+   "total_tokens": 3297,
+   "key_check_hits_answer": [
+    "4",
+    "Albedo",
+    "Roughness",
+    "Metallic",
+    "GT"
+   ],
+   "key_check_hits_full": [
+    "4",
+    "7",
+    "Albedo",
+    "Roughness",
+    "Metallic",
+    "GT"
+   ],
+   "key_check_total": 10,
+   "image_px": [
+    1275,
+    1650
+   ],
+   "image_bytes": 765984,
+   "bbox_present": true,
+   "bbox_valid": true,
+   "bbox_null": false,
+   "bbox_full_image": false,
+   "bbox_area_frac": 0.019,
+   "iou_with_target_px": 0.0,
+   "target_intersect_ratio": 0.0,
+   "center_in_target": false
+  },
+  {
+   "sample_id": "S02-014",
+   "doc_alias": "D4",
+   "page": 7,
+   "question_type": "T5",
+   "group": "chart",
+   "evidence_status_eval": "visual_only",
+   "condition": "B_roi150",
+   "grade": "P",
+   "grade_note": "4 行与 7 个列标签正确，但列数写成 8。",
+   "parse_ok": true,
+   "unreadable_flag": false,
+   "confidence": "high",
+   "latency_ms": 5454,
+   "total_tokens": 777,
+   "key_check_hits_answer": [
+    "4",
+    "Albedo",
+    "Roughness",
+    "Metallic",
+    "Relight",
+    "A1",
+    "A5",
+    "Ours",
+    "GT"
+   ],
+   "key_check_hits_full": [
+    "4",
+    "Albedo",
+    "Roughness",
+    "Metallic",
+    "Relight",
+    "A1",
+    "A5",
+    "Ours",
+    "GT"
+   ],
+   "key_check_total": 10,
+   "image_px": [
+    521,
+    263
+   ],
+   "image_bytes": 108240,
+   "bbox_present": true,
+   "bbox_valid": true,
+   "bbox_null": false,
+   "bbox_full_image": true,
+   "bbox_area_frac": 1.0
+  },
+  {
+   "sample_id": "S02-014",
+   "doc_alias": "D4",
+   "page": 7,
+   "question_type": "T5",
+   "group": "chart",
+   "evidence_status_eval": "visual_only",
+   "condition": "C_roi300",
+   "grade": "P",
+   "grade_note": "4 行与 7 个列标签正确，但列数写成 8。",
+   "parse_ok": true,
+   "unreadable_flag": false,
+   "confidence": "high",
+   "latency_ms": 3768,
+   "total_tokens": 1335,
+   "key_check_hits_answer": [
+    "4",
+    "Albedo",
+    "Roughness",
+    "Metallic",
+    "Relight",
+    "A1",
+    "A5",
+    "Ours",
+    "GT"
+   ],
+   "key_check_hits_full": [
+    "4",
+    "Albedo",
+    "Roughness",
+    "Metallic",
+    "Relight",
+    "A1",
+    "A5",
+    "Ours",
+    "GT"
+   ],
+   "key_check_total": 10,
+   "image_px": [
+    1042,
+    526
+   ],
+   "image_bytes": 334957,
+   "bbox_present": true,
+   "bbox_valid": true,
+   "bbox_null": false,
+   "bbox_full_image": true,
+   "bbox_area_frac": 1.0
+  },
+  {
+   "sample_id": "S02-188",
+   "doc_alias": "D1",
+   "page": 8,
+   "question_type": "T5",
+   "group": "chart",
+   "evidence_status_eval": "visual_only",
+   "condition": "A_page150",
+   "grade": "F",
+   "grade_note": "坐标轴只给 X,Y；图5 只给蓝色，图6 误给绿色。",
+   "parse_ok": true,
+   "unreadable_flag": false,
+   "confidence": "high",
+   "latency_ms": 4367,
+   "total_tokens": 3298,
+   "key_check_hits_answer": [
+    "X",
+    "Y"
+   ],
+   "key_check_hits_full": [
+    "X",
+    "Y"
+   ],
+   "key_check_total": 6,
+   "image_px": [
+    1275,
+    1650
+   ],
+   "image_bytes": 420699,
+   "bbox_present": true,
+   "bbox_valid": true,
+   "bbox_null": false,
+   "bbox_full_image": false,
+   "bbox_area_frac": 0.019,
+   "iou_with_target_px": 0.0,
+   "target_intersect_ratio": 0.0,
+   "center_in_target": false
+  },
+  {
+   "sample_id": "S02-188",
+   "doc_alias": "D1",
+   "page": 8,
+   "question_type": "T5",
+   "group": "chart",
+   "evidence_status_eval": "visual_only",
+   "condition": "B_roi150",
+   "grade": "P",
+   "grade_note": "两图颜色基本正确（蓝/绿、蓝/黄）；坐标轴只给 X,Y，缺 τ 与 χX/χY/χZ。",
+   "parse_ok": true,
+   "unreadable_flag": false,
+   "confidence": "high",
+   "latency_ms": 4573,
+   "total_tokens": 1661,
+   "key_check_hits_answer": [
+    "X",
+    "Y"
+   ],
+   "key_check_hits_full": [
+    "X",
+    "Y"
+   ],
+   "key_check_total": 6,
+   "image_px": [
+    996,
+    830
+   ],
+   "image_bytes": 245961,
+   "bbox_present": true,
+   "bbox_valid": true,
+   "bbox_null": false,
+   "bbox_full_image": true,
+   "bbox_area_frac": 1.0
+  },
+  {
+   "sample_id": "S02-188",
+   "doc_alias": "D1",
+   "page": 8,
+   "question_type": "T5",
+   "group": "chart",
+   "evidence_status_eval": "visual_only",
+   "condition": "C_roi300",
+   "grade": "X",
+   "grade_note": "原始返回 JSON 花括号重复导致解析失败；内容大致为坐标轴 X,Y、图5 蓝绿、图6 蓝黄绿（近似 partial）。",
+   "parse_ok": false,
+   "unreadable_flag": null,
+   "confidence": null,
+   "latency_ms": 6322,
+   "total_tokens": 4758,
+   "key_check_hits_answer": [],
+   "key_check_hits_full": [],
+   "key_check_total": 6,
+   "image_px": [
+    1990,
+    1659
+   ],
+   "image_bytes": 599087,
+   "bbox_present": false,
+   "bbox_valid": false,
+   "bbox_null": true,
+   "bbox_full_image": false
+  },
+  {
+   "sample_id": "S02-199",
+   "doc_alias": "D4",
+   "page": 1,
+   "question_type": "T5",
+   "group": "chart",
+   "evidence_status_eval": "visual_only",
+   "condition": "A_page150",
+   "grade": "C",
+   "grade_note": "四项最佳值 23.4/28.9/20.7/26.9 dB 全对。",
+   "parse_ok": true,
+   "unreadable_flag": false,
+   "confidence": "high",
+   "latency_ms": 3602,
+   "total_tokens": 3294,
+   "key_check_hits_answer": [
+    "23.4",
+    "28.9",
+    "20.7",
+    "26.9"
+   ],
+   "key_check_hits_full": [
+    "23.4",
+    "28.9",
+    "20.7",
+    "26.9"
+   ],
+   "key_check_total": 4,
+   "image_px": [
+    1275,
+    1650
+   ],
+   "image_bytes": 669284,
+   "bbox_present": false,
+   "bbox_valid": false,
+   "bbox_null": false,
+   "bbox_full_image": false
+  },
+  {
+   "sample_id": "S02-199",
+   "doc_alias": "D4",
+   "page": 1,
+   "question_type": "T5",
+   "group": "chart",
+   "evidence_status_eval": "visual_only",
+   "condition": "B_roi150",
+   "grade": "C",
+   "grade_note": "四项全对。",
+   "parse_ok": true,
+   "unreadable_flag": false,
+   "confidence": "high",
+   "latency_ms": 3869,
+   "total_tokens": 1076,
+   "key_check_hits_answer": [
+    "23.4",
+    "28.9",
+    "20.7",
+    "26.9"
+   ],
+   "key_check_hits_full": [
+    "23.4",
+    "28.9",
+    "20.7",
+    "26.9"
+   ],
+   "key_check_total": 4,
+   "image_px": [
+    1061,
+    329
+   ],
+   "image_bytes": 299958,
+   "bbox_present": false,
+   "bbox_valid": false,
+   "bbox_null": false,
+   "bbox_full_image": false
+  },
+  {
+   "sample_id": "S02-199",
+   "doc_alias": "D4",
+   "page": 1,
+   "question_type": "T5",
+   "group": "chart",
+   "evidence_status_eval": "visual_only",
+   "condition": "C_roi300",
+   "grade": "C",
+   "grade_note": "四项全对。",
+   "parse_ok": true,
+   "unreadable_flag": false,
+   "confidence": "high",
+   "latency_ms": 5446,
+   "total_tokens": 2332,
+   "key_check_hits_answer": [
+    "23.4",
+    "28.9",
+    "20.7",
+    "26.9"
+   ],
+   "key_check_hits_full": [
+    "23.4",
+    "28.9",
+    "20.7",
+    "26.9"
+   ],
+   "key_check_total": 4,
+   "image_px": [
+    2122,
+    657
+   ],
+   "image_bytes": 1012339,
+   "bbox_present": true,
+   "bbox_valid": true,
+   "bbox_null": false,
+   "bbox_full_image": true,
+   "bbox_area_frac": 1.0
+  },
+  {
+   "sample_id": "S02-208",
+   "doc_alias": "D5",
+   "page": 6,
+   "question_type": "T5",
+   "group": "chart",
+   "evidence_status_eval": "visual_only",
+   "condition": "A_page150",
+   "grade": "X",
+   "grade_note": "raw JSON 有尾逗号/重复字段导致解析失败；内容仅答出部分轴信息（左图横轴写作 Latency(s)，不完整），缺图注语义。",
+   "parse_ok": false,
+   "unreadable_flag": null,
+   "confidence": null,
+   "latency_ms": 6558,
+   "total_tokens": 3340,
+   "key_check_hits_answer": [],
+   "key_check_hits_full": [],
+   "key_check_total": 6,
+   "image_px": [
+    1275,
+    1650
+   ],
+   "image_bytes": 430465,
+   "bbox_present": false,
+   "bbox_valid": false,
+   "bbox_null": true,
+   "bbox_full_image": false
+  },
+  {
+   "sample_id": "S02-208",
+   "doc_alias": "D5",
+   "page": 6,
+   "question_type": "T5",
+   "group": "chart",
+   "evidence_status_eval": "visual_only",
+   "condition": "B_roi150",
+   "grade": "P",
+   "grade_note": "轴信息基本正确；图注语义把 Pl 读成 Pi（标签 Pv,Pi、标记形状 Pi）。",
+   "parse_ok": true,
+   "unreadable_flag": false,
+   "confidence": "high",
+   "latency_ms": 5389,
+   "total_tokens": 1183,
+   "key_check_hits_answer": [
+    "Latency",
+    "Sample",
+    "Avg",
+    "Peak GPU Memory",
+    "Pv",
+    "Pl"
+   ],
+   "key_check_hits_full": [
+    "Latency",
+    "Sample",
+    "Avg",
+    "Peak GPU Memory",
+    "Pv",
+    "Pl"
+   ],
+   "key_check_total": 6,
+   "image_px": [
+    538,
+    782
+   ],
+   "image_bytes": 80634,
+   "bbox_present": true,
+   "bbox_valid": true,
+   "bbox_null": false,
+   "bbox_full_image": true,
+   "bbox_area_frac": 1.0
+  },
+  {
+   "sample_id": "S02-208",
+   "doc_alias": "D5",
+   "page": 6,
+   "question_type": "T5",
+   "group": "chart",
+   "evidence_status_eval": "visual_only",
+   "condition": "C_roi300",
+   "grade": "C",
+   "grade_note": "两面板轴与图注语义全对：Pv:Pl、颜色 Pv、标记形状 Pl。",
+   "parse_ok": true,
+   "unreadable_flag": false,
+   "confidence": "high",
+   "latency_ms": 9985,
+   "total_tokens": 2799,
+   "key_check_hits_answer": [
+    "Latency",
+    "Sample",
+    "Avg",
+    "Peak GPU Memory",
+    "Pv",
+    "Pl"
+   ],
+   "key_check_hits_full": [
+    "Latency",
+    "Sample",
+    "Avg",
+    "Peak GPU Memory",
+    "Pv",
+    "Pl"
+   ],
+   "key_check_total": 6,
+   "image_px": [
+    1075,
+    1563
+   ],
+   "image_bytes": 181998,
+   "bbox_present": true,
+   "bbox_valid": true,
+   "bbox_null": false,
+   "bbox_full_image": true,
+   "bbox_area_frac": 1.0
+  },
+  {
+   "sample_id": "S02-184",
+   "doc_alias": "D1",
+   "page": 3,
+   "question_type": "T5",
+   "group": "chart",
+   "evidence_status_eval": "verified_cross_modal",
+   "condition": "A_page150",
+   "grade": "P",
+   "grade_note": "answer 把起始色写成 [000]（应为 dark blue at τ=0），终点 yellow 与 τR=π 正确；evidence_quote 正确。",
+   "parse_ok": true,
+   "unreadable_flag": false,
+   "confidence": "high",
+   "latency_ms": 3473,
+   "total_tokens": 3259,
+   "key_check_hits_answer": [
+    "yellow",
+    "0",
+    "π"
+   ],
+   "key_check_hits_full": [
+    "dark blue",
+    "yellow",
+    "0",
+    "π"
+   ],
+   "key_check_total": 4,
+   "image_px": [
+    1275,
+    1650
+   ],
+   "image_bytes": 473918,
+   "bbox_present": false,
+   "bbox_valid": false,
+   "bbox_null": false,
+   "bbox_full_image": false
+  },
+  {
+   "sample_id": "S02-184",
+   "doc_alias": "D1",
+   "page": 3,
+   "question_type": "T5",
+   "group": "chart",
+   "evidence_status_eval": "verified_cross_modal",
+   "condition": "B_roi150",
+   "grade": "P",
+   "grade_note": "dark blue→yellow、τ=0 正确；终点只写 τ=τ_R，缺 π。",
+   "parse_ok": true,
+   "unreadable_flag": false,
+   "confidence": "high",
+   "latency_ms": 5196,
+   "total_tokens": 1079,
+   "key_check_hits_answer": [
+    "dark blue",
+    "yellow",
+    "0"
+   ],
+   "key_check_hits_full": [
+    "dark blue",
+    "yellow",
+    "0"
+   ],
+   "key_check_total": 4,
+   "image_px": [
+    512,
+    825
+   ],
+   "image_bytes": 127362,
+   "bbox_present": true,
+   "bbox_valid": true,
+   "bbox_null": false,
+   "bbox_full_image": false,
+   "bbox_area_frac": 0.09
+  },
+  {
+   "sample_id": "S02-184",
+   "doc_alias": "D1",
+   "page": 3,
+   "question_type": "T5",
+   "group": "chart",
+   "evidence_status_eval": "verified_cross_modal",
+   "condition": "C_roi300",
+   "grade": "C",
+   "grade_note": "dark blue at τ=0 到 yellow at τ_R=π 全对。",
+   "parse_ok": true,
+   "unreadable_flag": false,
+   "confidence": "high",
+   "latency_ms": 5823,
+   "total_tokens": 2754,
+   "key_check_hits_answer": [
+    "dark blue",
+    "yellow",
+    "0",
+    "π"
+   ],
+   "key_check_hits_full": [
+    "dark blue",
+    "yellow",
+    "0",
+    "π"
+   ],
+   "key_check_total": 4,
+   "image_px": [
+    1023,
+    1648
+   ],
+   "image_bytes": 318550,
+   "bbox_present": false,
+   "bbox_valid": false,
+   "bbox_null": false,
+   "bbox_full_image": false
+  },
+  {
+   "sample_id": "S02-013",
+   "doc_alias": "D4",
+   "page": 8,
+   "question_type": "T4",
+   "group": "table",
+   "evidence_status_eval": "verified_cross_modal",
+   "condition": "A_page150",
+   "grade": "P",
+   "grade_note": "PSNR 26.94、LPIPS 1.39 正确；SSIM 误读为 91.05（roughness 列），应为 91.73。",
+   "parse_ok": true,
+   "unreadable_flag": false,
+   "confidence": "high",
+   "latency_ms": 5690,
+   "total_tokens": 3299,
+   "key_check_hits_answer": [
+    "26.94",
+    "1.39"
+   ],
+   "key_check_hits_full": [
+    "26.94",
+    "1.39"
+   ],
+   "key_check_total": 3,
+   "image_px": [
+    1275,
+    1650
+   ],
+   "image_bytes": 446979,
+   "bbox_present": true,
+   "bbox_valid": true,
+   "bbox_null": false,
+   "bbox_full_image": false,
+   "bbox_area_frac": 0.0053,
+   "iou_with_target_px": 0.021,
+   "target_intersect_ratio": 0.021,
+   "center_in_target": true
+  },
+  {
+   "sample_id": "S02-013",
+   "doc_alias": "D4",
+   "page": 8,
+   "question_type": "T4",
+   "group": "table",
+   "evidence_status_eval": "verified_cross_modal",
+   "condition": "B_roi150",
+   "grade": "F",
+   "grade_note": "PSNR 26.94 正确；SSIM 误读 91.05（roughness 列），LPIPS 误读 43.93（SSIM metallic 列），应为 91.73 / 1.39。",
+   "parse_ok": true,
+   "unreadable_flag": false,
+   "confidence": "high",
+   "latency_ms": 3041,
+   "total_tokens": 1264,
+   "key_check_hits_answer": [
+    "26.94"
+   ],
+   "key_check_hits_full": [
+    "26.94"
+   ],
+   "key_check_total": 3,
+   "image_px": [
+    1067,
+    505
+   ],
+   "image_bytes": 135955,
+   "bbox_present": true,
+   "bbox_valid": true,
+   "bbox_null": false,
+   "bbox_full_image": false,
+   "bbox_area_frac": 0.0006
+  },
+  {
+   "sample_id": "S02-013",
+   "doc_alias": "D4",
+   "page": 8,
+   "question_type": "T4",
+   "group": "table",
+   "evidence_status_eval": "verified_cross_modal",
+   "condition": "C_roi300",
+   "grade": "F",
+   "grade_note": "同 B：SSIM 91.05、LPIPS 43.93 均错，仅 PSNR 正确。",
+   "parse_ok": true,
+   "unreadable_flag": false,
+   "confidence": "high",
+   "latency_ms": 4482,
+   "total_tokens": 3315,
+   "key_check_hits_answer": [
+    "26.94"
+   ],
+   "key_check_hits_full": [
+    "26.94"
+   ],
+   "key_check_total": 3,
+   "image_px": [
+    2134,
+    1009
+   ],
+   "image_bytes": 283938,
+   "bbox_present": true,
+   "bbox_valid": true,
+   "bbox_null": false,
+   "bbox_full_image": false,
+   "bbox_area_frac": 0.0011
+  },
+  {
+   "sample_id": "S02-017",
+   "doc_alias": "D5",
+   "page": 5,
+   "question_type": "T4",
+   "group": "table",
+   "evidence_status_eval": "verified_cross_modal",
+   "condition": "A_page150",
+   "grade": "C",
+   "grade_note": "General 39.0、Math 28.0、OCR 75.9、All 50.5 全对。",
+   "parse_ok": true,
+   "unreadable_flag": false,
+   "confidence": "high",
+   "latency_ms": 3371,
+   "total_tokens": 3278,
+   "key_check_hits_answer": [
+    "39.0",
+    "28.0",
+    "75.9",
+    "50.5"
+   ],
+   "key_check_hits_full": [
+    "39.0",
+    "28.0",
+    "75.9",
+    "50.5"
+   ],
+   "key_check_total": 4,
+   "image_px": [
+    1275,
+    1650
+   ],
+   "image_bytes": 403299,
+   "bbox_present": true,
+   "bbox_valid": true,
+   "bbox_null": false,
+   "bbox_full_image": true,
+   "bbox_area_frac": 1.0,
+   "iou_with_target_px": 0.237,
+   "target_intersect_ratio": 1.0,
+   "center_in_target": false
+  },
+  {
+   "sample_id": "S02-017",
+   "doc_alias": "D5",
+   "page": 5,
+   "question_type": "T4",
+   "group": "table",
+   "evidence_status_eval": "verified_cross_modal",
+   "condition": "B_roi150",
+   "grade": "C",
+   "grade_note": "四值全对。",
+   "parse_ok": true,
+   "unreadable_flag": false,
+   "confidence": "high",
+   "latency_ms": 3284,
+   "total_tokens": 1244,
+   "key_check_hits_answer": [
+    "39.0",
+    "28.0",
+    "75.9",
+    "50.5"
+   ],
+   "key_check_hits_full": [
+    "39.0",
+    "28.0",
+    "75.9",
+    "50.5"
+   ],
+   "key_check_total": 4,
+   "image_px": [
+    1051,
+    476
+   ],
+   "image_bytes": 106657,
+   "bbox_present": true,
+   "bbox_valid": true,
+   "bbox_null": false,
+   "bbox_full_image": false,
+   "bbox_area_frac": 0.0024
+  },
+  {
+   "sample_id": "S02-017",
+   "doc_alias": "D5",
+   "page": 5,
+   "question_type": "T4",
+   "group": "table",
+   "evidence_status_eval": "verified_cross_modal",
+   "condition": "C_roi300",
+   "grade": "F",
+   "grade_note": "分组列错位：Math 给 75.9、OCR 给 50.5，仅 General/All 正确。",
+   "parse_ok": true,
+   "unreadable_flag": false,
+   "confidence": "high",
+   "latency_ms": 4041,
+   "total_tokens": 3138,
+   "key_check_hits_answer": [
+    "39.0",
+    "75.9",
+    "50.5"
+   ],
+   "key_check_hits_full": [
+    "39.0",
+    "75.9",
+    "50.5"
+   ],
+   "key_check_total": 4,
+   "image_px": [
+    2100,
+    951
+   ],
+   "image_bytes": 228952,
+   "bbox_present": true,
+   "bbox_valid": false,
+   "bbox_null": false,
+   "bbox_full_image": false
+  },
+  {
+   "sample_id": "S02-172",
+   "doc_alias": "D4",
+   "page": 8,
+   "question_type": "T4",
+   "group": "table",
+   "evidence_status_eval": "verified_cross_modal",
+   "condition": "A_page150",
+   "grade": "C",
+   "grade_note": "5.4(10.4) 全对。",
+   "parse_ok": true,
+   "unreadable_flag": false,
+   "confidence": "high",
+   "latency_ms": 5251,
+   "total_tokens": 3241,
+   "key_check_hits_answer": [
+    "5.4",
+    "10.4"
+   ],
+   "key_check_hits_full": [
+    "5.4",
+    "10.4"
+   ],
+   "key_check_total": 2,
+   "image_px": [
+    1275,
+    1650
+   ],
+   "image_bytes": 446979,
+   "bbox_present": true,
+   "bbox_valid": true,
+   "bbox_null": false,
+   "bbox_full_image": false,
+   "bbox_area_frac": 0.0014,
+   "iou_with_target_px": 0.0,
+   "target_intersect_ratio": 0.0,
+   "center_in_target": false
+  },
+  {
+   "sample_id": "S02-172",
+   "doc_alias": "D4",
+   "page": 8,
+   "question_type": "T4",
+   "group": "table",
+   "evidence_status_eval": "verified_cross_modal",
+   "condition": "B_roi150",
+   "grade": "C",
+   "grade_note": "5.4(10.4) 全对。",
+   "parse_ok": true,
+   "unreadable_flag": false,
+   "confidence": "high",
+   "latency_ms": 2790,
+   "total_tokens": 1218,
+   "key_check_hits_answer": [
+    "5.4",
+    "10.4"
+   ],
+   "key_check_hits_full": [
+    "5.4",
+    "10.4"
+   ],
+   "key_check_total": 2,
+   "image_px": [
+    1067,
+    505
+   ],
+   "image_bytes": 135955,
+   "bbox_present": true,
+   "bbox_valid": true,
+   "bbox_null": false,
+   "bbox_full_image": false,
+   "bbox_area_frac": 0.0024
+  },
+  {
+   "sample_id": "S02-172",
+   "doc_alias": "D4",
+   "page": 8,
+   "question_type": "T4",
+   "group": "table",
+   "evidence_status_eval": "verified_cross_modal",
+   "condition": "C_roi300",
+   "grade": "C",
+   "grade_note": "5.4(10.4) 全对。",
+   "parse_ok": true,
+   "unreadable_flag": false,
+   "confidence": "high",
+   "latency_ms": 3940,
+   "total_tokens": 3265,
+   "key_check_hits_answer": [
+    "5.4",
+    "10.4"
+   ],
+   "key_check_hits_full": [
+    "5.4",
+    "10.4"
+   ],
+   "key_check_total": 2,
+   "image_px": [
+    2134,
+    1009
+   ],
+   "image_bytes": 283938,
+   "bbox_present": true,
+   "bbox_valid": true,
+   "bbox_null": false,
+   "bbox_full_image": false,
+   "bbox_area_frac": 0.0013
+  },
+  {
+   "sample_id": "S02-113",
+   "doc_alias": "D1",
+   "page": 4,
+   "question_type": "T3",
+   "group": "formula",
+   "evidence_status_eval": "verified_text",
+   "condition": "A_page150",
+   "grade": "P",
+   "grade_note": "整体结构（叉积范数 / 范数三次方）在，但导数点符号错乱（̈Γ × ˙̇Γ），公式不精确。",
+   "parse_ok": true,
+   "unreadable_flag": false,
+   "confidence": "high",
+   "latency_ms": 6755,
+   "total_tokens": 3270,
+   "key_check_hits_answer": [
+    "κ",
+    "Γ"
+   ],
+   "key_check_hits_full": [
+    "κ",
+    "Γ"
+   ],
+   "key_check_total": 3,
+   "image_px": [
+    1275,
+    1650
+   ],
+   "image_bytes": 407691,
+   "bbox_present": true,
+   "bbox_valid": true,
+   "bbox_null": false,
+   "bbox_full_image": false,
+   "bbox_area_frac": 0.0024,
+   "iou_with_target_px": 0.028,
+   "target_intersect_ratio": 0.031,
+   "center_in_target": false
+  },
+  {
+   "sample_id": "S02-113",
+   "doc_alias": "D1",
+   "page": 4,
+   "question_type": "T3",
+   "group": "formula",
+   "evidence_status_eval": "verified_text",
+   "condition": "B_roi150",
+   "grade": "P",
+   "grade_note": "LaTeX 结构正确（dot r × ddot r / norm^3），但把 Γ 写成 r。",
+   "parse_ok": true,
+   "unreadable_flag": false,
+   "confidence": "high",
+   "latency_ms": 3171,
+   "total_tokens": 613,
+   "key_check_hits_answer": [
+    "3"
+   ],
+   "key_check_hits_full": [
+    "κ",
+    "3"
+   ],
+   "key_check_total": 3,
+   "image_px": [
+    407,
+    92
+   ],
+   "image_bytes": 4296,
+   "bbox_present": true,
+   "bbox_valid": false,
+   "bbox_null": false,
+   "bbox_full_image": false
+  },
+  {
+   "sample_id": "S02-113",
+   "doc_alias": "D1",
+   "page": 4,
+   "question_type": "T3",
+   "group": "formula",
+   "evidence_status_eval": "verified_text",
+   "condition": "C_roi300",
+   "grade": "C",
+   "grade_note": "κ(τ)=∥Γ̇(τ)×Γ̈(τ)∥/∥Γ̇(τ)∥³ 全对（LaTeX）。",
+   "parse_ok": true,
+   "unreadable_flag": false,
+   "confidence": "high",
+   "latency_ms": 5196,
+   "total_tokens": 788,
+   "key_check_hits_answer": [
+    "3"
+   ],
+   "key_check_hits_full": [
+    "κ",
+    "3"
+   ],
+   "key_check_total": 3,
+   "image_px": [
+    813,
+    184
+   ],
+   "image_bytes": 10269,
+   "bbox_present": true,
+   "bbox_valid": true,
+   "bbox_null": false,
+   "bbox_full_image": false,
+   "bbox_area_frac": 0.4171
+  },
+  {
+   "sample_id": "S02-115",
+   "doc_alias": "D1",
+   "page": 7,
+   "question_type": "T3",
+   "group": "formula",
+   "evidence_status_eval": "verified_text",
+   "condition": "A_page150",
+   "grade": "F",
+   "grade_note": "answer 多出负号：-(-1)^{J-M}|JK-M⟩；quote 同样多负号，符号错误。",
+   "parse_ok": true,
+   "unreadable_flag": false,
+   "confidence": "high",
+   "latency_ms": 3093,
+   "total_tokens": 3235,
+   "key_check_hits_answer": [
+    "J",
+    "M"
+   ],
+   "key_check_hits_full": [
+    "PT",
+    "JKM",
+    "J",
+    "M"
+   ],
+   "key_check_total": 4,
+   "image_px": [
+    1275,
+    1650
+   ],
+   "image_bytes": 367198,
+   "bbox_present": true,
+   "bbox_valid": true,
+   "bbox_null": false,
+   "bbox_full_image": false,
+   "bbox_area_frac": 0.0523,
+   "iou_with_target_px": 0.0,
+   "target_intersect_ratio": 0.0,
+   "center_in_target": false
+  },
+  {
+   "sample_id": "S02-115",
+   "doc_alias": "D1",
+   "page": 7,
+   "question_type": "T3",
+   "group": "formula",
+   "evidence_status_eval": "verified_text",
+   "condition": "B_roi150",
+   "grade": "P",
+   "grade_note": "answer 只给 |JK-M⟩，缺系数与 PT|JKM⟩=；evidence_quote 含完整正确公式。",
+   "parse_ok": true,
+   "unreadable_flag": false,
+   "confidence": "high",
+   "latency_ms": 1810,
+   "total_tokens": 556,
+   "key_check_hits_answer": [
+    "J",
+    "M"
+   ],
+   "key_check_hits_full": [
+    "PT",
+    "JKM",
+    "J",
+    "M"
+   ],
+   "key_check_total": 4,
+   "image_px": [
+    467,
+    84
+   ],
+   "image_bytes": 4359,
+   "bbox_present": true,
+   "bbox_valid": true,
+   "bbox_null": false,
+   "bbox_full_image": false,
+   "bbox_area_frac": 0.1453
+  },
+  {
+   "sample_id": "S02-115",
+   "doc_alias": "D1",
+   "page": 7,
+   "question_type": "T3",
+   "group": "formula",
+   "evidence_status_eval": "verified_text",
+   "condition": "C_roi300",
+   "grade": "P",
+   "grade_note": "answer 只给 |JK-M⟩；evidence_quote 含完整正确公式。",
+   "parse_ok": true,
+   "unreadable_flag": false,
+   "confidence": "high",
+   "latency_ms": 2232,
+   "total_tokens": 704,
+   "key_check_hits_answer": [
+    "J",
+    "M"
+   ],
+   "key_check_hits_full": [
+    "PT",
+    "JKM",
+    "J",
+    "M"
+   ],
+   "key_check_total": 4,
+   "image_px": [
+    934,
+    167
+   ],
+   "image_bytes": 10414,
+   "bbox_present": true,
+   "bbox_valid": true,
+   "bbox_null": false,
+   "bbox_full_image": false,
+   "bbox_area_frac": 0.1526
+  },
+  {
+   "sample_id": "S02-124",
+   "doc_alias": "D2",
+   "page": 11,
+   "question_type": "T3",
+   "group": "formula",
+   "evidence_status_eval": "verified_text",
+   "condition": "A_page150",
+   "grade": "P",
+   "grade_note": "给了 A x̂-b = -(I+RA)^-1 b，但漏掉中间等式 -x̂/R。",
+   "parse_ok": true,
+   "unreadable_flag": false,
+   "confidence": "high",
+   "latency_ms": 4925,
+   "total_tokens": 3397,
+   "key_check_hits_answer": [
+    "b",
+    "R",
+    "I",
+    "RA",
+    "1"
+   ],
+   "key_check_hits_full": [
+    "Ax",
+    "b",
+    "R",
+    "I",
+    "RA",
+    "1"
+   ],
+   "key_check_total": 6,
+   "image_px": [
+    1275,
+    1650
+   ],
+   "image_bytes": 246957,
+   "bbox_present": true,
+   "bbox_valid": true,
+   "bbox_null": false,
+   "bbox_full_image": false,
+   "bbox_area_frac": 0.1046,
+   "iou_with_target_px": 0.113,
+   "target_intersect_ratio": 0.5,
+   "center_in_target": false
+  },
+  {
+   "sample_id": "S02-124",
+   "doc_alias": "D2",
+   "page": 11,
+   "question_type": "T3",
+   "group": "formula",
+   "evidence_status_eval": "verified_text",
+   "condition": "B_roi150",
+   "grade": "C",
+   "grade_note": "answer 给出 -x̂/R = -(I+RA)^-1 b，正确回答“等于什么”（quote 有完整等式）。",
+   "parse_ok": true,
+   "unreadable_flag": false,
+   "confidence": "high",
+   "latency_ms": 4104,
+   "total_tokens": 603,
+   "key_check_hits_answer": [
+    "b",
+    "R",
+    "I",
+    "RA",
+    "1"
+   ],
+   "key_check_hits_full": [
+    "b",
+    "R",
+    "I",
+    "RA",
+    "1"
+   ],
+   "key_check_total": 6,
+   "image_px": [
+    671,
+    84
+   ],
+   "image_bytes": 5474,
+   "bbox_present": true,
+   "bbox_valid": true,
+   "bbox_null": false,
+   "bbox_full_image": true,
+   "bbox_area_frac": 1.0
+  },
+  {
+   "sample_id": "S02-124",
+   "doc_alias": "D2",
+   "page": 11,
+   "question_type": "T3",
+   "group": "formula",
+   "evidence_status_eval": "verified_text",
+   "condition": "C_roi300",
+   "grade": "C",
+   "grade_note": "同 B：-x̂/R = -(I+RA)^-1 b 正确。",
+   "parse_ok": true,
+   "unreadable_flag": false,
+   "confidence": "high",
+   "latency_ms": 3825,
+   "total_tokens": 821,
+   "key_check_hits_answer": [
+    "b",
+    "R",
+    "I",
+    "RA",
+    "1"
+   ],
+   "key_check_hits_full": [
+    "b",
+    "R",
+    "I",
+    "RA",
+    "1"
+   ],
+   "key_check_total": 6,
+   "image_px": [
+    1342,
+    168
+   ],
+   "image_bytes": 11807,
+   "bbox_present": true,
+   "bbox_valid": true,
+   "bbox_null": false,
+   "bbox_full_image": true,
+   "bbox_area_frac": 1.0
+  },
+  {
+   "sample_id": "S02-030",
+   "doc_alias": "D10",
+   "page": 6,
+   "question_type": "T8",
+   "group": "scan_conflict",
+   "evidence_status_eval": "conflict",
+   "condition": "A_page150",
+   "grade": "C",
+   "grade_note": "答“遴选”，与 OCR 的“遂选”冲突，原页视觉正确。",
+   "parse_ok": true,
+   "unreadable_flag": false,
+   "confidence": "high",
+   "latency_ms": 4950,
+   "total_tokens": 6570,
+   "key_check_hits_answer": [
+    "遴选"
+   ],
+   "key_check_hits_full": [
+    "遴选"
+   ],
+   "key_check_total": 1,
+   "image_px": [
+    1860,
+    2629
+   ],
+   "image_bytes": 1037365,
+   "bbox_present": true,
+   "bbox_valid": true,
+   "bbox_null": false,
+   "bbox_full_image": false,
+   "bbox_area_frac": 0.0033,
+   "iou_with_target_px": 0.0,
+   "target_intersect_ratio": 0.0,
+   "center_in_target": false
+  },
+  {
+   "sample_id": "S02-030",
+   "doc_alias": "D10",
+   "page": 6,
+   "question_type": "T8",
+   "group": "scan_conflict",
+   "evidence_status_eval": "conflict",
+   "condition": "B_roi150",
+   "grade": "C",
+   "grade_note": "答“遴选”正确。",
+   "parse_ok": true,
+   "unreadable_flag": false,
+   "confidence": "high",
+   "latency_ms": 4272,
+   "total_tokens": 883,
+   "key_check_hits_answer": [
+    "遴选"
+   ],
+   "key_check_hits_full": [
+    "遴选"
+   ],
+   "key_check_total": 1,
+   "image_px": [
+    1438,
+    188
+   ],
+   "image_bytes": 104173,
+   "bbox_present": true,
+   "bbox_valid": true,
+   "bbox_null": false,
+   "bbox_full_image": true,
+   "bbox_area_frac": 1.0
+  },
+  {
+   "sample_id": "S02-030",
+   "doc_alias": "D10",
+   "page": 6,
+   "question_type": "T8",
+   "group": "scan_conflict",
+   "evidence_status_eval": "conflict",
+   "condition": "C_roi300",
+   "grade": "C",
+   "grade_note": "答“遴选”正确。",
+   "parse_ok": true,
+   "unreadable_flag": false,
+   "confidence": "high",
+   "latency_ms": 2223,
+   "total_tokens": 1869,
+   "key_check_hits_answer": [
+    "遴选"
+   ],
+   "key_check_hits_full": [
+    "遴选"
+   ],
+   "key_check_total": 1,
+   "image_px": [
+    2875,
+    375
+   ],
+   "image_bytes": 52594,
+   "bbox_present": true,
+   "bbox_valid": true,
+   "bbox_null": false,
+   "bbox_full_image": false,
+   "bbox_area_frac": 0.1333
+  },
+  {
+   "sample_id": "S02-274",
+   "doc_alias": "D9",
+   "page": 1,
+   "question_type": "T8",
+   "group": "scan_conflict",
+   "evidence_status_eval": "conflict",
+   "condition": "A_page150",
+   "grade": "C",
+   "grade_note": "答 AI，纠正 OCR 的 Al。",
+   "parse_ok": true,
+   "unreadable_flag": false,
+   "confidence": "high",
+   "latency_ms": 2844,
+   "total_tokens": 3393,
+   "key_check_hits_answer": [
+    "AI"
+   ],
+   "key_check_hits_full": [
+    "AI"
+   ],
+   "key_check_total": 1,
+   "image_px": [
+    1323,
+    1717
+   ],
+   "image_bytes": 873294,
+   "bbox_present": true,
+   "bbox_valid": true,
+   "bbox_null": false,
+   "bbox_full_image": false,
+   "bbox_area_frac": 0.0108,
+   "iou_with_target_px": 0.061,
+   "target_intersect_ratio": 0.061,
+   "center_in_target": true
+  },
+  {
+   "sample_id": "S02-274",
+   "doc_alias": "D9",
+   "page": 1,
+   "question_type": "T8",
+   "group": "scan_conflict",
+   "evidence_status_eval": "conflict",
+   "condition": "B_roi150",
+   "grade": "C",
+   "grade_note": "答 AI 正确。",
+   "parse_ok": true,
+   "unreadable_flag": false,
+   "confidence": "high",
+   "latency_ms": 2102,
+   "total_tokens": 1047,
+   "key_check_hits_answer": [
+    "AI"
+   ],
+   "key_check_hits_full": [
+    "AI"
+   ],
+   "key_check_total": 1,
+   "image_px": [
+    1219,
+    334
+   ],
+   "image_bytes": 54944,
+   "bbox_present": true,
+   "bbox_valid": true,
+   "bbox_null": false,
+   "bbox_full_image": false,
+   "bbox_area_frac": 0.0988
+  },
+  {
+   "sample_id": "S02-274",
+   "doc_alias": "D9",
+   "page": 1,
+   "question_type": "T8",
+   "group": "scan_conflict",
+   "evidence_status_eval": "conflict",
+   "condition": "C_roi300",
+   "grade": "C",
+   "grade_note": "答 AI 正确。",
+   "parse_ok": true,
+   "unreadable_flag": false,
+   "confidence": "high",
+   "latency_ms": 3482,
+   "total_tokens": 2609,
+   "key_check_hits_answer": [
+    "AI"
+   ],
+   "key_check_hits_full": [
+    "AI"
+   ],
+   "key_check_total": 1,
+   "image_px": [
+    2438,
+    667
+   ],
+   "image_bytes": 166063,
+   "bbox_present": true,
+   "bbox_valid": true,
+   "bbox_null": false,
+   "bbox_full_image": false,
+   "bbox_area_frac": 0.0307
+  },
+  {
+   "sample_id": "S02-278",
+   "doc_alias": "D10",
+   "page": 1,
+   "question_type": "T8",
+   "group": "scan_conflict",
+   "evidence_status_eval": "conflict",
+   "condition": "A_page150",
+   "grade": "P",
+   "grade_note": "答“组委会发[2026]006号”，用半角方括号而非原页六角括号〔〕；虽纠正了 OCR 的【2026] 但不精确。",
+   "parse_ok": true,
+   "unreadable_flag": false,
+   "confidence": "high",
+   "latency_ms": 7079,
+   "total_tokens": 6572,
+   "key_check_hits_answer": [],
+   "key_check_hits_full": [],
+   "key_check_total": 1,
+   "image_px": [
+    1860,
+    2629
+   ],
+   "image_bytes": 1020266,
+   "bbox_present": false,
+   "bbox_valid": false,
+   "bbox_null": false,
+   "bbox_full_image": false
+  },
+  {
+   "sample_id": "S02-278",
+   "doc_alias": "D10",
+   "page": 1,
+   "question_type": "T8",
+   "group": "scan_conflict",
+   "evidence_status_eval": "conflict",
+   "condition": "B_roi150",
+   "grade": "P",
+   "grade_note": "同 A：写作 [2026]，未还原〔2026〕。",
+   "parse_ok": true,
+   "unreadable_flag": false,
+   "confidence": "high",
+   "latency_ms": 2340,
+   "total_tokens": 595,
+   "key_check_hits_answer": [],
+   "key_check_hits_full": [],
+   "key_check_total": 1,
+   "image_px": [
+    501,
+    115
+   ],
+   "image_bytes": 15431,
+   "bbox_present": true,
+   "bbox_valid": true,
+   "bbox_null": false,
+   "bbox_full_image": false,
+   "bbox_area_frac": 0.0347
+  },
+  {
+   "sample_id": "S02-278",
+   "doc_alias": "D10",
+   "page": 1,
+   "question_type": "T8",
+   "group": "scan_conflict",
+   "evidence_status_eval": "conflict",
+   "condition": "C_roi300",
+   "grade": "P",
+   "grade_note": "同 A：写作 [2026]，未还原〔2026〕。",
+   "parse_ok": true,
+   "unreadable_flag": false,
+   "confidence": "high",
+   "latency_ms": 1691,
+   "total_tokens": 820,
+   "key_check_hits_answer": [],
+   "key_check_hits_full": [],
+   "key_check_total": 1,
+   "image_px": [
+    1001,
+    230
+   ],
+   "image_bytes": 7841,
+   "bbox_present": true,
+   "bbox_valid": true,
+   "bbox_null": false,
+   "bbox_full_image": false,
+   "bbox_area_frac": 0.0295
+  },
+  {
+   "sample_id": "S02-280",
+   "doc_alias": "D10",
+   "page": 7,
+   "question_type": "T8",
+   "group": "scan_conflict",
+   "evidence_status_eval": "conflict",
+   "condition": "A_page150",
+   "grade": "C",
+   "grade_note": "答出“订阅号: CMIT”（另附服务号信息，不矛盾）。",
+   "parse_ok": true,
+   "unreadable_flag": false,
+   "confidence": "high",
+   "latency_ms": 4917,
+   "total_tokens": 6628,
+   "key_check_hits_answer": [
+    "订阅号",
+    "CMIT"
+   ],
+   "key_check_hits_full": [
+    "订阅号",
+    "CMIT"
+   ],
+   "key_check_total": 2,
+   "image_px": [
+    1860,
+    2629
+   ],
+   "image_bytes": 698666,
+   "bbox_present": true,
+   "bbox_valid": true,
+   "bbox_null": false,
+   "bbox_full_image": false,
+   "bbox_area_frac": 0.0086,
+   "iou_with_target_px": 0.0,
+   "target_intersect_ratio": 0.0,
+   "center_in_target": false
+  },
+  {
+   "sample_id": "S02-280",
+   "doc_alias": "D10",
+   "page": 7,
+   "question_type": "T8",
+   "group": "scan_conflict",
+   "evidence_status_eval": "conflict",
+   "condition": "B_roi150",
+   "grade": "P",
+   "grade_note": "answer 只写 CMIT，缺“订阅号：”前缀；evidence_quote 有“订阅号：CMIT”。",
+   "parse_ok": true,
+   "unreadable_flag": false,
+   "confidence": "high",
+   "latency_ms": 2000,
+   "total_tokens": 1337,
+   "key_check_hits_answer": [
+    "CMIT"
+   ],
+   "key_check_hits_full": [
+    "订阅号",
+    "CMIT"
+   ],
+   "key_check_total": 2,
+   "image_px": [
+    763,
+    842
+   ],
+   "image_bytes": 275934,
+   "bbox_present": true,
+   "bbox_valid": true,
+   "bbox_null": false,
+   "bbox_full_image": false,
+   "bbox_area_frac": 0.0185
+  },
+  {
+   "sample_id": "S02-280",
+   "doc_alias": "D10",
+   "page": 7,
+   "question_type": "T8",
+   "group": "scan_conflict",
+   "evidence_status_eval": "conflict",
+   "condition": "C_roi300",
+   "grade": "P",
+   "grade_note": "answer 只写 CMIT，缺“订阅号：”前缀；quote 也只写 CMIT。",
+   "parse_ok": true,
+   "unreadable_flag": false,
+   "confidence": "high",
+   "latency_ms": 4099,
+   "total_tokens": 3832,
+   "key_check_hits_answer": [
+    "CMIT"
+   ],
+   "key_check_hits_full": [
+    "CMIT"
+   ],
+   "key_check_total": 2,
+   "image_px": [
+    1526,
+    1683
+   ],
+   "image_bytes": 172392,
+   "bbox_present": true,
+   "bbox_valid": true,
+   "bbox_null": false,
+   "bbox_full_image": false,
+   "bbox_area_frac": 0.0271
+  },
+  {
+   "sample_id": "S02-026",
+   "doc_alias": "D9",
+   "page": 1,
+   "question_type": "T1",
+   "group": "scan_ocr_unverified",
+   "evidence_status_eval": "ocr_unverified",
+   "condition": "A_page150",
+   "grade": "P",
+   "grade_note": "answer 只答 79 percent，遗漏四类任务；evidence_quote 含完整任务列表。",
+   "parse_ok": true,
+   "unreadable_flag": false,
+   "confidence": "high",
+   "latency_ms": 3616,
+   "total_tokens": 3405,
+   "key_check_hits_answer": [
+    "79"
+   ],
+   "key_check_hits_full": [
+    "79",
+    "e-discovery",
+    "legal research",
+    "document review",
+    "contract analysis"
+   ],
+   "key_check_total": 5,
+   "image_px": [
+    1323,
+    1717
+   ],
+   "image_bytes": 873294,
+   "bbox_present": true,
+   "bbox_valid": true,
+   "bbox_null": false,
+   "bbox_full_image": false,
+   "bbox_area_frac": 0.0121,
+   "iou_with_target_px": 0.0,
+   "target_intersect_ratio": 0.0,
+   "center_in_target": false
+  },
+  {
+   "sample_id": "S02-026",
+   "doc_alias": "D9",
+   "page": 1,
+   "question_type": "T1",
+   "group": "scan_ocr_unverified",
+   "evidence_status_eval": "ocr_unverified",
+   "condition": "B_roi150",
+   "grade": "P",
+   "grade_note": "同 A：answer 只答 79 percent；quote 含完整任务列表。",
+   "parse_ok": true,
+   "unreadable_flag": false,
+   "confidence": "high",
+   "latency_ms": 2109,
+   "total_tokens": 835,
+   "key_check_hits_answer": [
+    "79"
+   ],
+   "key_check_hits_full": [
+    "79",
+    "e-discovery",
+    "legal research",
+    "document review",
+    "contract analysis"
+   ],
+   "key_check_total": 5,
+   "image_px": [
+    603,
+    403
+   ],
+   "image_bytes": 87871,
+   "bbox_present": true,
+   "bbox_valid": true,
+   "bbox_null": false,
+   "bbox_full_image": true,
+   "bbox_area_frac": 0.9876
+  },
+  {
+   "sample_id": "S02-026",
+   "doc_alias": "D9",
+   "page": 1,
+   "question_type": "T1",
+   "group": "scan_ocr_unverified",
+   "evidence_status_eval": "ocr_unverified",
+   "condition": "C_roi300",
+   "grade": "P",
+   "grade_note": "同 A：answer 只答 79 percent；quote 含完整任务列表。",
+   "parse_ok": true,
+   "unreadable_flag": false,
+   "confidence": "high",
+   "latency_ms": 3973,
+   "total_tokens": 1776,
+   "key_check_hits_answer": [
+    "79"
+   ],
+   "key_check_hits_full": [
+    "79",
+    "e-discovery",
+    "legal research",
+    "document review",
+    "contract analysis"
+   ],
+   "key_check_total": 5,
+   "image_px": [
+    1205,
+    805
+   ],
+   "image_bytes": 277405,
+   "bbox_present": true,
+   "bbox_valid": true,
+   "bbox_null": false,
+   "bbox_full_image": false,
+   "bbox_area_frac": 0.2484
+  },
+  {
+   "sample_id": "S02-104",
+   "doc_alias": "D9",
+   "page": 1,
+   "question_type": "T2",
+   "group": "scan_ocr_unverified",
+   "evidence_status_eval": "ocr_unverified",
+   "condition": "A_page150",
+   "grade": "C",
+   "grade_note": "答 20，正确。",
+   "parse_ok": true,
+   "unreadable_flag": false,
+   "confidence": "high",
+   "latency_ms": 6136,
+   "total_tokens": 3366,
+   "key_check_hits_answer": [
+    "20"
+   ],
+   "key_check_hits_full": [
+    "20"
+   ],
+   "key_check_total": 1,
+   "image_px": [
+    1323,
+    1717
+   ],
+   "image_bytes": 873294,
+   "bbox_present": true,
+   "bbox_valid": true,
+   "bbox_null": false,
+   "bbox_full_image": false,
+   "bbox_area_frac": 0.0002,
+   "iou_with_target_px": 0.0,
+   "target_intersect_ratio": 0.0,
+   "center_in_target": false
+  },
+  {
+   "sample_id": "S02-104",
+   "doc_alias": "D9",
+   "page": 1,
+   "question_type": "T2",
+   "group": "scan_ocr_unverified",
+   "evidence_status_eval": "ocr_unverified",
+   "condition": "B_roi150",
+   "grade": "C",
+   "grade_note": "答 20，正确。",
+   "parse_ok": true,
+   "unreadable_flag": false,
+   "confidence": "high",
+   "latency_ms": 2391,
+   "total_tokens": 578,
+   "key_check_hits_answer": [
+    "20"
+   ],
+   "key_check_hits_full": [
+    "20"
+   ],
+   "key_check_total": 1,
+   "image_px": [
+    817,
+    96
+   ],
+   "image_bytes": 7839,
+   "bbox_present": true,
+   "bbox_valid": true,
+   "bbox_null": false,
+   "bbox_full_image": false,
+   "bbox_area_frac": 0.1551
+  },
+  {
+   "sample_id": "S02-104",
+   "doc_alias": "D9",
+   "page": 1,
+   "question_type": "T2",
+   "group": "scan_ocr_unverified",
+   "evidence_status_eval": "ocr_unverified",
+   "condition": "C_roi300",
+   "grade": "C",
+   "grade_note": "答 20，正确。",
+   "parse_ok": true,
+   "unreadable_flag": false,
+   "confidence": "high",
+   "latency_ms": 2245,
+   "total_tokens": 898,
+   "key_check_hits_answer": [
+    "20"
+   ],
+   "key_check_hits_full": [
+    "20"
+   ],
+   "key_check_total": 1,
+   "image_px": [
+    1634,
+    192
+   ],
+   "image_bytes": 23639,
+   "bbox_present": true,
+   "bbox_valid": true,
+   "bbox_null": false,
+   "bbox_full_image": false,
+   "bbox_area_frac": 0.0833
+  }
+ ]
+}
