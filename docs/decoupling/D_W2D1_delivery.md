@@ -69,7 +69,7 @@
 | 前端 `vite build` | **成功**（902ms；仅有既有 chunk 体积提示） |
 | ruff（整个 `backend/`） | **All checks passed!** |
 | 契约闸 `scripts/check_contract.py` | **通过：锚点 90 / 待实现 0 / 代码 90 = 声明 90**（未新增端点） |
-| 泄漏扫描 `scripts/scan_secrets.py` | **658 文件 / 0 命中**（含新增交付单与测试；跳过二进制 29） |
+| 泄漏扫描 `scripts/scan_secrets.py` | **663 文件 / 0 命中**（含新增交付单与测试；跳过二进制 29） |
 | 两处受保护改动（主仓库工作区） | sha256 未变：`test_agent_core.py` `6eeef0f3…`、`style.css` `d540f9cc…`，仍未提交 |
 | 付费 DeepSeek 调用 | **0 次** |
 | 免费模型调用 | **0 次**（全部离线本地/mock，嵌入/重排用确定性假实现） |
