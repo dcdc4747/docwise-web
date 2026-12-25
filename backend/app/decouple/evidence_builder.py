@@ -99,6 +99,7 @@ def _default_channel(artifact: Any) -> str:
         "docling": SourceChannel.DOCLING.value,
         "mineru": SourceChannel.MINERU.value,
         "vision": SourceChannel.VISION.value,
+        "docx": SourceChannel.DOCX.value,
         "legacy-task-blocks": SourceChannel.LEGACY_TASK_BLOCKS.value,
     }
     if parser in mapping:

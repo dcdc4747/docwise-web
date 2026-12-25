@@ -26,7 +26,7 @@ from contextvars import ContextVar
 from dataclasses import dataclass, field
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
 from ...db import SessionLocal
@@ -150,6 +150,18 @@ def _discover_chunk_keys(
     db: Session, *, user_id: int, document_id: int
 ) -> list[str]:
     """chunks 后端：从 retrieval_chunks 只读发现文档的 chunk_key 列表。"""
+    visible = or_(
+        and_(
+            RetrievalChunkRow.chunk_key.like("chk2:%"),
+            Document.active_generation.isnot(None),
+            RetrievalChunkRow.generation == Document.active_generation,
+        ),
+        and_(
+            ~RetrievalChunkRow.chunk_key.like("chk2:%"),
+            RetrievalChunkRow.generation == "g1",
+            ParseArtifact.is_current.is_(True),
+        ),
+    )
     rows = db.scalars(
         select(RetrievalChunkRow.chunk_key)
         .join(Document, Document.document_id == RetrievalChunkRow.document_id)
@@ -164,7 +176,7 @@ def _discover_chunk_keys(
             Document.status == "active",
             Document.archived_at.is_(None),
             Document.deleted_at.is_(None),
-            ParseArtifact.is_current.is_(True),
+            visible,
         )
         .order_by(RetrievalChunkRow.ordinal.asc(), RetrievalChunkRow.chunk_id.asc())
     ).all()
@@ -181,7 +193,30 @@ def _load_document_chunks(
     backend = getattr(service, "backend", service)
     list_chunks = getattr(backend, "list_chunks", None)
     if callable(list_chunks):
-        return list(list_chunks(user_id=user_id, document_id=document_id))
+        from ..chunk_edit import ChunkNotFoundError as _ChunkNotFoundError
+
+        try:
+            page = list_chunks(user_id=user_id, document_id=document_id)
+            if hasattr(page, "items"):
+                # ChunkAdminService 分页：逐页取全（每页上限 200）
+                chunks = list(page.items)
+                seen_pages = 0
+                next_cursor = getattr(page, "next_cursor", None)
+                while next_cursor and seen_pages < 500:
+                    seen_pages += 1
+                    page = list_chunks(
+                        user_id=user_id,
+                        document_id=document_id,
+                        cursor=next_cursor,
+                        limit=200,
+                    )
+                    chunks.extend(list(getattr(page, "items", []) or []))
+                    next_cursor = getattr(page, "next_cursor", None)
+                return chunks
+            return list(page or [])
+        except _ChunkNotFoundError:
+            # 非本人/文档不存在：旧行为返回空列表（不暴露存在性）
+            return []
     keys = _discover_chunk_keys(db, user_id=user_id, document_id=document_id)
     if not keys:
         return []

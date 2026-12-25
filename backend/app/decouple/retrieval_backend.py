@@ -36,7 +36,7 @@ import uuid
 from collections.abc import Sequence
 from typing import Any
 
-from sqlalchemy import select, text
+from sqlalchemy import and_, or_, select, text
 from sqlalchemy.orm import Session
 
 from .. import models
@@ -44,12 +44,16 @@ from ..config import settings
 from ..services import embeddings
 from ..services.evidence_coverage import normalize_table_id, parse_table_caption
 from ..services.search import task_query_tokens, task_short_cjk_terms
-from . import chunk_edit, chunk_store
+from . import chunk_edit, chunk_store, embedding_cache, generation
 from .chunk_edit import ChunkNotFoundError
 from .contracts import (
+    ChunkGeneration,
+    ChunkListPage,
+    FeatureDisabledError,
     IndexOptions,
     IndexReport,
     RetrievalChunk,
+    RetrievalChunkRevision,
     RetrievalHit,
     RetrievalQuery,
     RetrievalResult,
@@ -263,6 +267,57 @@ def _safe_error(exc: BaseException) -> str:
     return f"{type(exc).__name__}: {message}"[:200] if message else type(exc).__name__
 
 
+def _truncate_parent_text(
+    text: str | None, max_chars: Any
+) -> tuple[str | None, bool]:
+    """父块文本截断：超限按句末截断，无句末则硬截；空文本返回 (None, False)。"""
+    raw = str(text or "")
+    if not raw.strip():
+        return None, False
+    try:
+        limit = int(max_chars or 4000)
+    except (TypeError, ValueError):
+        limit = 4000
+    limit = max(1, limit)
+    if len(raw) <= limit:
+        return raw, False
+    prefix = raw[:limit]
+    floor = max(0, limit // 2)
+    for pos in range(len(prefix) - 1, floor - 1, -1):
+        if prefix[pos] in "。！？.!?;；\n":
+            return prefix[: pos + 1], True
+    return prefix, True
+
+
+def _apply_result_meta(
+    result: RetrievalResult, items: Sequence[Any]
+) -> RetrievalResult:
+    pairs = {
+        (getattr(hit, "generation", None), getattr(hit, "chunker_version", None))
+        for hit in items
+    }
+    if items and len(pairs) == 1:
+        generation, version = next(iter(pairs))
+        if generation is not None and version is not None:
+            result.generation = generation
+            result.chunker_version = version
+        else:
+            result.generation = None
+            result.chunker_version = None
+    else:
+        result.generation = None
+        result.chunker_version = None
+    return result
+
+
+def _as_int_or_default(value: Any, default: int, low: int, high: int) -> int:
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        number = default
+    return max(low, min(number, high))
+
+
 class ChunksRetrievalService:
     """`RetrievalService` 协议的 chunks 后端（FTS5 + Dense + RRF + Rerank）。"""
 
@@ -284,9 +339,29 @@ class ChunksRetrievalService:
             "d.status = 'active'",
             "d.archived_at IS NULL",
             "d.deleted_at IS NULL",
-            "pa.is_current = 1",
+            # v1 旧块仍要求 parse_artifact 为当前；v2 块按代定位，不要求 is_current
+            "(rc.chunk_key LIKE 'chk2:%' OR pa.is_current = 1)",
         ]
         params: dict[str, Any] = {"user_id": int(query.user_id)}
+        generation_filter = getattr(query, "generation", None)
+        allow_fallback = bool(getattr(query, "allow_legacy_fallback", True))
+        if generation_filter:
+            conditions.append("rc.generation = :gen_filter")
+            params["gen_filter"] = str(generation_filter)
+        elif allow_fallback:
+            conditions.append(
+                "(rc.generation = COALESCE(d.active_generation, 'g1') OR "
+                "(d.active_generation IS NOT NULL AND rc.generation = 'g1' "
+                "AND NOT EXISTS (SELECT 1 FROM retrieval_chunks rx "
+                "WHERE rx.document_id = d.document_id "
+                "AND rx.generation = d.active_generation "
+                "AND rx.status = 'active')))"
+            )
+        else:
+            conditions.append(
+                "d.active_generation IS NOT NULL "
+                "AND rc.generation = d.active_generation"
+            )
         if query.document_ids:
             names = []
             for index, doc_id in enumerate(query.document_ids):
@@ -323,61 +398,26 @@ class ChunksRetrievalService:
     def _load_scoped_chunks(
         self, db: Session, query: RetrievalQuery
     ) -> list[models.RetrievalChunk]:
-        """作用域内全部 active 块（当前 ParseArtifact/文档 active/用户/filters）。"""
-        conditions: list[Any] = [
-            models.RetrievalChunk.status == "active",
-            models.Document.user_id == int(query.user_id),
-            models.Document.status == "active",
-            models.Document.archived_at.is_(None),
-            models.Document.deleted_at.is_(None),
-            models.ParseArtifact.is_current.is_(True),
-        ]
-        if query.document_ids:
-            conditions.append(
-                models.RetrievalChunk.document_id.in_(
-                    [int(doc_id) for doc_id in query.document_ids]
-                )
-            )
-        filters = query.filters or {}
-        channels = filters.get("source_channel") or []
-        if channels:
-            conditions.append(
-                models.RetrievalChunk.source_channel.in_(
-                    [str(value) for value in channels]
-                )
-            )
-        statuses = filters.get("evidence_status") or []
-        if statuses:
-            conditions.append(
-                models.RetrievalChunk.evidence_status.in_(
-                    [str(value) for value in statuses]
-                )
-            )
-        if query.chunk_levels:
-            conditions.append(
-                models.RetrievalChunk.chunk_level.in_(
-                    [str(value) for value in query.chunk_levels]
-                )
-            )
-        stmt = (
-            select(models.RetrievalChunk)
-            .join(
-                models.Document,
-                models.Document.document_id
-                == models.RetrievalChunk.document_id,
-            )
-            .join(
-                models.ParseArtifact,
-                models.ParseArtifact.parse_artifact_id
-                == models.RetrievalChunk.parse_artifact_id,
-            )
-            .where(*conditions)
-            .order_by(
-                models.RetrievalChunk.document_id.asc(),
-                models.RetrievalChunk.chunk_key.asc(),
-            )
+        """作用域内全部 active 块（代隔离 + 文档 active/用户/filters）。"""
+        conditions, params = self._scope_sql(query)
+        sql = (
+            "SELECT rc.chunk_id FROM retrieval_chunks rc "
+            "JOIN documents d ON d.document_id = rc.document_id "
+            "JOIN parse_artifacts pa "
+            "ON pa.parse_artifact_id = rc.parse_artifact_id "
+            f"WHERE {' AND '.join(conditions)} "
+            "ORDER BY rc.document_id ASC, rc.chunk_key ASC"
         )
-        return list(db.scalars(stmt).all())
+        ids = [int(row[0]) for row in db.execute(text(sql), params).fetchall()]
+        if not ids:
+            return []
+        rows = db.scalars(
+            select(models.RetrievalChunk).where(
+                models.RetrievalChunk.chunk_id.in_(ids)
+            )
+        ).all()
+        by_id = {row.chunk_id: row for row in rows}
+        return [by_id[cid] for cid in ids if cid in by_id]
 
     def _load_chunk_map(
         self, db: Session, chunk_ids: Sequence[int]
@@ -790,6 +830,8 @@ class ChunksRetrievalService:
         scores: dict[str, float] | None = None,
         ranks: dict[str, int] | None = None,
         extra_flags: list[str] | None = None,
+        is_user_edited: bool = False,
+        parent_context: dict[str, Any] | None = None,
     ) -> RetrievalHit:
         flags: list[str] = []
         effective_table_number = _effective_table_number(chunk)
@@ -803,7 +845,33 @@ class ChunksRetrievalService:
             flags.append("table_protected")
         if chunk.revision > 1:
             flags.append("edited")
+        carried_from = getattr(chunk, "carried_from_generation", None)
+        source_orphaned = bool(getattr(chunk, "source_orphaned", False))
+        if source_orphaned:
+            flags.append("orphaned_edit")
+        elif carried_from:
+            if bool(getattr(chunk, "locked", False)) and not is_user_edited:
+                flags.append("carried_locked")
+            else:
+                flags.append("carried_edit")
+        if bool(getattr(chunk, "upstream_changed", False)):
+            flags.append("upstream_changed")
+        parent_text = None
+        parent_heading_path: list[str] = []
+        parent_page = None
+        parent_truncated = False
+        if parent_context and parent_context.get("text"):
+            parent_text = parent_context.get("text")
+            parent_heading_path = list(
+                parent_context.get("heading_path") or []
+            )
+            parent_page = parent_context.get("page")
+            parent_truncated = bool(parent_context.get("truncated"))
+            flags.append("parent_expanded")
         flags.extend(extra_flags or [])
+        node_ids = list(getattr(chunk, "node_ids", None) or [])
+        generation_value = getattr(chunk, "generation", None) or None
+        version_value = getattr(chunk, "chunker_version", None) or None
         return RetrievalHit(
             chunk_key=chunk.chunk_key,
             document_id=chunk.document_id,
@@ -827,13 +895,48 @@ class ChunksRetrievalService:
             scores=dict(scores or {}),
             ranks=dict(ranks or {}),
             flags=_dedup_flags(flags),
+            generation=generation_value,
+            chunker_version=version_value,
+            logical_key=getattr(chunk, "logical_key", None),
+            node_id=node_ids[0] if node_ids else None,
+            protected_kinds=list(getattr(chunk, "protected_kinds", None) or []),
+            parent_text=parent_text,
+            parent_heading_path=parent_heading_path,
+            parent_page=parent_page,
+            parent_truncated=parent_truncated,
         )
 
     def _fetch_parents(
-        self, db: Session, *, user_id: int, chunk_keys: set[str]
+        self,
+        db: Session,
+        *,
+        user_id: int,
+        chunk_keys: set[str],
+        allowed_generations: set[str] | None = None,
     ) -> dict[str, models.RetrievalChunk]:
         if not chunk_keys:
             return {}
+        v1_visible = or_(
+            ~models.RetrievalChunk.chunk_key.like("chk2:%"),
+            models.ParseArtifact.is_current.is_(True),
+        )
+        conditions: list[Any] = [
+            models.RetrievalChunk.chunk_key.in_(chunk_keys),
+            models.Document.user_id == user_id,
+            models.Document.status == "active",
+            models.Document.archived_at.is_(None),
+            models.Document.deleted_at.is_(None),
+            v1_visible,
+        ]
+        if allowed_generations is not None:
+            conditions.append(
+                or_(
+                    ~models.RetrievalChunk.chunk_key.like("chk2:%"),
+                    models.RetrievalChunk.generation.in_(
+                        sorted(str(g) for g in allowed_generations)
+                    ),
+                )
+            )
         rows = db.scalars(
             select(models.RetrievalChunk)
             .join(
@@ -845,14 +948,7 @@ class ChunksRetrievalService:
                 models.ParseArtifact.parse_artifact_id
                 == models.RetrievalChunk.parse_artifact_id,
             )
-            .where(
-                models.RetrievalChunk.chunk_key.in_(chunk_keys),
-                models.Document.user_id == user_id,
-                models.Document.status == "active",
-                models.Document.archived_at.is_(None),
-                models.Document.deleted_at.is_(None),
-                models.ParseArtifact.is_current.is_(True),
-            )
+            .where(*conditions)
             .order_by(models.RetrievalChunk.chunk_id.desc())
         ).all()
         out: dict[str, models.RetrievalChunk] = {}
@@ -868,7 +964,7 @@ class ChunksRetrievalService:
         chunk_map: dict[int, models.RetrievalChunk],
         scores_map: dict[int, dict[str, float]],
         ranks_map: dict[int, dict[str, int]],
-    ) -> list[RetrievalHit]:
+    ) -> tuple[list[RetrievalHit], int, bool]:
         rows = {
             chunk_id: chunk_map[chunk_id]
             for chunk_id in ordered_ids
@@ -903,6 +999,32 @@ class ChunksRetrievalService:
                 )
                 legacy_any[ev.evidence_key] = ev.legacy_block_id
 
+        v2_parent_mode = bool(
+            query.include_parent
+            and any(
+                str(row.chunk_key or "").startswith("chk2:")
+                for row in rows.values()
+            )
+        )
+        parents: dict[str, models.RetrievalChunk] = {}
+        if v2_parent_mode and rows:
+            parent_keys = {
+                row.parent_chunk_key
+                for row in rows.values()
+                if row.parent_chunk_key
+            }
+            allowed_gens = {
+                str(row.generation or "g1")
+                for row in rows.values()
+                if str(row.chunk_key or "").startswith("chk2:")
+            }
+            parents = self._fetch_parents(
+                db,
+                user_id=query.user_id,
+                chunk_keys=parent_keys,
+                allowed_generations=allowed_gens or None,
+            )
+        edited_cache: dict[int, bool] = {}
         items: list[RetrievalHit] = []
         for chunk_id in ordered_ids:
             row = rows.get(chunk_id)
@@ -915,6 +1037,27 @@ class ChunksRetrievalService:
                     (row.parse_artifact_id, row.evidence_key),
                     legacy_any.get(row.evidence_key),
                 )
+            is_edited = False
+            if row.carried_from_generation and row.locked:
+                if row.chunk_id not in edited_cache:
+                    edited_cache[row.chunk_id] = (
+                        chunk_store._is_user_edited(db, row)
+                    )
+                is_edited = edited_cache[row.chunk_id]
+            parent_ctx = None
+            if v2_parent_mode and row.parent_chunk_key:
+                parent = parents.get(row.parent_chunk_key)
+                if parent is not None:
+                    parent_text, truncated = _truncate_parent_text(
+                        parent.text or "", query.max_parent_chars
+                    )
+                    if parent_text:
+                        parent_ctx = {
+                            "text": parent_text,
+                            "heading_path": list(parent.heading_path or []),
+                            "page": parent.page,
+                            "truncated": truncated,
+                        }
             items.append(
                 self._build_hit(
                     row,
@@ -923,8 +1066,16 @@ class ChunksRetrievalService:
                     include_markdown=bool(query.include_markdown),
                     scores=scores_map.get(chunk_id),
                     ranks=ranks_map.get(chunk_id),
+                    is_user_edited=is_edited,
+                    parent_context=parent_ctx,
                 )
             )
+        context_expanded = 0
+        if v2_parent_mode:
+            context_expanded = sum(
+                1 for item in items if "parent_expanded" in item.flags
+            )
+            return items, context_expanded, True
         if query.include_parent and items:
             parent_keys = {
                 item.parent_chunk_key
@@ -971,7 +1122,7 @@ class ChunksRetrievalService:
                     )
                     seen.add(parent_key)
             items = expanded
-        return items
+        return items, 0, False
 
     # ---- RetrievalService 协议 ----
 
@@ -1011,6 +1162,37 @@ class ChunksRetrievalService:
                 trace_id=trace_id,
             )
 
+    def _v2_scope_exists(self, db: Session, query: RetrievalQuery) -> bool:
+        if getattr(query, "generation", None):
+            return True
+        conditions = [
+            "d.user_id = :user_id",
+            "d.status = 'active'",
+            "d.archived_at IS NULL",
+            "d.deleted_at IS NULL",
+            "d.active_generation IS NOT NULL",
+        ]
+        params: dict[str, Any] = {"user_id": int(query.user_id)}
+        if query.document_ids:
+            names = []
+            for index, doc_id in enumerate(query.document_ids):
+                name = f"doc{index}"
+                names.append(f":{name}")
+                params[name] = int(doc_id)
+            conditions.append(f"d.document_id IN ({', '.join(names)})")
+        try:
+            row = db.execute(
+                text(
+                    "SELECT 1 FROM documents d WHERE "
+                    + " AND ".join(conditions)
+                    + " LIMIT 1"
+                ),
+                params,
+            ).first()
+            return row is not None
+        except Exception:  # noqa: BLE001 - 探测失败按旧行为
+            return False
+
     def _retrieve_in_session(
         self,
         db: Session,
@@ -1023,6 +1205,19 @@ class ChunksRetrievalService:
         hybrid_active = requested != "fts" and _hybrid_enabled()
         top_n = _top_n()
         fts_limit = top_k if not hybrid_active else top_n
+
+        stages: list[dict] = []
+        v2_context = self._v2_scope_exists(db, query)
+        if v2_context:
+            stages.append(
+                _stage(
+                    "scope",
+                    ok=True,
+                    n_in=len(query.document_ids) or 1,
+                    n_out=0,
+                    started=time.perf_counter(),
+                )
+            )
 
         requested_numbers = [
             normalize_table_id(number)
@@ -1088,7 +1283,11 @@ class ChunksRetrievalService:
                 cid for cid in fts_order if allowed(chunk_map[cid])
             ]
             fts_order = _dedup_ids(matching_table_ids + fts_order)
-        stages: list[dict] = [
+        if v2_context:
+            stages[0]["n_out"] = (
+                len(scoped_chunks) if scoped_chunks is not None else len(fts_order)
+            )
+        stages.append(
             _stage(
                 "fts",
                 ok=fts_ok,
@@ -1096,7 +1295,7 @@ class ChunksRetrievalService:
                 n_out=len(fts_order),
                 started=t0,
             )
-        ]
+        )
 
         scores_map: dict[int, dict[str, float]] = {}
         ranks_map: dict[int, dict[str, int]] = {}
@@ -1111,7 +1310,7 @@ class ChunksRetrievalService:
 
         if not hybrid_active:
             ordered_ids = fts_order[:top_k]
-            items = self._materialize_items(
+            items, ctx_count, parent_v2 = self._materialize_items(
                 db,
                 query,
                 ordered_ids,
@@ -1119,7 +1318,17 @@ class ChunksRetrievalService:
                 scores_map,
                 ranks_map,
             )
-            return RetrievalResult(
+            if parent_v2:
+                stages.append(
+                    _stage(
+                        "parent_expand",
+                        ok=True,
+                        n_in=len(items),
+                        n_out=ctx_count,
+                        started=time.perf_counter(),
+                    )
+                )
+            result = RetrievalResult(
                 requested=requested,
                 used="chunk_fts",
                 degraded=False,
@@ -1128,14 +1337,27 @@ class ChunksRetrievalService:
                 items=items,
                 error=None,
                 trace_id=trace_id,
+                embedding_cache={},
+                context_expanded=ctx_count,
             )
+            return _apply_result_meta(result, items)
 
-        # ---- 2. Dense 阶段（bge-m3 余弦；失败 → FTS-only 降级） ----
+        # ---- 2. Dense 阶段（bge-m3 余弦；持久化缓存优先；失败 → FTS-only 降级） ----
         t0 = time.perf_counter()
         dense_order: list[int] = []
         dense_ok = True
         dense_reason: str | None = None
         candidates: list[tuple[models.RetrievalChunk, str]] = []
+        model = str(settings.docwise_stage1_hybrid_embedding_model)
+        model_version = embedding_cache.model_version_for(model)
+        embed_stats: dict[str, Any] = embedding_cache.cache_stats(
+            persisted=False,
+            query_embed_calls=0,
+            candidate_total=0,
+            cache_hits=0,
+            cache_misses=0,
+            embedded_texts=0,
+        )
         try:
             for chunk in (scoped_chunks or []):
                 embed_text = _embed_text(
@@ -1144,15 +1366,125 @@ class ChunksRetrievalService:
                 if embed_text:
                     candidates.append((chunk, embed_text))
             if candidates:
-                inputs = [query_text] + [text for _, text in candidates]
-                vectors = embeddings.embed_texts(inputs)
-                if len(vectors) != len(inputs):
-                    raise embeddings.ProviderCallError(
-                        "embedding_unavailable", "嵌入返回数量不符"
-                    )
-                q_vec = embeddings.l2_normalize(vectors[0])
+                try:
+                    persisted = embedding_cache.table_available(db)
+                except Exception:  # noqa: BLE001
+                    persisted = False
+                total = len(candidates)
+                unique_texts: dict[str, str] = {}
+                cand_shas: list[str] = []
+                for _chunk, embed_text in candidates:
+                    canonical = embedding_cache.canonical_text(embed_text)
+                    sha = embedding_cache.text_sha256(canonical)
+                    cand_shas.append(sha)
+                    unique_texts.setdefault(sha, canonical)
+                q_canon = embedding_cache.canonical_text(query_text)
+                q_sha = embedding_cache.text_sha256(q_canon)
+                resolved: dict[str, list[float]] = {}
+                wanted_shas = set(unique_texts)
+                if q_canon:
+                    wanted_shas.add(q_sha)
+                if persisted:
+                    try:
+                        db_hits = embedding_cache.load_vectors(
+                            db,
+                            model=model,
+                            model_version=model_version,
+                            text_hashes=list(wanted_shas),
+                        )
+                    except Exception:  # noqa: BLE001
+                        logger.warning(
+                            "embedding_cache 读取失败（按 miss 继续）",
+                            exc_info=False,
+                        )
+                        db_hits = {}
+                    for sha, vec in db_hits.items():
+                        resolved[sha] = vec
+                        embedding_cache.mem_put(
+                            model, model_version, sha, vec
+                        )
+                else:
+                    # 表缺失/不可用：退化进程内 LRU
+                    for sha in wanted_shas:
+                        vec = embedding_cache.mem_get(
+                            model, model_version, sha
+                        )
+                        if vec is not None:
+                            resolved[sha] = vec
+                cache_hits = sum(
+                    1 for sha in cand_shas if sha in resolved
+                )
+                cache_misses = total - cache_hits
+                missing_unique = [
+                    sha for sha in unique_texts if sha not in resolved
+                ]
+                to_embed: list[str] = []
+                to_embed_shas: list[str] = []
+                if q_canon and q_sha not in resolved:
+                    to_embed.append(q_canon)
+                    to_embed_shas.append(q_sha)
+                for sha in missing_unique:
+                    if sha in to_embed_shas:
+                        continue
+                    to_embed.append(unique_texts[sha])
+                    to_embed_shas.append(sha)
+                embed_stats = embedding_cache.cache_stats(
+                    persisted=persisted,
+                    query_embed_calls=1,
+                    candidate_total=total,
+                    cache_hits=cache_hits,
+                    cache_misses=cache_misses,
+                    embedded_texts=len(missing_unique),
+                )
+                if to_embed:
+                    vectors = embeddings.embed_texts(to_embed)
+                    if len(vectors) != len(to_embed):
+                        raise embeddings.ProviderCallError(
+                            "embedding_unavailable", "嵌入返回数量不符"
+                        )
+                    newly: dict[str, list[float]] = {}
+                    for sha, raw_vec in zip(to_embed_shas, vectors):
+                        vec = [float(x) for x in raw_vec]
+                        if not vec:
+                            raise embeddings.ProviderCallError(
+                                "embedding_unavailable", "嵌入返回空向量"
+                            )
+                        resolved[sha] = vec
+                        newly[sha] = vec
+                        embedding_cache.mem_put(
+                            model, model_version, sha, vec
+                        )
+                    if persisted:
+                        try:
+                            hit_keys = [
+                                embedding_cache.cache_key_for(
+                                    model, model_version, sha
+                                )
+                                for sha in cand_shas
+                                if sha in resolved and sha not in newly
+                            ]
+                            with self._session_factory() as wdb:
+                                embedding_cache.store_vectors(
+                                    wdb,
+                                    model=model,
+                                    model_version=model_version,
+                                    entries=newly,
+                                    hit_keys=hit_keys,
+                                )
+                                wdb.commit()
+                        except Exception:  # noqa: BLE001
+                            logger.warning(
+                                "embedding_cache 写回失败（已忽略）",
+                                exc_info=False,
+                            )
+                q_vec = embeddings.l2_normalize(resolved[q_sha])
                 scored: list[tuple[models.RetrievalChunk, float]] = []
-                for (chunk, _), raw_vec in zip(candidates, vectors[1:]):
+                for (chunk, _), sha in zip(candidates, cand_shas):
+                    raw_vec = resolved.get(sha)
+                    if raw_vec is None:
+                        raise embeddings.ProviderCallError(
+                            "embedding_unavailable", "嵌入向量缺失"
+                        )
                     vec = embeddings.l2_normalize(raw_vec)
                     if len(vec) != len(q_vec):
                         raise embeddings.ProviderCallError(
@@ -1168,9 +1500,7 @@ class ChunksRetrievalService:
                     )
                 )
                 if table_scope_active:
-                    scored = [
-                        item for item in scored if allowed(item[0])
-                    ]
+                    scored = [item for item in scored if allowed(item[0])]
                 top = scored[:top_n]
                 dense_order = [chunk.chunk_id for chunk, _ in top]
                 for rank, (chunk, score) in enumerate(top, start=1):
@@ -1178,6 +1508,19 @@ class ChunksRetrievalService:
                         score
                     )
                     ranks_map.setdefault(chunk.chunk_id, {})["dense"] = rank
+            else:
+                try:
+                    persisted = embedding_cache.table_available(db)
+                except Exception:  # noqa: BLE001
+                    persisted = False
+                embed_stats = embedding_cache.cache_stats(
+                    persisted=persisted,
+                    query_embed_calls=0,
+                    candidate_total=0,
+                    cache_hits=0,
+                    cache_misses=0,
+                    embedded_texts=0,
+                )
         except embeddings.ProviderCallError as exc:
             dense_ok = False
             dense_reason = exc.code
@@ -1185,19 +1528,23 @@ class ChunksRetrievalService:
             logger.warning("Dense 阶段异常（降级 FTS-only）", exc_info=False)
             dense_ok = False
             dense_reason = "embedding_unavailable"
-        stages.append(
-            _stage(
-                "dense",
-                ok=dense_ok,
-                n_in=len(candidates),
-                n_out=len(dense_order),
-                started=t0,
-            )
+        dense_stage = _stage(
+            "dense",
+            ok=dense_ok,
+            n_in=len(candidates),
+            n_out=len(dense_order),
+            started=t0,
         )
+        dense_stage["cache_hits"] = int(embed_stats.get("cache_hits", 0))
+        dense_stage["cache_misses"] = int(embed_stats.get("cache_misses", 0))
+        dense_stage["query_embed_calls"] = int(
+            embed_stats.get("query_embed_calls", 0)
+        )
+        stages.append(dense_stage)
 
         if not dense_ok:
             reason = dense_reason or "embedding_unavailable"
-            items = self._materialize_items(
+            items, ctx_count, parent_v2 = self._materialize_items(
                 db,
                 query,
                 fts_order[:top_k],
@@ -1205,7 +1552,17 @@ class ChunksRetrievalService:
                 scores_map,
                 ranks_map,
             )
-            return RetrievalResult(
+            if parent_v2:
+                stages.append(
+                    _stage(
+                        "parent_expand",
+                        ok=True,
+                        n_in=len(items),
+                        n_out=ctx_count,
+                        started=time.perf_counter(),
+                    )
+                )
+            result = RetrievalResult(
                 requested=requested,
                 used="chunk_fts",
                 degraded=True,
@@ -1214,7 +1571,10 @@ class ChunksRetrievalService:
                 items=items,
                 error=reason,
                 trace_id=trace_id,
+                embedding_cache=embed_stats,
+                context_expanded=ctx_count,
             )
+            return _apply_result_meta(result, items)
 
         # ---- 3. RRF 阶段（k=60；融合 FTS top_n 与 Dense top_n） ----
         t0 = time.perf_counter()
@@ -1322,7 +1682,7 @@ class ChunksRetrievalService:
                     started=t0,
                 )
             )
-            items = self._materialize_items(
+            items, ctx_count, parent_v2 = self._materialize_items(
                 db,
                 query,
                 rrf_order[:top_k],
@@ -1330,7 +1690,17 @@ class ChunksRetrievalService:
                 scores_map,
                 ranks_map,
             )
-            return RetrievalResult(
+            if parent_v2:
+                stages.append(
+                    _stage(
+                        "parent_expand",
+                        ok=True,
+                        n_in=len(items),
+                        n_out=ctx_count,
+                        started=time.perf_counter(),
+                    )
+                )
+            result = RetrievalResult(
                 requested=requested,
                 used="chunk_hybrid_rrf",
                 degraded=True,
@@ -1339,7 +1709,10 @@ class ChunksRetrievalService:
                 items=items,
                 error=reason,
                 trace_id=trace_id,
+                embedding_cache=embed_stats,
+                context_expanded=ctx_count,
             )
+            return _apply_result_meta(result, items)
 
         stages.append(
             _stage(
@@ -1350,7 +1723,7 @@ class ChunksRetrievalService:
                 started=t0,
             )
         )
-        items = self._materialize_items(
+        items, ctx_count, parent_v2 = self._materialize_items(
             db,
             query,
             final_ids,
@@ -1358,7 +1731,17 @@ class ChunksRetrievalService:
             scores_map,
             ranks_map,
         )
-        return RetrievalResult(
+        if parent_v2:
+            stages.append(
+                _stage(
+                    "parent_expand",
+                    ok=True,
+                    n_in=len(items),
+                    n_out=ctx_count,
+                    started=time.perf_counter(),
+                )
+            )
+        result = RetrievalResult(
             requested=requested,
             used="chunk_hybrid_rerank",
             degraded=False,
@@ -1367,7 +1750,10 @@ class ChunksRetrievalService:
             items=items,
             error=None,
             trace_id=trace_id,
+            embedding_cache=embed_stats,
+            context_expanded=ctx_count,
         )
+        return _apply_result_meta(result, items)
 
     def get_chunks(
         self,
@@ -1379,6 +1765,19 @@ class ChunksRetrievalService:
         if not chunk_keys:
             return []
         with self._session_factory() as db:
+            visible = or_(
+                and_(
+                    models.RetrievalChunk.chunk_key.like("chk2:%"),
+                    models.Document.active_generation.isnot(None),
+                    models.RetrievalChunk.generation
+                    == models.Document.active_generation,
+                ),
+                and_(
+                    ~models.RetrievalChunk.chunk_key.like("chk2:%"),
+                    models.RetrievalChunk.generation == "g1",
+                    models.ParseArtifact.is_current.is_(True),
+                ),
+            )
             rows = db.scalars(
                 select(models.RetrievalChunk)
                 .join(
@@ -1397,25 +1796,27 @@ class ChunksRetrievalService:
                     models.Document.status == "active",
                     models.Document.archived_at.is_(None),
                     models.Document.deleted_at.is_(None),
-                    models.ParseArtifact.is_current.is_(True),
+                    visible,
                 )
-                .order_by(
-                    models.ParseArtifact.is_current.desc(),
-                    models.RetrievalChunk.chunk_id.desc(),
-                )
+                .order_by(models.RetrievalChunk.chunk_id.desc())
             ).all()
             by_key: dict[str, models.RetrievalChunk] = {}
             for row in rows:
                 by_key.setdefault(row.chunk_key, row)
             out: list[RetrievalChunk] = []
             seen: set[str] = set()
+            resolved_rows: list[models.RetrievalChunk] = []
             for key in chunk_keys:
                 row = by_key.get(key)
                 if row is None or key in seen:
                     continue
                 out.append(chunk_store.chunk_to_contract(row))
+                resolved_rows.append(row)
                 seen.add(key)
-            if include_parent:
+            if include_parent and resolved_rows:
+                allowed_generations = {
+                    str(row.generation or "g1") for row in resolved_rows
+                }
                 parent_keys = {
                     chunk.parent_chunk_key
                     for chunk in out
@@ -1423,13 +1824,16 @@ class ChunksRetrievalService:
                 }
                 if parent_keys:
                     parents = self._fetch_parents(
-                        db, user_id=user_id, chunk_keys=parent_keys
+                        db,
+                        user_id=user_id,
+                        chunk_keys=parent_keys,
+                        allowed_generations=allowed_generations,
                     )
-                    for parent in parents.values():
-                        if parent.chunk_key in seen:
+                    for key, parent in parents.items():
+                        if key in seen:
                             continue
                         out.append(chunk_store.chunk_to_contract(parent))
-                        seen.add(parent.chunk_key)
+                        seen.add(key)
             return out
 
     def rebuild_index(
@@ -1440,6 +1844,14 @@ class ChunksRetrievalService:
         parse_artifact_id: int | None = None,
         preserve_edits: bool = True,
     ) -> IndexReport:
+        if bool(getattr(settings, "docwise_weknora_v2_enabled", False)):
+            with self._session_factory() as db:
+                return generation.build_generation(
+                    db,
+                    user_id=user_id,
+                    document_id=document_id,
+                    parse_artifact_id=parse_artifact_id,
+                )
         with self._session_factory() as db:
             doc = db.scalar(
                 select(models.Document).where(
@@ -1506,16 +1918,26 @@ class ChunksRetrievalService:
         chunk_key: str,
         text: str,
         note: str | None = None,
+        expected_revision: int | None = None,
+        reindex: bool = True,
+        generation: str | None = None,
     ) -> RetrievalChunk:
         with self._session_factory() as db:
-            chunk = chunk_edit.edit_chunk(
-                db,
-                user_id=user_id,
-                chunk_key=chunk_key,
-                text=text,
-                note=note,
-            )
-            db.commit()
+            try:
+                chunk = chunk_edit.edit_chunk(
+                    db,
+                    user_id=user_id,
+                    chunk_key=chunk_key,
+                    text=text,
+                    note=note,
+                    expected_revision=expected_revision,
+                    reindex=reindex,
+                    generation=generation,
+                )
+                db.commit()
+            except Exception:
+                db.rollback()
+                raise
             return chunk
 
     def rollback_chunk(
@@ -1524,16 +1946,187 @@ class ChunksRetrievalService:
         user_id: int,
         chunk_key: str,
         revision: int,
+        expected_revision: int | None = None,
+        reindex: bool = True,
+        generation: str | None = None,
     ) -> RetrievalChunk:
         with self._session_factory() as db:
-            chunk = chunk_edit.rollback_chunk(
+            try:
+                chunk = chunk_edit.rollback_chunk(
+                    db,
+                    user_id=user_id,
+                    chunk_key=chunk_key,
+                    revision=revision,
+                    expected_revision=expected_revision,
+                    reindex=reindex,
+                    generation=generation,
+                )
+                db.commit()
+            except Exception:
+                db.rollback()
+                raise
+            return chunk
+
+    # ---- ChunkAdminService（契约 §15.6 冻结签名） ----
+
+    def list_chunks(
+        self,
+        *,
+        user_id: int,
+        document_id: int,
+        generation: str | None = None,
+        chunk_type: str | None = None,
+        status: str | None = None,
+        page: int | None = None,
+        limit: int = 50,
+        cursor: str | None = None,
+    ) -> ChunkListPage:
+        with self._session_factory() as db:
+            return chunk_edit.list_chunks(
+                db,
+                user_id=user_id,
+                document_id=document_id,
+                generation=generation,
+                chunk_type=chunk_type,
+                status=status,
+                page=page,
+                limit=limit,
+                cursor=cursor,
+            )
+
+    def get_chunk(
+        self,
+        *,
+        user_id: int,
+        chunk_key: str,
+        generation: str | None = None,
+    ) -> RetrievalChunk:
+        with self._session_factory() as db:
+            return chunk_edit.get_chunk(
                 db,
                 user_id=user_id,
                 chunk_key=chunk_key,
-                revision=revision,
+                generation=generation,
             )
-            db.commit()
+
+    def list_chunk_revisions(
+        self,
+        *,
+        user_id: int,
+        chunk_key: str,
+        limit: int = 200,
+    ) -> list[RetrievalChunkRevision]:
+        with self._session_factory() as db:
+            return chunk_edit.list_chunk_revisions(
+                db, user_id=user_id, chunk_key=chunk_key, limit=limit
+            )
+
+    def set_chunk_locked(
+        self,
+        *,
+        user_id: int,
+        chunk_key: str,
+        locked: bool,
+        generation: str | None = None,
+    ) -> RetrievalChunk:
+        with self._session_factory() as db:
+            try:
+                chunk = chunk_edit.set_chunk_locked(
+                    db,
+                    user_id=user_id,
+                    chunk_key=chunk_key,
+                    locked=locked,
+                    generation=generation,
+                )
+                db.commit()
+            except Exception:
+                db.rollback()
+                raise
             return chunk
+
+    def archive_chunk(
+        self,
+        *,
+        user_id: int,
+        chunk_key: str,
+        generation: str | None = None,
+    ) -> RetrievalChunk:
+        with self._session_factory() as db:
+            try:
+                chunk = chunk_edit.archive_chunk(
+                    db,
+                    user_id=user_id,
+                    chunk_key=chunk_key,
+                    generation=generation,
+                )
+                db.commit()
+            except Exception:
+                db.rollback()
+                raise
+            return chunk
+
+    def restore_chunk(
+        self,
+        *,
+        user_id: int,
+        chunk_key: str,
+        generation: str | None = None,
+    ) -> RetrievalChunk:
+        with self._session_factory() as db:
+            try:
+                chunk = chunk_edit.restore_chunk(
+                    db,
+                    user_id=user_id,
+                    chunk_key=chunk_key,
+                    generation=generation,
+                )
+                db.commit()
+            except Exception:
+                db.rollback()
+                raise
+            return chunk
+
+    def list_generations(
+        self, *, user_id: int, document_id: int
+    ) -> list[ChunkGeneration]:
+        with self._session_factory() as db:
+            return generation.list_generations(
+                db, user_id=user_id, document_id=document_id
+            )
+
+    def build_generation(
+        self,
+        *,
+        user_id: int,
+        document_id: int,
+        parse_artifact_id: int | None = None,
+        chunker_version: str | None = None,
+    ) -> IndexReport:
+        if not bool(getattr(settings, "docwise_weknora_v2_enabled", False)):
+            raise FeatureDisabledError(
+                "WeKnora v2 未启用（docwise_weknora_v2_enabled=false）"
+            )
+        with self._session_factory() as db:
+            return generation.build_generation(
+                db,
+                user_id=user_id,
+                document_id=document_id,
+                parse_artifact_id=parse_artifact_id,
+                chunker_version=chunker_version,
+            )
+
+    def rollback_generation(
+        self, *, user_id: int, document_id: int, generation: str
+    ) -> ChunkGeneration:
+        from . import generation as generation_module
+
+        with self._session_factory() as db:
+            return generation_module.rollback_generation(
+                db,
+                document_id=document_id,
+                target_generation=generation,
+                user_id=user_id,
+            )
 
 
 class DualRetrievalService:
@@ -1728,9 +2321,18 @@ class DualRetrievalService:
         chunk_key: str,
         text: str,
         note: str | None = None,
+        expected_revision: int | None = None,
+        reindex: bool = True,
+        generation: str | None = None,
     ) -> RetrievalChunk:
         return self._chunks.edit_chunk(
-            user_id=user_id, chunk_key=chunk_key, text=text, note=note
+            user_id=user_id,
+            chunk_key=chunk_key,
+            text=text,
+            note=note,
+            expected_revision=expected_revision,
+            reindex=reindex,
+            generation=generation,
         )
 
     def rollback_chunk(
@@ -1739,10 +2341,45 @@ class DualRetrievalService:
         user_id: int,
         chunk_key: str,
         revision: int,
+        expected_revision: int | None = None,
+        reindex: bool = True,
+        generation: str | None = None,
     ) -> RetrievalChunk:
         return self._chunks.rollback_chunk(
-            user_id=user_id, chunk_key=chunk_key, revision=revision
+            user_id=user_id,
+            chunk_key=chunk_key,
+            revision=revision,
+            expected_revision=expected_revision,
+            reindex=reindex,
+            generation=generation,
         )
+
+    def list_chunks(self, **kwargs: Any) -> ChunkListPage:
+        return self._chunks.list_chunks(**kwargs)
+
+    def get_chunk(self, **kwargs: Any) -> RetrievalChunk:
+        return self._chunks.get_chunk(**kwargs)
+
+    def list_chunk_revisions(self, **kwargs: Any) -> list[RetrievalChunkRevision]:
+        return self._chunks.list_chunk_revisions(**kwargs)
+
+    def set_chunk_locked(self, **kwargs: Any) -> RetrievalChunk:
+        return self._chunks.set_chunk_locked(**kwargs)
+
+    def archive_chunk(self, **kwargs: Any) -> RetrievalChunk:
+        return self._chunks.archive_chunk(**kwargs)
+
+    def restore_chunk(self, **kwargs: Any) -> RetrievalChunk:
+        return self._chunks.restore_chunk(**kwargs)
+
+    def list_generations(self, **kwargs: Any) -> list[ChunkGeneration]:
+        return self._chunks.list_generations(**kwargs)
+
+    def build_generation(self, **kwargs: Any) -> IndexReport:
+        return self._chunks.build_generation(**kwargs)
+
+    def rollback_generation(self, **kwargs: Any) -> ChunkGeneration:
+        return self._chunks.rollback_generation(**kwargs)
 
 
 __all__ = [
