@@ -1,0 +1,539 @@
+{
+  "document_id": 3002,
+  "parser": "docx",
+  "parser_version": "docx-parser-1.0.0",
+  "version": 1,
+  "is_current": true,
+  "parent_artifact_id": null,
+  "parse_artifact_id": 30021,
+  "schema_version": "parse_artifact.v2",
+  "mode": "docx",
+  "status": "ok",
+  "page_count": 1,
+  "source_sha256": "49401758d826094d2210f6c0fee855b0c2fe4ddb0b69bdc88ea043889c108279",
+  "markdown": "<a id=\"n:3002:p1:1\"></a>\n# 图像与图注样例 Figures and Captions\n\n<a id=\"n:3002:p1:2\"></a>\n[图] [image: rId1]\n\n<a id=\"n:3002:p1:3\"></a>\nFigure 1: 头像照片 Portrait photo\n\n<a id=\"n:3002:p1:4\"></a>\n图 1 的说明正文。\n\n<a id=\"n:3002:p1:5\"></a>\n[图] [image: rId2]\n\n<a id=\"n:3002:p1:6\"></a>\nFigure 2: 流程图 Flow chart\n\n<a id=\"n:3002:p1:7\"></a>\n图 2 的说明正文。\n\n<a id=\"n:3002:p1:8\"></a>\nFigure 3: 孤立图注（无对应图块）\n\n<a id=\"n:3002:p1:9\"></a>\n结尾正文段落。",
+  "pages": [
+    {
+      "page": 1,
+      "width": null,
+      "height": null,
+      "markdown": "<a id=\"n:3002:p1:1\"></a>\n# 图像与图注样例 Figures and Captions\n\n<a id=\"n:3002:p1:2\"></a>\n[图] [image: rId1]\n\n<a id=\"n:3002:p1:3\"></a>\nFigure 1: 头像照片 Portrait photo\n\n<a id=\"n:3002:p1:4\"></a>\n图 1 的说明正文。\n\n<a id=\"n:3002:p1:5\"></a>\n[图] [image: rId2]\n\n<a id=\"n:3002:p1:6\"></a>\nFigure 2: 流程图 Flow chart\n\n<a id=\"n:3002:p1:7\"></a>\n图 2 的说明正文。\n\n<a id=\"n:3002:p1:8\"></a>\nFigure 3: 孤立图注（无对应图块）\n\n<a id=\"n:3002:p1:9\"></a>\n结尾正文段落。",
+      "blocks": [
+        {
+          "block_type": "title",
+          "text": "图像与图注样例 Figures and Captions",
+          "markdown": "# 图像与图注样例 Figures and Captions",
+          "level": 1,
+          "bbox": null,
+          "table_key": null,
+          "block_id": "docx_p1_b1",
+          "source_channel": "docx"
+        },
+        {
+          "block_type": "figure",
+          "text": "[图片]",
+          "markdown": "[图] [image: rId1]",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "block_id": "docx_p1_b2",
+          "source_channel": "docx"
+        },
+        {
+          "block_type": "caption",
+          "text": "Figure 1: 头像照片 Portrait photo",
+          "markdown": "Figure 1: 头像照片 Portrait photo",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "block_id": "docx_p1_b3",
+          "source_channel": "docx",
+          "caption_of_block_id": "docx_p1_b2"
+        },
+        {
+          "block_type": "paragraph",
+          "text": "图 1 的说明正文。",
+          "markdown": "图 1 的说明正文。",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "block_id": "docx_p1_b4",
+          "source_channel": "docx"
+        },
+        {
+          "block_type": "figure",
+          "text": "[图片]",
+          "markdown": "[图] [image: rId2]",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "block_id": "docx_p1_b5",
+          "source_channel": "docx"
+        },
+        {
+          "block_type": "caption",
+          "text": "Figure 2: 流程图 Flow chart",
+          "markdown": "Figure 2: 流程图 Flow chart",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "block_id": "docx_p1_b6",
+          "source_channel": "docx",
+          "caption_of_block_id": "docx_p1_b5"
+        },
+        {
+          "block_type": "paragraph",
+          "text": "图 2 的说明正文。",
+          "markdown": "图 2 的说明正文。",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "block_id": "docx_p1_b7",
+          "source_channel": "docx"
+        },
+        {
+          "block_type": "caption",
+          "text": "Figure 3: 孤立图注（无对应图块）",
+          "markdown": "Figure 3: 孤立图注（无对应图块）",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "block_id": "docx_p1_b8",
+          "source_channel": "docx"
+        },
+        {
+          "block_type": "paragraph",
+          "text": "结尾正文段落。",
+          "markdown": "结尾正文段落。",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "block_id": "docx_p1_b9",
+          "source_channel": "docx"
+        }
+      ],
+      "tables": [],
+      "formulas": [],
+      "headings": [
+        {
+          "block_id": "docx_p1_b1",
+          "level": 1,
+          "text": "图像与图注样例 Figures and Captions"
+        }
+      ]
+    }
+  ],
+  "structure": {
+    "headings": [
+      {
+        "block_id": "docx_p1_b1",
+        "level": 1,
+        "text": "图像与图注样例 Figures and Captions"
+      }
+    ],
+    "references": null,
+    "tables": [],
+    "images": [
+      {
+        "page": 1,
+        "rel_id": "rId1",
+        "target": null,
+        "recorded": false
+      },
+      {
+        "page": 1,
+        "rel_id": "rId2",
+        "target": null,
+        "recorded": false
+      }
+    ],
+    "nodes": [
+      {
+        "node_id": "n:3002:p1:1",
+        "node_type": "title",
+        "level": 1,
+        "text": "图像与图注样例 Figures and Captions",
+        "markdown": "# 图像与图注样例 Figures and Captions",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:3002:p1:1",
+        "heading_path": [],
+        "parent_node_id": null,
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 25,
+        "char_end": 55,
+        "block_id": "docx_p1_b1",
+        "caption_of_node_id": null,
+        "column": null
+      },
+      {
+        "node_id": "n:3002:p1:2",
+        "node_type": "figure",
+        "level": 0,
+        "text": "[图片]",
+        "markdown": "[图] [image: rId1]",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:3002:p1:2",
+        "heading_path": [],
+        "parent_node_id": null,
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 82,
+        "char_end": 99,
+        "block_id": "docx_p1_b2",
+        "caption_of_node_id": null,
+        "column": null
+      },
+      {
+        "node_id": "n:3002:p1:3",
+        "node_type": "caption",
+        "level": 0,
+        "text": "Figure 1: 头像照片 Portrait photo",
+        "markdown": "Figure 1: 头像照片 Portrait photo",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:3002:p1:3",
+        "heading_path": [],
+        "parent_node_id": null,
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 126,
+        "char_end": 155,
+        "block_id": "docx_p1_b3",
+        "caption_of_node_id": "n:3002:p1:2",
+        "column": null
+      },
+      {
+        "node_id": "n:3002:p1:4",
+        "node_type": "paragraph",
+        "level": 0,
+        "text": "图 1 的说明正文。",
+        "markdown": "图 1 的说明正文。",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:3002:p1:4",
+        "heading_path": [],
+        "parent_node_id": null,
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 182,
+        "char_end": 192,
+        "block_id": "docx_p1_b4",
+        "caption_of_node_id": null,
+        "column": null
+      },
+      {
+        "node_id": "n:3002:p1:5",
+        "node_type": "figure",
+        "level": 0,
+        "text": "[图片]",
+        "markdown": "[图] [image: rId2]",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:3002:p1:5",
+        "heading_path": [],
+        "parent_node_id": null,
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 219,
+        "char_end": 236,
+        "block_id": "docx_p1_b5",
+        "caption_of_node_id": null,
+        "column": null
+      },
+      {
+        "node_id": "n:3002:p1:6",
+        "node_type": "caption",
+        "level": 0,
+        "text": "Figure 2: 流程图 Flow chart",
+        "markdown": "Figure 2: 流程图 Flow chart",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:3002:p1:6",
+        "heading_path": [],
+        "parent_node_id": null,
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 263,
+        "char_end": 287,
+        "block_id": "docx_p1_b6",
+        "caption_of_node_id": "n:3002:p1:5",
+        "column": null
+      },
+      {
+        "node_id": "n:3002:p1:7",
+        "node_type": "paragraph",
+        "level": 0,
+        "text": "图 2 的说明正文。",
+        "markdown": "图 2 的说明正文。",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:3002:p1:7",
+        "heading_path": [],
+        "parent_node_id": null,
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 314,
+        "char_end": 324,
+        "block_id": "docx_p1_b7",
+        "caption_of_node_id": null,
+        "column": null
+      },
+      {
+        "node_id": "n:3002:p1:8",
+        "node_type": "caption",
+        "level": 0,
+        "text": "Figure 3: 孤立图注（无对应图块）",
+        "markdown": "Figure 3: 孤立图注（无对应图块）",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:3002:p1:8",
+        "heading_path": [],
+        "parent_node_id": null,
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 351,
+        "char_end": 372,
+        "block_id": "docx_p1_b8",
+        "caption_of_node_id": null,
+        "column": null
+      },
+      {
+        "node_id": "n:3002:p1:9",
+        "node_type": "paragraph",
+        "level": 0,
+        "text": "结尾正文段落。",
+        "markdown": "结尾正文段落。",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:3002:p1:9",
+        "heading_path": [],
+        "parent_node_id": null,
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 399,
+        "char_end": 406,
+        "block_id": "docx_p1_b9",
+        "caption_of_node_id": null,
+        "column": null
+      }
+    ],
+    "outline": [
+      {
+        "node_id": "n:3002:p1:1",
+        "level": 1,
+        "text": "图像与图注样例 Figures and Captions",
+        "children": []
+      },
+      {
+        "node_id": "n:3002:p1:2",
+        "level": 0,
+        "text": "[图片]",
+        "children": []
+      },
+      {
+        "node_id": "n:3002:p1:3",
+        "level": 0,
+        "text": "Figure 1: 头像照片 Portrait photo",
+        "children": []
+      },
+      {
+        "node_id": "n:3002:p1:4",
+        "level": 0,
+        "text": "图 1 的说明正文。",
+        "children": []
+      },
+      {
+        "node_id": "n:3002:p1:5",
+        "level": 0,
+        "text": "[图片]",
+        "children": []
+      },
+      {
+        "node_id": "n:3002:p1:6",
+        "level": 0,
+        "text": "Figure 2: 流程图 Flow chart",
+        "children": []
+      },
+      {
+        "node_id": "n:3002:p1:7",
+        "level": 0,
+        "text": "图 2 的说明正文。",
+        "children": []
+      },
+      {
+        "node_id": "n:3002:p1:8",
+        "level": 0,
+        "text": "Figure 3: 孤立图注（无对应图块）",
+        "children": []
+      },
+      {
+        "node_id": "n:3002:p1:9",
+        "level": 0,
+        "text": "结尾正文段落。",
+        "children": []
+      }
+    ],
+    "markdown_doc": {
+      "schema_version": "markdown.v2",
+      "markdown": "<a id=\"n:3002:p1:1\"></a>\n# 图像与图注样例 Figures and Captions\n\n<a id=\"n:3002:p1:2\"></a>\n[图] [image: rId1]\n\n<a id=\"n:3002:p1:3\"></a>\nFigure 1: 头像照片 Portrait photo\n\n<a id=\"n:3002:p1:4\"></a>\n图 1 的说明正文。\n\n<a id=\"n:3002:p1:5\"></a>\n[图] [image: rId2]\n\n<a id=\"n:3002:p1:6\"></a>\nFigure 2: 流程图 Flow chart\n\n<a id=\"n:3002:p1:7\"></a>\n图 2 的说明正文。\n\n<a id=\"n:3002:p1:8\"></a>\nFigure 3: 孤立图注（无对应图块）\n\n<a id=\"n:3002:p1:9\"></a>\n结尾正文段落。",
+      "anchors": [
+        {
+          "anchor": "n:3002:p1:1",
+          "node_id": "n:3002:p1:1",
+          "page": 1,
+          "char_start": 25,
+          "char_end": 55
+        },
+        {
+          "anchor": "n:3002:p1:2",
+          "node_id": "n:3002:p1:2",
+          "page": 1,
+          "char_start": 82,
+          "char_end": 99
+        },
+        {
+          "anchor": "n:3002:p1:3",
+          "node_id": "n:3002:p1:3",
+          "page": 1,
+          "char_start": 126,
+          "char_end": 155
+        },
+        {
+          "anchor": "n:3002:p1:4",
+          "node_id": "n:3002:p1:4",
+          "page": 1,
+          "char_start": 182,
+          "char_end": 192
+        },
+        {
+          "anchor": "n:3002:p1:5",
+          "node_id": "n:3002:p1:5",
+          "page": 1,
+          "char_start": 219,
+          "char_end": 236
+        },
+        {
+          "anchor": "n:3002:p1:6",
+          "node_id": "n:3002:p1:6",
+          "page": 1,
+          "char_start": 263,
+          "char_end": 287
+        },
+        {
+          "anchor": "n:3002:p1:7",
+          "node_id": "n:3002:p1:7",
+          "page": 1,
+          "char_start": 314,
+          "char_end": 324
+        },
+        {
+          "anchor": "n:3002:p1:8",
+          "node_id": "n:3002:p1:8",
+          "page": 1,
+          "char_start": 351,
+          "char_end": 372
+        },
+        {
+          "anchor": "n:3002:p1:9",
+          "node_id": "n:3002:p1:9",
+          "page": 1,
+          "char_start": 399,
+          "char_end": 406
+        }
+      ],
+      "protected_regions": [],
+      "node_count": 9
+    }
+  },
+  "warnings": [],
+  "created_at": "2026-12-26T00:00:00+00:00",
+  "superseded_at": null,
+  "markdown_doc": {
+    "schema_version": "markdown.v2",
+    "markdown": "<a id=\"n:3002:p1:1\"></a>\n# 图像与图注样例 Figures and Captions\n\n<a id=\"n:3002:p1:2\"></a>\n[图] [image: rId1]\n\n<a id=\"n:3002:p1:3\"></a>\nFigure 1: 头像照片 Portrait photo\n\n<a id=\"n:3002:p1:4\"></a>\n图 1 的说明正文。\n\n<a id=\"n:3002:p1:5\"></a>\n[图] [image: rId2]\n\n<a id=\"n:3002:p1:6\"></a>\nFigure 2: 流程图 Flow chart\n\n<a id=\"n:3002:p1:7\"></a>\n图 2 的说明正文。\n\n<a id=\"n:3002:p1:8\"></a>\nFigure 3: 孤立图注（无对应图块）\n\n<a id=\"n:3002:p1:9\"></a>\n结尾正文段落。",
+    "anchors": [
+      {
+        "anchor": "n:3002:p1:1",
+        "node_id": "n:3002:p1:1",
+        "page": 1,
+        "char_start": 25,
+        "char_end": 55
+      },
+      {
+        "anchor": "n:3002:p1:2",
+        "node_id": "n:3002:p1:2",
+        "page": 1,
+        "char_start": 82,
+        "char_end": 99
+      },
+      {
+        "anchor": "n:3002:p1:3",
+        "node_id": "n:3002:p1:3",
+        "page": 1,
+        "char_start": 126,
+        "char_end": 155
+      },
+      {
+        "anchor": "n:3002:p1:4",
+        "node_id": "n:3002:p1:4",
+        "page": 1,
+        "char_start": 182,
+        "char_end": 192
+      },
+      {
+        "anchor": "n:3002:p1:5",
+        "node_id": "n:3002:p1:5",
+        "page": 1,
+        "char_start": 219,
+        "char_end": 236
+      },
+      {
+        "anchor": "n:3002:p1:6",
+        "node_id": "n:3002:p1:6",
+        "page": 1,
+        "char_start": 263,
+        "char_end": 287
+      },
+      {
+        "anchor": "n:3002:p1:7",
+        "node_id": "n:3002:p1:7",
+        "page": 1,
+        "char_start": 314,
+        "char_end": 324
+      },
+      {
+        "anchor": "n:3002:p1:8",
+        "node_id": "n:3002:p1:8",
+        "page": 1,
+        "char_start": 351,
+        "char_end": 372
+      },
+      {
+        "anchor": "n:3002:p1:9",
+        "node_id": "n:3002:p1:9",
+        "page": 1,
+        "char_start": 399,
+        "char_end": 406
+      }
+    ],
+    "protected_regions": [],
+    "node_count": 9
+  },
+  "parser_supports": [
+    "markdown_v2",
+    "table_v2",
+    "docx"
+  ]
+}

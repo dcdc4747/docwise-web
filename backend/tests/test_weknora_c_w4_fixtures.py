@@ -22,7 +22,7 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
-from app.decouple.contracts import Document, ParseArtifact, ParsePage
+from app.decouple.contracts import Document, ParseArtifact, ParseOptions, ParsePage
 from app.decouple.parsers import markdown_v2
 from app.decouple.parsers.docx_parser import (
     DOCX_PARSER_NAME,
@@ -31,6 +31,7 @@ from app.decouple.parsers.docx_parser import (
     parse_docx_bytes,
 )
 from app.decouple.parsers.markdown_builder import heading_level
+from app.decouple.parsers.stage1_adapter import build_artifact_from_stage1
 from app.decouple.parsers.table_v2 import build_table_v2_from_cells
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -553,6 +554,358 @@ def build_two_column_artifact() -> ParseArtifact:
     )
 
 
+
+
+# ---------------------------------------------------------------------------
+# 7) W4.6：PDF 通用 / 图像图注 / 表格关系 / Markdown 通用 / 公式—解释
+# ---------------------------------------------------------------------------
+
+
+def build_pdf_general_artifact() -> ParseArtifact:
+    """PDF 文字层通用样例（真实 stage1_adapter 产出）：标题层级/正文/表题+表/公式+解释。"""
+    doc_id = 3001
+    doc = Document(document_id=doc_id, user_id=1, filename="general.pdf")
+    result = {
+        "status": "ok",
+        "engine": "pymupdf",
+        "engine_version": "1.25.2",
+        "mode": "text-layer",
+        "source": {"sha256": "a" * 64, "mode": "text-layer"},
+        "pages": [
+            {
+                "page": 1,
+                "width": 595.0,
+                "height": 842.0,
+                "blocks": [
+                    {
+                        "block_id": "p0_b0",
+                        "text": "通用 PDF 文档样例 General PDF Sample",
+                        "bbox": [40.0, 30.0, 555.0, 60.0],
+                        "block_type": "title",
+                    },
+                    {
+                        "block_id": "p0_b1",
+                        "text": "1 引言 Introduction",
+                        "bbox": [40.0, 80.0, 300.0, 100.0],
+                        "block_type": "heading",
+                    },
+                    {
+                        "block_id": "p0_b2",
+                        "text": "正文段落：介绍表 1 与公式 1。",
+                        "bbox": [40.0, 110.0, 500.0, 140.0],
+                        "block_type": "body",
+                    },
+                    {
+                        "block_id": "p0_b3",
+                        "text": "Table 1: 实验结果 Evaluation results",
+                        "bbox": [40.0, 160.0, 260.0, 175.0],
+                        "block_type": "caption",
+                    },
+                    {
+                        "block_id": "p0_b5",
+                        "text": "公式说明：能量与质量的关系。",
+                        "bbox": [40.0, 330.0, 500.0, 350.0],
+                        "block_type": "body",
+                    },
+                    {
+                        "block_id": "p0_b6",
+                        "text": "Figure 1: 曲线示意 Curve overview",
+                        "bbox": [40.0, 380.0, 260.0, 395.0],
+                        "block_type": "caption",
+                    },
+                ],
+                "tables": [
+                    {
+                        "table_id": "p0_t0",
+                        "block_id": "p0_t0",
+                        "page": 1,
+                        "bbox": [40.0, 180.0, 500.0, 280.0],
+                        "header_rows": [["Method", "Score"]],
+                        "rows": [["A", "0.91"], ["B", "0.93"]],
+                        "quality": {"trust": "structured_unverified", "issues": []},
+                    }
+                ],
+                "formulas": [
+                    {
+                        "block_id": "p0_f0",
+                        "latex": "E=mc^2",
+                        "bbox": [40.0, 295.0, 300.0, 320.0],
+                        "quality": {"trust": "structured_unverified", "issues": []},
+                    }
+                ],
+            }
+        ],
+        "headings": [],
+        "references": None,
+        "warnings": [],
+        "elapsed_ms": 10,
+    }
+    artifact = build_artifact_from_stage1(
+        doc,
+        result,
+        parser="pymupdf",
+        parser_version="pymupdf-parser-1.0.0",
+        engine="pymupdf",
+        options=ParseOptions(
+            markdown=True,
+            extra={"markdown_v2": True, "table_v2": True},
+        ),
+    )
+    artifact.schema_version = "parse_artifact.v2"
+    artifact.parse_artifact_id = doc_id * 10 + 1
+    artifact.created_at = FIXED_TIME
+    return artifact
+
+
+def build_image_figures_artifact() -> ParseArtifact:
+    """图像/图注样例（真实 DOCX 解析器）：图块+图注相邻绑定；孤立图注不猜绑定。"""
+    doc_id = 3002
+    drawing = (
+        "<w:p><w:r><w:drawing><a:blip r:embed=\"rId1\"/></w:drawing></w:r></w:p>"
+    )
+    drawing2 = (
+        "<w:p><w:r><w:drawing><a:blip r:embed=\"rId2\"/></w:drawing></w:r></w:p>"
+    )
+    styles = (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        f'<w:styles xmlns:w="{W_NS}">'
+        '<w:style w:type="paragraph" w:styleId="Title">'
+        '<w:name w:val="Title"/></w:style>'
+        '<w:style w:type="paragraph" w:styleId="Caption">'
+        '<w:name w:val="caption"/></w:style>'
+        "</w:styles>"
+    )
+    body = "".join(
+        [
+            _p("图像与图注样例 Figures and Captions", style="Title"),
+            drawing,
+            _p("Figure 1: 头像照片 Portrait photo", style="Caption"),
+            _p("图 1 的说明正文。"),
+            drawing2,
+            _p("Figure 2: 流程图 Flow chart", style="Caption"),
+            _p("图 2 的说明正文。"),
+            _p("Figure 3: 孤立图注（无对应图块）", style="Caption"),
+            _p("结尾正文段落。"),
+        ]
+    )
+    data = _docx_zip(
+        {
+            "word/document.xml": (
+                '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                f'<w:document xmlns:w="{W_NS}" '
+                'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" '
+                'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/'
+                'relationships">'
+                f"<w:body>{body}</w:body></w:document>"
+            ),
+            "word/styles.xml": styles,
+        }
+    )
+    artifact = parse_docx_bytes(
+        data,
+        document=Document(document_id=doc_id, user_id=1, filename="figures.docx"),
+    )
+    artifact.parse_artifact_id = doc_id * 10 + 1
+    artifact.created_at = FIXED_TIME
+    return artifact
+
+
+def build_table_relations_artifact() -> ParseArtifact:
+    """表格关系样例：表题↔表节点；无表题表不猜绑定。"""
+    doc_id = 3003
+    ch = DOCX_SOURCE_CHANNEL
+    cells1 = [
+        {"row": 0, "col": 0, "text": "Method"},
+        {"row": 0, "col": 1, "text": "Score"},
+        {"row": 1, "col": 0, "text": "A"},
+        {"row": 1, "col": 1, "text": "0.91"},
+    ]
+    cells2 = [
+        {"row": 0, "col": 0, "text": "Method"},
+        {"row": 0, "col": 1, "text": "Score"},
+        {"row": 1, "col": 0, "text": "B"},
+        {"row": 1, "col": 1, "text": "0.93"},
+    ]
+    cells3 = [
+        {"row": 0, "col": 0, "text": "Note"},
+        {"row": 0, "col": 1, "text": "Value"},
+        {"row": 1, "col": 0, "text": "n"},
+        {"row": 1, "col": 1, "text": "10"},
+    ]
+    t1 = build_table_v2_from_cells(cells1, header_row_count=1, caption="Table 1: 主结果")
+    t2 = build_table_v2_from_cells(cells2, header_row_count=1, caption="Table 2: 对比结果")
+    t3 = build_table_v2_from_cells(cells3, header_row_count=1, caption=None)
+    d1 = _table_draft(
+        t1,
+        table_id="p0_t1",
+        table_key=f"tbl:{doc_id}:1",
+        table_number="1",
+        caption="Table 1: 主结果",
+        caption_block_id="b3",
+        channel=ch,
+    )
+    d2 = _table_draft(
+        t2,
+        table_id="p0_t2",
+        table_key=f"tbl:{doc_id}:2",
+        table_number="2",
+        caption="Table 2: 对比结果",
+        caption_block_id="b6",
+        channel=ch,
+    )
+    d3 = _table_draft(
+        t3,
+        table_id="p0_t3",
+        table_key=f"tbl:{doc_id}:p1:3",
+        table_number="",
+        caption="",
+        caption_block_id=None,
+        channel=ch,
+    )
+    d3["table_number"] = None
+    d3["table_label"] = None
+    d3["caption"] = None
+    d3["caption_text"] = None
+    blocks = [
+        _block("b1", "title", "表格关系样例 Table Relations", markdown="# 表格关系样例 Table Relations", channel=ch),
+        _block("b2", "heading", "1 结果 Results", markdown="## 1 结果 Results", level=2, channel=ch),
+        _block("b3", "caption", "Table 1: 主结果", table_key=d1["table_key"], channel=ch),
+        _block(
+            "b4",
+            "table",
+            d1["markdown"],
+            markdown=d1["markdown"],
+            table_key=d1["table_key"],
+            channel=ch,
+            extra={"table_number": "1", "table_label": "Table 1", "caption": d1["caption"], "caption_block_id": "b3"},
+        ),
+        _block("b5", "paragraph", "两表之间的正文。", channel=ch),
+        _block("b6", "caption", "Table 2: 对比结果", table_key=d2["table_key"], channel=ch),
+        _block(
+            "b7",
+            "table",
+            d2["markdown"],
+            markdown=d2["markdown"],
+            table_key=d2["table_key"],
+            channel=ch,
+            extra={"table_number": "2", "table_label": "Table 2", "caption": d2["caption"], "caption_block_id": "b6"},
+        ),
+        _block("b8", "paragraph", "无表题表格前的正文。", channel=ch),
+        _block(
+            "b9",
+            "table",
+            d3["markdown"],
+            markdown=d3["markdown"],
+            table_key=d3["table_key"],
+            channel=ch,
+            extra={"table_number": None, "table_label": None, "caption": None, "caption_block_id": None},
+        ),
+        _block("b10", "paragraph", "结尾正文。", channel=ch),
+    ]
+    return _artifact_from_blocks(
+        document_id=doc_id,
+        parser=DOCX_PARSER_NAME,
+        parser_version=DOCX_PARSER_VERSION,
+        mode="docx",
+        blocks=blocks,
+        tables=[d1, d2, d3],
+    )
+
+
+def build_markdown_general_artifact() -> ParseArtifact:
+    """Markdown 通用样例：标题层级/正文/图+图注/列表/代码/公式/解释。"""
+    doc_id = 3004
+    ch = "text-layer"
+    blocks = [
+        _block("md_b1", "title", "Markdown 通用文档样例 General", markdown="# Markdown 通用文档样例 General", channel=ch),
+        _block("md_b2", "heading", "1 概述 Overview", markdown="## 1 概述 Overview", channel=ch),
+        _block(
+            "md_b3",
+            "paragraph",
+            "支持行内公式 E=mc^2 与链接。",
+            markdown="支持行内公式 $E=mc^2$ 与 [链接](https://example.org/general)。",
+            channel=ch,
+        ),
+        _block("md_b4", "heading", "2 图示 Figures", markdown="## 2 图示 Figures", channel=ch),
+        _block(
+            "md_b5",
+            "figure",
+            "[图片]",
+            markdown="![图](fig.png)",
+            channel=ch,
+        ),
+        _block(
+            "md_b6",
+            "caption",
+            "图 1 流程图 Flow chart",
+            extra={"caption_of_block_id": "md_b5"},
+            channel=ch,
+        ),
+        _block("md_b7", "list_item", "第一条：保留列表标记", markdown="- 第一条：保留列表标记", channel=ch),
+        _block(
+            "md_b8",
+            "code",
+            "print('general')",
+            markdown="```\nprint('general')\n```",
+            channel=ch,
+        ),
+        _block(
+            "md_b9",
+            "formula",
+            "a^2+b^2=c^2",
+            markdown="$$a^2+b^2=c^2$$",
+            channel=ch,
+            extra={"latex": "a^2+b^2=c^2"},
+        ),
+        _block("md_b10", "paragraph", "解释：勾股定理说明直角三角形三边关系。", channel=ch),
+        _block("md_b11", "heading", "3 结语 Conclusion", markdown="## 3 结语 Conclusion", channel=ch),
+        _block("md_b12", "paragraph", "结语正文 Conclusion paragraph.", channel=ch),
+    ]
+    return _artifact_from_blocks(
+        document_id=doc_id,
+        parser="markdown",
+        parser_version="markdown-1.0.0",
+        mode="text-layer",
+        blocks=blocks,
+    )
+
+
+def build_formula_explanation_artifact() -> ParseArtifact:
+    """公式—解释样例：公式节点与解释段落；无显式关系字段（unknown，不猜绑定）。"""
+    doc_id = 3005
+    ch = "text-layer"
+    blocks = [
+        _block("f_b1", "title", "公式与解释 Formula and Explanation", markdown="# 公式与解释 Formula and Explanation", channel=ch),
+        _block("f_b2", "heading", "1 推导 Derivation", markdown="## 1 推导 Derivation", channel=ch),
+        _block(
+            "f_b3",
+            "formula",
+            "E=mc^2",
+            markdown="$$E=mc^2$$",
+            channel=ch,
+            extra={"latex": "E=mc^2"},
+        ),
+        _block("f_b4", "paragraph", "解释：能量等于质量乘以光速的平方。", channel=ch),
+        _block(
+            "f_b5",
+            "formula",
+            "a^2+b^2=c^2",
+            markdown="$$a^2+b^2=c^2$$",
+            channel=ch,
+            extra={"latex": "a^2+b^2=c^2"},
+        ),
+        _block("f_b6", "paragraph", "解释：勾股定理。", channel=ch),
+        _block("f_b7", "heading", "2 结论 Conclusion", markdown="## 2 结论 Conclusion", channel=ch),
+        _block("f_b8", "paragraph", "结论段落 Conclusion.", channel=ch),
+    ]
+    return _artifact_from_blocks(
+        document_id=doc_id,
+        parser="pymupdf",
+        parser_version="pymupdf-parser-1.0.0",
+        mode="text-layer",
+        blocks=blocks,
+    )
+
 FIXTURE_BUILDERS = {
     "parse_artifact_v2_captions_sample.json": build_captions_artifact,
     "parse_artifact_v2_footnotes_sample.json": build_footnotes_artifact,
@@ -561,6 +914,11 @@ FIXTURE_BUILDERS = {
     "parse_artifact_v2_docx_sample.json": build_docx_artifact,
     "parse_artifact_v2_markdown_sample.json": build_markdown_artifact,
     "parse_artifact_v2_two_column_sample.json": build_two_column_artifact,
+    "parse_artifact_v2_pdf_general_sample.json": build_pdf_general_artifact,
+    "parse_artifact_v2_image_figures_sample.json": build_image_figures_artifact,
+    "parse_artifact_v2_table_relations_sample.json": build_table_relations_artifact,
+    "parse_artifact_v2_markdown_general_sample.json": build_markdown_general_artifact,
+    "parse_artifact_v2_formula_explanation_sample.json": build_formula_explanation_artifact,
 }
 
 

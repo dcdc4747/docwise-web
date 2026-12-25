@@ -1,0 +1,560 @@
+{
+  "document_id": 3005,
+  "parser": "pymupdf",
+  "parser_version": "pymupdf-parser-1.0.0",
+  "version": 1,
+  "is_current": true,
+  "parent_artifact_id": null,
+  "parse_artifact_id": 30051,
+  "schema_version": "parse_artifact.v2",
+  "mode": "text-layer",
+  "status": "ok",
+  "page_count": 1,
+  "source_sha256": null,
+  "markdown": "<a id=\"n:3005:p1:1\"></a>\n# 公式与解释 Formula and Explanation\n\n<a id=\"n:3005:p1:2\"></a>\n## 1 推导 Derivation\n\n<a id=\"n:3005:p1:3\"></a>\n$$E=mc^2$$\n\n<a id=\"n:3005:p1:4\"></a>\n解释：能量等于质量乘以光速的平方。\n\n<a id=\"n:3005:p1:5\"></a>\n$$a^2+b^2=c^2$$\n\n<a id=\"n:3005:p1:6\"></a>\n解释：勾股定理。\n\n<a id=\"n:3005:p1:7\"></a>\n## 2 结论 Conclusion\n\n<a id=\"n:3005:p1:8\"></a>\n结论段落 Conclusion.",
+  "pages": [
+    {
+      "page": 1,
+      "width": null,
+      "height": null,
+      "markdown": "<a id=\"n:3005:p1:1\"></a>\n# 公式与解释 Formula and Explanation\n\n<a id=\"n:3005:p1:2\"></a>\n## 1 推导 Derivation\n\n<a id=\"n:3005:p1:3\"></a>\n$$E=mc^2$$\n\n<a id=\"n:3005:p1:4\"></a>\n解释：能量等于质量乘以光速的平方。\n\n<a id=\"n:3005:p1:5\"></a>\n$$a^2+b^2=c^2$$\n\n<a id=\"n:3005:p1:6\"></a>\n解释：勾股定理。\n\n<a id=\"n:3005:p1:7\"></a>\n## 2 结论 Conclusion\n\n<a id=\"n:3005:p1:8\"></a>\n结论段落 Conclusion.",
+      "blocks": [
+        {
+          "block_id": "f_b1",
+          "block_type": "title",
+          "text": "公式与解释 Formula and Explanation",
+          "markdown": "# 公式与解释 Formula and Explanation",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "source_channel": "text-layer"
+        },
+        {
+          "block_id": "f_b2",
+          "block_type": "heading",
+          "text": "1 推导 Derivation",
+          "markdown": "## 1 推导 Derivation",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "source_channel": "text-layer"
+        },
+        {
+          "block_id": "f_b3",
+          "block_type": "formula",
+          "text": "E=mc^2",
+          "markdown": "$$E=mc^2$$",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "source_channel": "text-layer",
+          "latex": "E=mc^2"
+        },
+        {
+          "block_id": "f_b4",
+          "block_type": "paragraph",
+          "text": "解释：能量等于质量乘以光速的平方。",
+          "markdown": "解释：能量等于质量乘以光速的平方。",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "source_channel": "text-layer"
+        },
+        {
+          "block_id": "f_b5",
+          "block_type": "formula",
+          "text": "a^2+b^2=c^2",
+          "markdown": "$$a^2+b^2=c^2$$",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "source_channel": "text-layer",
+          "latex": "a^2+b^2=c^2"
+        },
+        {
+          "block_id": "f_b6",
+          "block_type": "paragraph",
+          "text": "解释：勾股定理。",
+          "markdown": "解释：勾股定理。",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "source_channel": "text-layer"
+        },
+        {
+          "block_id": "f_b7",
+          "block_type": "heading",
+          "text": "2 结论 Conclusion",
+          "markdown": "## 2 结论 Conclusion",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "source_channel": "text-layer"
+        },
+        {
+          "block_id": "f_b8",
+          "block_type": "paragraph",
+          "text": "结论段落 Conclusion.",
+          "markdown": "结论段落 Conclusion.",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "source_channel": "text-layer"
+        }
+      ],
+      "tables": [],
+      "formulas": [],
+      "headings": [
+        {
+          "block_id": "f_b1",
+          "level": 1,
+          "text": "公式与解释 Formula and Explanation"
+        },
+        {
+          "block_id": "f_b2",
+          "level": 2,
+          "text": "1 推导 Derivation"
+        },
+        {
+          "block_id": "f_b7",
+          "level": 2,
+          "text": "2 结论 Conclusion"
+        }
+      ]
+    }
+  ],
+  "structure": {
+    "headings": [
+      {
+        "block_id": "f_b1",
+        "level": 1,
+        "text": "公式与解释 Formula and Explanation"
+      },
+      {
+        "block_id": "f_b2",
+        "level": 2,
+        "text": "1 推导 Derivation"
+      },
+      {
+        "block_id": "f_b7",
+        "level": 2,
+        "text": "2 结论 Conclusion"
+      }
+    ],
+    "references": null,
+    "tables": [],
+    "images": [],
+    "nodes": [
+      {
+        "node_id": "n:3005:p1:1",
+        "node_type": "title",
+        "level": 1,
+        "text": "公式与解释 Formula and Explanation",
+        "markdown": "# 公式与解释 Formula and Explanation",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:3005:p1:1",
+        "heading_path": [],
+        "parent_node_id": null,
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 25,
+        "char_end": 56,
+        "block_id": "f_b1",
+        "caption_of_node_id": null,
+        "column": null
+      },
+      {
+        "node_id": "n:3005:p1:2",
+        "node_type": "heading",
+        "level": 2,
+        "text": "1 推导 Derivation",
+        "markdown": "## 1 推导 Derivation",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:3005:p1:2",
+        "heading_path": [
+          "1 推导 Derivation"
+        ],
+        "parent_node_id": null,
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 83,
+        "char_end": 101,
+        "block_id": "f_b2",
+        "caption_of_node_id": null,
+        "column": null
+      },
+      {
+        "node_id": "n:3005:p1:3",
+        "node_type": "formula",
+        "level": 0,
+        "text": "E=mc^2",
+        "markdown": "$$E=mc^2$$",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:3005:p1:3",
+        "heading_path": [
+          "1 推导 Derivation"
+        ],
+        "parent_node_id": "n:3005:p1:2",
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [
+          "formula"
+        ],
+        "char_start": 128,
+        "char_end": 138,
+        "block_id": "f_b3",
+        "caption_of_node_id": null,
+        "column": null
+      },
+      {
+        "node_id": "n:3005:p1:4",
+        "node_type": "paragraph",
+        "level": 0,
+        "text": "解释：能量等于质量乘以光速的平方。",
+        "markdown": "解释：能量等于质量乘以光速的平方。",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:3005:p1:4",
+        "heading_path": [
+          "1 推导 Derivation"
+        ],
+        "parent_node_id": "n:3005:p1:2",
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 165,
+        "char_end": 182,
+        "block_id": "f_b4",
+        "caption_of_node_id": null,
+        "column": null
+      },
+      {
+        "node_id": "n:3005:p1:5",
+        "node_type": "formula",
+        "level": 0,
+        "text": "a^2+b^2=c^2",
+        "markdown": "$$a^2+b^2=c^2$$",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:3005:p1:5",
+        "heading_path": [
+          "1 推导 Derivation"
+        ],
+        "parent_node_id": "n:3005:p1:2",
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [
+          "formula"
+        ],
+        "char_start": 209,
+        "char_end": 224,
+        "block_id": "f_b5",
+        "caption_of_node_id": null,
+        "column": null
+      },
+      {
+        "node_id": "n:3005:p1:6",
+        "node_type": "paragraph",
+        "level": 0,
+        "text": "解释：勾股定理。",
+        "markdown": "解释：勾股定理。",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:3005:p1:6",
+        "heading_path": [
+          "1 推导 Derivation"
+        ],
+        "parent_node_id": "n:3005:p1:2",
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 251,
+        "char_end": 259,
+        "block_id": "f_b6",
+        "caption_of_node_id": null,
+        "column": null
+      },
+      {
+        "node_id": "n:3005:p1:7",
+        "node_type": "heading",
+        "level": 2,
+        "text": "2 结论 Conclusion",
+        "markdown": "## 2 结论 Conclusion",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:3005:p1:7",
+        "heading_path": [
+          "2 结论 Conclusion"
+        ],
+        "parent_node_id": null,
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 286,
+        "char_end": 304,
+        "block_id": "f_b7",
+        "caption_of_node_id": null,
+        "column": null
+      },
+      {
+        "node_id": "n:3005:p1:8",
+        "node_type": "paragraph",
+        "level": 0,
+        "text": "结论段落 Conclusion.",
+        "markdown": "结论段落 Conclusion.",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:3005:p1:8",
+        "heading_path": [
+          "2 结论 Conclusion"
+        ],
+        "parent_node_id": "n:3005:p1:7",
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 331,
+        "char_end": 347,
+        "block_id": "f_b8",
+        "caption_of_node_id": null,
+        "column": null
+      }
+    ],
+    "outline": [
+      {
+        "node_id": "n:3005:p1:1",
+        "level": 1,
+        "text": "公式与解释 Formula and Explanation",
+        "children": []
+      },
+      {
+        "node_id": "n:3005:p1:2",
+        "level": 2,
+        "text": "1 推导 Derivation",
+        "children": [
+          {
+            "node_id": "n:3005:p1:3",
+            "level": 0,
+            "text": "E=mc^2",
+            "children": []
+          },
+          {
+            "node_id": "n:3005:p1:4",
+            "level": 0,
+            "text": "解释：能量等于质量乘以光速的平方。",
+            "children": []
+          },
+          {
+            "node_id": "n:3005:p1:5",
+            "level": 0,
+            "text": "a^2+b^2=c^2",
+            "children": []
+          },
+          {
+            "node_id": "n:3005:p1:6",
+            "level": 0,
+            "text": "解释：勾股定理。",
+            "children": []
+          }
+        ]
+      },
+      {
+        "node_id": "n:3005:p1:7",
+        "level": 2,
+        "text": "2 结论 Conclusion",
+        "children": [
+          {
+            "node_id": "n:3005:p1:8",
+            "level": 0,
+            "text": "结论段落 Conclusion.",
+            "children": []
+          }
+        ]
+      }
+    ],
+    "markdown_doc": {
+      "schema_version": "markdown.v2",
+      "markdown": "<a id=\"n:3005:p1:1\"></a>\n# 公式与解释 Formula and Explanation\n\n<a id=\"n:3005:p1:2\"></a>\n## 1 推导 Derivation\n\n<a id=\"n:3005:p1:3\"></a>\n$$E=mc^2$$\n\n<a id=\"n:3005:p1:4\"></a>\n解释：能量等于质量乘以光速的平方。\n\n<a id=\"n:3005:p1:5\"></a>\n$$a^2+b^2=c^2$$\n\n<a id=\"n:3005:p1:6\"></a>\n解释：勾股定理。\n\n<a id=\"n:3005:p1:7\"></a>\n## 2 结论 Conclusion\n\n<a id=\"n:3005:p1:8\"></a>\n结论段落 Conclusion.",
+      "anchors": [
+        {
+          "anchor": "n:3005:p1:1",
+          "node_id": "n:3005:p1:1",
+          "page": 1,
+          "char_start": 25,
+          "char_end": 56
+        },
+        {
+          "anchor": "n:3005:p1:2",
+          "node_id": "n:3005:p1:2",
+          "page": 1,
+          "char_start": 83,
+          "char_end": 101
+        },
+        {
+          "anchor": "n:3005:p1:3",
+          "node_id": "n:3005:p1:3",
+          "page": 1,
+          "char_start": 128,
+          "char_end": 138
+        },
+        {
+          "anchor": "n:3005:p1:4",
+          "node_id": "n:3005:p1:4",
+          "page": 1,
+          "char_start": 165,
+          "char_end": 182
+        },
+        {
+          "anchor": "n:3005:p1:5",
+          "node_id": "n:3005:p1:5",
+          "page": 1,
+          "char_start": 209,
+          "char_end": 224
+        },
+        {
+          "anchor": "n:3005:p1:6",
+          "node_id": "n:3005:p1:6",
+          "page": 1,
+          "char_start": 251,
+          "char_end": 259
+        },
+        {
+          "anchor": "n:3005:p1:7",
+          "node_id": "n:3005:p1:7",
+          "page": 1,
+          "char_start": 286,
+          "char_end": 304
+        },
+        {
+          "anchor": "n:3005:p1:8",
+          "node_id": "n:3005:p1:8",
+          "page": 1,
+          "char_start": 331,
+          "char_end": 347
+        }
+      ],
+      "protected_regions": [
+        {
+          "kind": "formula",
+          "region_id": "pr:n:3005:p1:3:1",
+          "node_id": "n:3005:p1:3",
+          "start": 128,
+          "end": 138,
+          "page": 1,
+          "table_key": null,
+          "text": "$$E=mc^2$$",
+          "inline": false
+        },
+        {
+          "kind": "formula",
+          "region_id": "pr:n:3005:p1:5:1",
+          "node_id": "n:3005:p1:5",
+          "start": 209,
+          "end": 224,
+          "page": 1,
+          "table_key": null,
+          "text": "$$a^2+b^2=c^2$$",
+          "inline": false
+        }
+      ],
+      "node_count": 8
+    }
+  },
+  "warnings": [],
+  "created_at": "2026-12-26T00:00:00+00:00",
+  "superseded_at": null,
+  "markdown_doc": {
+    "schema_version": "markdown.v2",
+    "markdown": "<a id=\"n:3005:p1:1\"></a>\n# 公式与解释 Formula and Explanation\n\n<a id=\"n:3005:p1:2\"></a>\n## 1 推导 Derivation\n\n<a id=\"n:3005:p1:3\"></a>\n$$E=mc^2$$\n\n<a id=\"n:3005:p1:4\"></a>\n解释：能量等于质量乘以光速的平方。\n\n<a id=\"n:3005:p1:5\"></a>\n$$a^2+b^2=c^2$$\n\n<a id=\"n:3005:p1:6\"></a>\n解释：勾股定理。\n\n<a id=\"n:3005:p1:7\"></a>\n## 2 结论 Conclusion\n\n<a id=\"n:3005:p1:8\"></a>\n结论段落 Conclusion.",
+    "anchors": [
+      {
+        "anchor": "n:3005:p1:1",
+        "node_id": "n:3005:p1:1",
+        "page": 1,
+        "char_start": 25,
+        "char_end": 56
+      },
+      {
+        "anchor": "n:3005:p1:2",
+        "node_id": "n:3005:p1:2",
+        "page": 1,
+        "char_start": 83,
+        "char_end": 101
+      },
+      {
+        "anchor": "n:3005:p1:3",
+        "node_id": "n:3005:p1:3",
+        "page": 1,
+        "char_start": 128,
+        "char_end": 138
+      },
+      {
+        "anchor": "n:3005:p1:4",
+        "node_id": "n:3005:p1:4",
+        "page": 1,
+        "char_start": 165,
+        "char_end": 182
+      },
+      {
+        "anchor": "n:3005:p1:5",
+        "node_id": "n:3005:p1:5",
+        "page": 1,
+        "char_start": 209,
+        "char_end": 224
+      },
+      {
+        "anchor": "n:3005:p1:6",
+        "node_id": "n:3005:p1:6",
+        "page": 1,
+        "char_start": 251,
+        "char_end": 259
+      },
+      {
+        "anchor": "n:3005:p1:7",
+        "node_id": "n:3005:p1:7",
+        "page": 1,
+        "char_start": 286,
+        "char_end": 304
+      },
+      {
+        "anchor": "n:3005:p1:8",
+        "node_id": "n:3005:p1:8",
+        "page": 1,
+        "char_start": 331,
+        "char_end": 347
+      }
+    ],
+    "protected_regions": [
+      {
+        "kind": "formula",
+        "region_id": "pr:n:3005:p1:3:1",
+        "node_id": "n:3005:p1:3",
+        "start": 128,
+        "end": 138,
+        "page": 1,
+        "table_key": null,
+        "text": "$$E=mc^2$$",
+        "inline": false
+      },
+      {
+        "kind": "formula",
+        "region_id": "pr:n:3005:p1:5:1",
+        "node_id": "n:3005:p1:5",
+        "start": 209,
+        "end": 224,
+        "page": 1,
+        "table_key": null,
+        "text": "$$a^2+b^2=c^2$$",
+        "inline": false
+      }
+    ],
+    "node_count": 8
+  },
+  "parser_supports": [
+    "markdown_v2"
+  ]
+}

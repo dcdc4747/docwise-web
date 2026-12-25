@@ -268,28 +268,68 @@ _FIGURE_CAPTION_RE = re.compile(
     r"^\s*(?:figure|fig\.?|图)\s*([A-Za-z]?\.?\d+(?:\.\d+)?)(?![A-Za-z0-9.])",
     re.IGNORECASE,
 )
+_TABLE_CAPTION_TAIL_RE = re.compile(
+    r"^\s*(?:table|tab\.?|表)\s*([A-Za-z]?\.?\d+(?:\.\d+)?)"
+    r"(?![A-Za-z0-9.])\s*(.*)$",
+    re.IGNORECASE | re.DOTALL,
+)
 _CAPTION_SEP_CHARS = ".．:：,，、)]）】-—–(（"
+# 题注编号后接这些虚词/动词时是正文句子（图 1 的说明正文 / 表 1 显示了结果）
+_CJK_SENTENCE_STOP_CHARS = set(
+    "的了是在中所和与及或将可会被把为由从到向比如若当则即也都还就又并而但且"
+)
+_CJK_SENTENCE_STOP_PREFIXES = (
+    "展示",
+    "显示",
+    "说明",
+    "描述",
+    "给出",
+    "表示",
+    "表明",
+    "呈现",
+    "反映",
+    "揭示",
+    "描绘",
+    "列出",
+    "总结",
+    "介绍",
+    "讨论",
+    "分析",
+    "指出",
+    "引用",
+    "包含",
+    "体现",
+    "可见",
+)
 
 
-def _looks_like_caption_text(text: str | None) -> bool:
-    """无 Caption 样式时的保守题注识别（表题走 table_extractor；图注仅形状明确）。"""
-    raw = unicodedata.normalize("NFKC", str(text or "")).strip()
-    if not raw or len(raw) > 300:
-        return False
-    if table_extractor.parse_table_caption_info(raw):
-        return True
-    match = _FIGURE_CAPTION_RE.match(raw)
-    if not match:
-        return False
-    rest = raw[match.end():].lstrip()
+def _caption_rest_ok(rest: str) -> bool:
+    """编号后的剩余文本是否像题注（区分题注与正文句子）。"""
+    rest = rest.lstrip()
     if not rest:
         return True
     first = rest[0]
     if first in _CAPTION_SEP_CHARS:
         return True
     if not first.isascii():
-        return True
+        if first in _CJK_SENTENCE_STOP_CHARS:
+            return False
+        return not any(rest.startswith(p) for p in _CJK_SENTENCE_STOP_PREFIXES)
     return first.isupper()
+
+
+def _looks_like_caption_text(text: str | None) -> bool:
+    """无 Caption 样式时的保守题注识别（表题/图注；正文句子不误判）。"""
+    raw = unicodedata.normalize("NFKC", str(text or "")).strip()
+    if not raw or len(raw) > 300:
+        return False
+    table_match = _TABLE_CAPTION_TAIL_RE.match(raw)
+    if table_match and table_extractor.parse_table_caption_info(raw):
+        return _caption_rest_ok(table_match.group(2) or "")
+    match = _FIGURE_CAPTION_RE.match(raw)
+    if not match:
+        return False
+    return _caption_rest_ok(raw[match.end():])
 
 
 def _parse_footnotes(

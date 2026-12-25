@@ -563,6 +563,11 @@ class EvidenceBuilder:
             for ev_key, node in aligned_nodes.items()
             if node.get("node_id")
         }
+        node_info_by_id = {
+            str(node.get("node_id")): (ev_key, str(node.get("node_type") or ""))
+            for ev_key, node in aligned_nodes.items()
+            if node.get("node_id")
+        }
 
         # 结构标题表（structure.headings 优先于页级 headings）
         structure_entries: dict[str, dict[str, Any]] = {}
@@ -900,6 +905,11 @@ class EvidenceBuilder:
                 node_parent = _get(node or {}, "parent_node_id")
                 if node_parent and str(node_parent) in node_ev_keys:
                     parent_key = node_ev_keys[str(node_parent)]
+                caption_of = _get(node or {}, "caption_of_node_id")
+                if caption_of and str(caption_of) in node_info_by_id:
+                    target_key, target_type = node_info_by_id[str(caption_of)]
+                    if target_type == "figure":
+                        parent_key = target_key
 
             pair = block_table.get(item["evidence_key"])
             table = pair[0] if pair else None

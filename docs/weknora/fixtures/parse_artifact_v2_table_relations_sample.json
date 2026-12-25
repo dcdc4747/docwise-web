@@ -1,0 +1,817 @@
+{
+  "document_id": 3003,
+  "parser": "docx",
+  "parser_version": "docx-parser-1.0.0",
+  "version": 1,
+  "is_current": true,
+  "parent_artifact_id": null,
+  "parse_artifact_id": 30031,
+  "schema_version": "parse_artifact.v2",
+  "mode": "docx",
+  "status": "ok",
+  "page_count": 1,
+  "source_sha256": null,
+  "markdown": "<a id=\"n:3003:p1:1\"></a>\n# 表格关系样例 Table Relations\n\n<a id=\"n:3003:p1:2\"></a>\n## 1 结果 Results\n\n<a id=\"n:3003:p1:3\"></a>\nTable 1: 主结果\n\n<a id=\"n:3003:p1:4\"></a>\n| Method | Score |\n| --- | --- |\n| A | 0.91 |\n\n<a id=\"n:3003:p1:5\"></a>\n两表之间的正文。\n\n<a id=\"n:3003:p1:6\"></a>\nTable 2: 对比结果\n\n<a id=\"n:3003:p1:7\"></a>\n| Method | Score |\n| --- | --- |\n| B | 0.93 |\n\n<a id=\"n:3003:p1:8\"></a>\n无表题表格前的正文。\n\n<a id=\"n:3003:p1:9\"></a>\n| Note | Value |\n| --- | --- |\n| n | 10 |\n\n<a id=\"n:3003:p1:10\"></a>\n结尾正文。",
+  "pages": [
+    {
+      "page": 1,
+      "width": null,
+      "height": null,
+      "markdown": "<a id=\"n:3003:p1:1\"></a>\n# 表格关系样例 Table Relations\n\n<a id=\"n:3003:p1:2\"></a>\n## 1 结果 Results\n\n<a id=\"n:3003:p1:3\"></a>\nTable 1: 主结果\n\n<a id=\"n:3003:p1:4\"></a>\n| Method | Score |\n| --- | --- |\n| A | 0.91 |\n\n<a id=\"n:3003:p1:5\"></a>\n两表之间的正文。\n\n<a id=\"n:3003:p1:6\"></a>\nTable 2: 对比结果\n\n<a id=\"n:3003:p1:7\"></a>\n| Method | Score |\n| --- | --- |\n| B | 0.93 |\n\n<a id=\"n:3003:p1:8\"></a>\n无表题表格前的正文。\n\n<a id=\"n:3003:p1:9\"></a>\n| Note | Value |\n| --- | --- |\n| n | 10 |\n\n<a id=\"n:3003:p1:10\"></a>\n结尾正文。",
+      "blocks": [
+        {
+          "block_id": "b1",
+          "block_type": "title",
+          "text": "表格关系样例 Table Relations",
+          "markdown": "# 表格关系样例 Table Relations",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "source_channel": "docx"
+        },
+        {
+          "block_id": "b2",
+          "block_type": "heading",
+          "text": "1 结果 Results",
+          "markdown": "## 1 结果 Results",
+          "level": 2,
+          "bbox": null,
+          "table_key": null,
+          "source_channel": "docx"
+        },
+        {
+          "block_id": "b3",
+          "block_type": "caption",
+          "text": "Table 1: 主结果",
+          "markdown": "Table 1: 主结果",
+          "level": null,
+          "bbox": null,
+          "table_key": "tbl:3003:1",
+          "source_channel": "docx"
+        },
+        {
+          "block_id": "b4",
+          "block_type": "table",
+          "text": "| Method | Score |\n| --- | --- |\n| A | 0.91 |",
+          "markdown": "| Method | Score |\n| --- | --- |\n| A | 0.91 |",
+          "level": null,
+          "bbox": null,
+          "table_key": "tbl:3003:1",
+          "source_channel": "docx",
+          "table_number": "1",
+          "table_label": "Table 1",
+          "caption": "Table 1: 主结果",
+          "caption_block_id": "b3"
+        },
+        {
+          "block_id": "b5",
+          "block_type": "paragraph",
+          "text": "两表之间的正文。",
+          "markdown": "两表之间的正文。",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "source_channel": "docx"
+        },
+        {
+          "block_id": "b6",
+          "block_type": "caption",
+          "text": "Table 2: 对比结果",
+          "markdown": "Table 2: 对比结果",
+          "level": null,
+          "bbox": null,
+          "table_key": "tbl:3003:2",
+          "source_channel": "docx"
+        },
+        {
+          "block_id": "b7",
+          "block_type": "table",
+          "text": "| Method | Score |\n| --- | --- |\n| B | 0.93 |",
+          "markdown": "| Method | Score |\n| --- | --- |\n| B | 0.93 |",
+          "level": null,
+          "bbox": null,
+          "table_key": "tbl:3003:2",
+          "source_channel": "docx",
+          "table_number": "2",
+          "table_label": "Table 2",
+          "caption": "Table 2: 对比结果",
+          "caption_block_id": "b6"
+        },
+        {
+          "block_id": "b8",
+          "block_type": "paragraph",
+          "text": "无表题表格前的正文。",
+          "markdown": "无表题表格前的正文。",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "source_channel": "docx"
+        },
+        {
+          "block_id": "b9",
+          "block_type": "table",
+          "text": "| Note | Value |\n| --- | --- |\n| n | 10 |",
+          "markdown": "| Note | Value |\n| --- | --- |\n| n | 10 |",
+          "level": null,
+          "bbox": null,
+          "table_key": "tbl:3003:p1:3",
+          "source_channel": "docx",
+          "table_number": null,
+          "table_label": null,
+          "caption": null,
+          "caption_block_id": null
+        },
+        {
+          "block_id": "b10",
+          "block_type": "paragraph",
+          "text": "结尾正文。",
+          "markdown": "结尾正文。",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "source_channel": "docx"
+        }
+      ],
+      "tables": [
+        "tbl:3003:1",
+        "tbl:3003:2",
+        "tbl:3003:p1:3"
+      ],
+      "formulas": [],
+      "headings": [
+        {
+          "block_id": "b1",
+          "level": 1,
+          "text": "表格关系样例 Table Relations"
+        },
+        {
+          "block_id": "b2",
+          "level": 2,
+          "text": "1 结果 Results"
+        }
+      ]
+    }
+  ],
+  "structure": {
+    "headings": [
+      {
+        "block_id": "b1",
+        "level": 1,
+        "text": "表格关系样例 Table Relations"
+      },
+      {
+        "block_id": "b2",
+        "level": 2,
+        "text": "1 结果 Results"
+      }
+    ],
+    "references": null,
+    "tables": [
+      {
+        "table_id": "p0_t1",
+        "table_key": "tbl:3003:1",
+        "page": 1,
+        "table_number": "1",
+        "table_label": "Table 1",
+        "caption": "Table 1: 主结果",
+        "caption_block_id": "b3",
+        "bbox": null,
+        "header_rows": [
+          [
+            "Method",
+            "Score"
+          ]
+        ],
+        "rows": [
+          [
+            "A",
+            "0.91"
+          ]
+        ],
+        "raw_text": null,
+        "markdown": "| Method | Score |\n| --- | --- |\n| A | 0.91 |",
+        "n_rows": 1,
+        "n_cols": 2,
+        "source_channel": "docx",
+        "evidence_status": "unverified",
+        "quality": {
+          "trust": "structured_unverified",
+          "issues": []
+        },
+        "parent_table_key": null,
+        "has_spans": false,
+        "render_format": "gfm",
+        "gfm_markdown": "| Method | Score |\n| --- | --- |\n| A | 0.91 |",
+        "html_markdown": "<table>\n<thead>\n<tr>\n<th scope=\"col\">Method</th>\n<th scope=\"col\">Score</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>A</td>\n<td>0.91</td>\n</tr>\n</tbody>\n</table>",
+        "cell_spans": [],
+        "header_row_count": 1,
+        "caption_text": "Table 1: 主结果",
+        "v2_warnings": []
+      },
+      {
+        "table_id": "p0_t2",
+        "table_key": "tbl:3003:2",
+        "page": 1,
+        "table_number": "2",
+        "table_label": "Table 2",
+        "caption": "Table 2: 对比结果",
+        "caption_block_id": "b6",
+        "bbox": null,
+        "header_rows": [
+          [
+            "Method",
+            "Score"
+          ]
+        ],
+        "rows": [
+          [
+            "B",
+            "0.93"
+          ]
+        ],
+        "raw_text": null,
+        "markdown": "| Method | Score |\n| --- | --- |\n| B | 0.93 |",
+        "n_rows": 1,
+        "n_cols": 2,
+        "source_channel": "docx",
+        "evidence_status": "unverified",
+        "quality": {
+          "trust": "structured_unverified",
+          "issues": []
+        },
+        "parent_table_key": null,
+        "has_spans": false,
+        "render_format": "gfm",
+        "gfm_markdown": "| Method | Score |\n| --- | --- |\n| B | 0.93 |",
+        "html_markdown": "<table>\n<thead>\n<tr>\n<th scope=\"col\">Method</th>\n<th scope=\"col\">Score</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>B</td>\n<td>0.93</td>\n</tr>\n</tbody>\n</table>",
+        "cell_spans": [],
+        "header_row_count": 1,
+        "caption_text": "Table 2: 对比结果",
+        "v2_warnings": []
+      },
+      {
+        "table_id": "p0_t3",
+        "table_key": "tbl:3003:p1:3",
+        "page": 1,
+        "table_number": null,
+        "table_label": null,
+        "caption": null,
+        "caption_block_id": null,
+        "bbox": null,
+        "header_rows": [
+          [
+            "Note",
+            "Value"
+          ]
+        ],
+        "rows": [
+          [
+            "n",
+            "10"
+          ]
+        ],
+        "raw_text": null,
+        "markdown": "| Note | Value |\n| --- | --- |\n| n | 10 |",
+        "n_rows": 1,
+        "n_cols": 2,
+        "source_channel": "docx",
+        "evidence_status": "unverified",
+        "quality": {
+          "trust": "structured_unverified",
+          "issues": []
+        },
+        "parent_table_key": null,
+        "has_spans": false,
+        "render_format": "gfm",
+        "gfm_markdown": "| Note | Value |\n| --- | --- |\n| n | 10 |",
+        "html_markdown": "<table>\n<thead>\n<tr>\n<th scope=\"col\">Note</th>\n<th scope=\"col\">Value</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>n</td>\n<td>10</td>\n</tr>\n</tbody>\n</table>",
+        "cell_spans": [],
+        "header_row_count": 1,
+        "caption_text": null,
+        "v2_warnings": []
+      }
+    ],
+    "images": [],
+    "nodes": [
+      {
+        "node_id": "n:3003:p1:1",
+        "node_type": "title",
+        "level": 1,
+        "text": "表格关系样例 Table Relations",
+        "markdown": "# 表格关系样例 Table Relations",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:3003:p1:1",
+        "heading_path": [],
+        "parent_node_id": null,
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 25,
+        "char_end": 49,
+        "block_id": "b1",
+        "caption_of_node_id": null,
+        "column": null
+      },
+      {
+        "node_id": "n:3003:p1:2",
+        "node_type": "heading",
+        "level": 2,
+        "text": "1 结果 Results",
+        "markdown": "## 1 结果 Results",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:3003:p1:2",
+        "heading_path": [
+          "1 结果 Results"
+        ],
+        "parent_node_id": null,
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 76,
+        "char_end": 91,
+        "block_id": "b2",
+        "caption_of_node_id": null,
+        "column": null
+      },
+      {
+        "node_id": "n:3003:p1:3",
+        "node_type": "caption",
+        "level": 0,
+        "text": "Table 1: 主结果",
+        "markdown": "Table 1: 主结果",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:3003:p1:3",
+        "heading_path": [
+          "1 结果 Results"
+        ],
+        "parent_node_id": "n:3003:p1:2",
+        "table_key": "tbl:3003:1",
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 118,
+        "char_end": 130,
+        "block_id": "b3",
+        "caption_of_node_id": "n:3003:p1:4",
+        "column": null
+      },
+      {
+        "node_id": "n:3003:p1:4",
+        "node_type": "table",
+        "level": 0,
+        "text": "| Method | Score | | --- | --- | | A | 0.91 |",
+        "markdown": "| Method | Score |\n| --- | --- |\n| A | 0.91 |",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:3003:p1:4",
+        "heading_path": [
+          "1 结果 Results"
+        ],
+        "parent_node_id": "n:3003:p1:2",
+        "table_key": "tbl:3003:1",
+        "evidence_key": null,
+        "protected_kinds": [
+          "table"
+        ],
+        "char_start": 157,
+        "char_end": 202,
+        "block_id": "b4",
+        "caption_of_node_id": null,
+        "column": null
+      },
+      {
+        "node_id": "n:3003:p1:5",
+        "node_type": "paragraph",
+        "level": 0,
+        "text": "两表之间的正文。",
+        "markdown": "两表之间的正文。",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:3003:p1:5",
+        "heading_path": [
+          "1 结果 Results"
+        ],
+        "parent_node_id": "n:3003:p1:2",
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 229,
+        "char_end": 237,
+        "block_id": "b5",
+        "caption_of_node_id": null,
+        "column": null
+      },
+      {
+        "node_id": "n:3003:p1:6",
+        "node_type": "caption",
+        "level": 0,
+        "text": "Table 2: 对比结果",
+        "markdown": "Table 2: 对比结果",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:3003:p1:6",
+        "heading_path": [
+          "1 结果 Results"
+        ],
+        "parent_node_id": "n:3003:p1:2",
+        "table_key": "tbl:3003:2",
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 264,
+        "char_end": 277,
+        "block_id": "b6",
+        "caption_of_node_id": "n:3003:p1:7",
+        "column": null
+      },
+      {
+        "node_id": "n:3003:p1:7",
+        "node_type": "table",
+        "level": 0,
+        "text": "| Method | Score | | --- | --- | | B | 0.93 |",
+        "markdown": "| Method | Score |\n| --- | --- |\n| B | 0.93 |",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:3003:p1:7",
+        "heading_path": [
+          "1 结果 Results"
+        ],
+        "parent_node_id": "n:3003:p1:2",
+        "table_key": "tbl:3003:2",
+        "evidence_key": null,
+        "protected_kinds": [
+          "table"
+        ],
+        "char_start": 304,
+        "char_end": 349,
+        "block_id": "b7",
+        "caption_of_node_id": null,
+        "column": null
+      },
+      {
+        "node_id": "n:3003:p1:8",
+        "node_type": "paragraph",
+        "level": 0,
+        "text": "无表题表格前的正文。",
+        "markdown": "无表题表格前的正文。",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:3003:p1:8",
+        "heading_path": [
+          "1 结果 Results"
+        ],
+        "parent_node_id": "n:3003:p1:2",
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 376,
+        "char_end": 386,
+        "block_id": "b8",
+        "caption_of_node_id": null,
+        "column": null
+      },
+      {
+        "node_id": "n:3003:p1:9",
+        "node_type": "table",
+        "level": 0,
+        "text": "| Note | Value | | --- | --- | | n | 10 |",
+        "markdown": "| Note | Value |\n| --- | --- |\n| n | 10 |",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:3003:p1:9",
+        "heading_path": [
+          "1 结果 Results"
+        ],
+        "parent_node_id": "n:3003:p1:2",
+        "table_key": "tbl:3003:p1:3",
+        "evidence_key": null,
+        "protected_kinds": [
+          "table"
+        ],
+        "char_start": 413,
+        "char_end": 454,
+        "block_id": "b9",
+        "caption_of_node_id": null,
+        "column": null
+      },
+      {
+        "node_id": "n:3003:p1:10",
+        "node_type": "paragraph",
+        "level": 0,
+        "text": "结尾正文。",
+        "markdown": "结尾正文。",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:3003:p1:10",
+        "heading_path": [
+          "1 结果 Results"
+        ],
+        "parent_node_id": "n:3003:p1:2",
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 482,
+        "char_end": 487,
+        "block_id": "b10",
+        "caption_of_node_id": null,
+        "column": null
+      }
+    ],
+    "outline": [
+      {
+        "node_id": "n:3003:p1:1",
+        "level": 1,
+        "text": "表格关系样例 Table Relations",
+        "children": []
+      },
+      {
+        "node_id": "n:3003:p1:2",
+        "level": 2,
+        "text": "1 结果 Results",
+        "children": [
+          {
+            "node_id": "n:3003:p1:3",
+            "level": 0,
+            "text": "Table 1: 主结果",
+            "children": []
+          },
+          {
+            "node_id": "n:3003:p1:4",
+            "level": 0,
+            "text": "| Method | Score | | --- | --- | | A | 0.91 |",
+            "children": []
+          },
+          {
+            "node_id": "n:3003:p1:5",
+            "level": 0,
+            "text": "两表之间的正文。",
+            "children": []
+          },
+          {
+            "node_id": "n:3003:p1:6",
+            "level": 0,
+            "text": "Table 2: 对比结果",
+            "children": []
+          },
+          {
+            "node_id": "n:3003:p1:7",
+            "level": 0,
+            "text": "| Method | Score | | --- | --- | | B | 0.93 |",
+            "children": []
+          },
+          {
+            "node_id": "n:3003:p1:8",
+            "level": 0,
+            "text": "无表题表格前的正文。",
+            "children": []
+          },
+          {
+            "node_id": "n:3003:p1:9",
+            "level": 0,
+            "text": "| Note | Value | | --- | --- | | n | 10 |",
+            "children": []
+          },
+          {
+            "node_id": "n:3003:p1:10",
+            "level": 0,
+            "text": "结尾正文。",
+            "children": []
+          }
+        ]
+      }
+    ],
+    "markdown_doc": {
+      "schema_version": "markdown.v2",
+      "markdown": "<a id=\"n:3003:p1:1\"></a>\n# 表格关系样例 Table Relations\n\n<a id=\"n:3003:p1:2\"></a>\n## 1 结果 Results\n\n<a id=\"n:3003:p1:3\"></a>\nTable 1: 主结果\n\n<a id=\"n:3003:p1:4\"></a>\n| Method | Score |\n| --- | --- |\n| A | 0.91 |\n\n<a id=\"n:3003:p1:5\"></a>\n两表之间的正文。\n\n<a id=\"n:3003:p1:6\"></a>\nTable 2: 对比结果\n\n<a id=\"n:3003:p1:7\"></a>\n| Method | Score |\n| --- | --- |\n| B | 0.93 |\n\n<a id=\"n:3003:p1:8\"></a>\n无表题表格前的正文。\n\n<a id=\"n:3003:p1:9\"></a>\n| Note | Value |\n| --- | --- |\n| n | 10 |\n\n<a id=\"n:3003:p1:10\"></a>\n结尾正文。",
+      "anchors": [
+        {
+          "anchor": "n:3003:p1:1",
+          "node_id": "n:3003:p1:1",
+          "page": 1,
+          "char_start": 25,
+          "char_end": 49
+        },
+        {
+          "anchor": "n:3003:p1:2",
+          "node_id": "n:3003:p1:2",
+          "page": 1,
+          "char_start": 76,
+          "char_end": 91
+        },
+        {
+          "anchor": "n:3003:p1:3",
+          "node_id": "n:3003:p1:3",
+          "page": 1,
+          "char_start": 118,
+          "char_end": 130
+        },
+        {
+          "anchor": "n:3003:p1:4",
+          "node_id": "n:3003:p1:4",
+          "page": 1,
+          "char_start": 157,
+          "char_end": 202
+        },
+        {
+          "anchor": "n:3003:p1:5",
+          "node_id": "n:3003:p1:5",
+          "page": 1,
+          "char_start": 229,
+          "char_end": 237
+        },
+        {
+          "anchor": "n:3003:p1:6",
+          "node_id": "n:3003:p1:6",
+          "page": 1,
+          "char_start": 264,
+          "char_end": 277
+        },
+        {
+          "anchor": "n:3003:p1:7",
+          "node_id": "n:3003:p1:7",
+          "page": 1,
+          "char_start": 304,
+          "char_end": 349
+        },
+        {
+          "anchor": "n:3003:p1:8",
+          "node_id": "n:3003:p1:8",
+          "page": 1,
+          "char_start": 376,
+          "char_end": 386
+        },
+        {
+          "anchor": "n:3003:p1:9",
+          "node_id": "n:3003:p1:9",
+          "page": 1,
+          "char_start": 413,
+          "char_end": 454
+        },
+        {
+          "anchor": "n:3003:p1:10",
+          "node_id": "n:3003:p1:10",
+          "page": 1,
+          "char_start": 482,
+          "char_end": 487
+        }
+      ],
+      "protected_regions": [
+        {
+          "kind": "table",
+          "region_id": "pr:n:3003:p1:4:1",
+          "node_id": "n:3003:p1:4",
+          "start": 157,
+          "end": 202,
+          "page": 1,
+          "table_key": "tbl:3003:1",
+          "text": "| Method | Score |\n| --- | --- |\n| A | 0.91 |",
+          "inline": false
+        },
+        {
+          "kind": "table",
+          "region_id": "pr:n:3003:p1:7:1",
+          "node_id": "n:3003:p1:7",
+          "start": 304,
+          "end": 349,
+          "page": 1,
+          "table_key": "tbl:3003:2",
+          "text": "| Method | Score |\n| --- | --- |\n| B | 0.93 |",
+          "inline": false
+        },
+        {
+          "kind": "table",
+          "region_id": "pr:n:3003:p1:9:1",
+          "node_id": "n:3003:p1:9",
+          "start": 413,
+          "end": 454,
+          "page": 1,
+          "table_key": "tbl:3003:p1:3",
+          "text": "| Note | Value |\n| --- | --- |\n| n | 10 |",
+          "inline": false
+        }
+      ],
+      "node_count": 10
+    }
+  },
+  "warnings": [],
+  "created_at": "2026-12-26T00:00:00+00:00",
+  "superseded_at": null,
+  "markdown_doc": {
+    "schema_version": "markdown.v2",
+    "markdown": "<a id=\"n:3003:p1:1\"></a>\n# 表格关系样例 Table Relations\n\n<a id=\"n:3003:p1:2\"></a>\n## 1 结果 Results\n\n<a id=\"n:3003:p1:3\"></a>\nTable 1: 主结果\n\n<a id=\"n:3003:p1:4\"></a>\n| Method | Score |\n| --- | --- |\n| A | 0.91 |\n\n<a id=\"n:3003:p1:5\"></a>\n两表之间的正文。\n\n<a id=\"n:3003:p1:6\"></a>\nTable 2: 对比结果\n\n<a id=\"n:3003:p1:7\"></a>\n| Method | Score |\n| --- | --- |\n| B | 0.93 |\n\n<a id=\"n:3003:p1:8\"></a>\n无表题表格前的正文。\n\n<a id=\"n:3003:p1:9\"></a>\n| Note | Value |\n| --- | --- |\n| n | 10 |\n\n<a id=\"n:3003:p1:10\"></a>\n结尾正文。",
+    "anchors": [
+      {
+        "anchor": "n:3003:p1:1",
+        "node_id": "n:3003:p1:1",
+        "page": 1,
+        "char_start": 25,
+        "char_end": 49
+      },
+      {
+        "anchor": "n:3003:p1:2",
+        "node_id": "n:3003:p1:2",
+        "page": 1,
+        "char_start": 76,
+        "char_end": 91
+      },
+      {
+        "anchor": "n:3003:p1:3",
+        "node_id": "n:3003:p1:3",
+        "page": 1,
+        "char_start": 118,
+        "char_end": 130
+      },
+      {
+        "anchor": "n:3003:p1:4",
+        "node_id": "n:3003:p1:4",
+        "page": 1,
+        "char_start": 157,
+        "char_end": 202
+      },
+      {
+        "anchor": "n:3003:p1:5",
+        "node_id": "n:3003:p1:5",
+        "page": 1,
+        "char_start": 229,
+        "char_end": 237
+      },
+      {
+        "anchor": "n:3003:p1:6",
+        "node_id": "n:3003:p1:6",
+        "page": 1,
+        "char_start": 264,
+        "char_end": 277
+      },
+      {
+        "anchor": "n:3003:p1:7",
+        "node_id": "n:3003:p1:7",
+        "page": 1,
+        "char_start": 304,
+        "char_end": 349
+      },
+      {
+        "anchor": "n:3003:p1:8",
+        "node_id": "n:3003:p1:8",
+        "page": 1,
+        "char_start": 376,
+        "char_end": 386
+      },
+      {
+        "anchor": "n:3003:p1:9",
+        "node_id": "n:3003:p1:9",
+        "page": 1,
+        "char_start": 413,
+        "char_end": 454
+      },
+      {
+        "anchor": "n:3003:p1:10",
+        "node_id": "n:3003:p1:10",
+        "page": 1,
+        "char_start": 482,
+        "char_end": 487
+      }
+    ],
+    "protected_regions": [
+      {
+        "kind": "table",
+        "region_id": "pr:n:3003:p1:4:1",
+        "node_id": "n:3003:p1:4",
+        "start": 157,
+        "end": 202,
+        "page": 1,
+        "table_key": "tbl:3003:1",
+        "text": "| Method | Score |\n| --- | --- |\n| A | 0.91 |",
+        "inline": false
+      },
+      {
+        "kind": "table",
+        "region_id": "pr:n:3003:p1:7:1",
+        "node_id": "n:3003:p1:7",
+        "start": 304,
+        "end": 349,
+        "page": 1,
+        "table_key": "tbl:3003:2",
+        "text": "| Method | Score |\n| --- | --- |\n| B | 0.93 |",
+        "inline": false
+      },
+      {
+        "kind": "table",
+        "region_id": "pr:n:3003:p1:9:1",
+        "node_id": "n:3003:p1:9",
+        "start": 413,
+        "end": 454,
+        "page": 1,
+        "table_key": "tbl:3003:p1:3",
+        "text": "| Note | Value |\n| --- | --- |\n| n | 10 |",
+        "inline": false
+      }
+    ],
+    "node_count": 10
+  },
+  "parser_supports": [
+    "markdown_v2",
+    "table_v2",
+    "docx"
+  ]
+}
