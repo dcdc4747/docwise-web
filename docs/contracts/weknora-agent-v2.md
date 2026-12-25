@@ -413,3 +413,142 @@
 - 新增表：`chunk_generations`、`embedding_cache`、`vision_ingest_jobs`；新增列：`documents.active_generation`、`tables.has_spans/render_format/gfm_markdown/html_markdown/cell_spans/header_row_count/caption_text`、`retrieval_chunks.generation/chunker_version/logical_key/node_ids/protected_kinds/table_row_start/table_row_end/carried_from_generation/upstream_changed/source_orphaned`、`parse_artifacts.markdown_doc/parser_supports`。
 - v1 已迁移行默认：`generation='g1'`、`chunker_version='chunk-indexer-1.0.0'`、`documents.active_generation=NULL`（检索走 v1 兼容）。
 - 验收：副本迁移/对账/回滚/重迁四步全过，主库在负责人批准前绝不执行 `--apply`。
+
+---
+
+## 15. W1 裁决增补（2026-12-25，A，经负责人授权裁决，冻结修订）
+
+> 本节是 W1 对 B `P1–P10` / 6 项高风险异议、D 开放问题、C 提案的逐条裁决；**与正文冲突处以本节为准**，未提及处沿用正文。配套代码已在集成分支落地（`SourceChannel.DOCX`、`RetrievalChunkRevision.generation`、`IndexOptions` 尺寸参数、facade 可选管理方法、异常类型、`ChunkListPage`、`chunk_key` 索引）。
+
+### 15.1 解析 / C 侧裁决
+
+1. **`SourceChannel.DOCX = "docx"` 追加（批准）**：加在 `SourceChannel` 末尾，`SOURCE_CHANNELS` 末尾追加 `"docx"`。旧值顺序不变。B 在 `evidence_builder` 的 parser→channel 映射补 `"docx" → "docx"`；C 在 `docx_parser` 的表格草稿与块写出 `source_channel="docx"`（W2 小修）。在此之前兜底 `text-layer` 不得冒充 `docx`。
+2. **顶层字段同步（A-W1-0 后已生效，无需 C 改实现）**：`ParseArtifact.markdown_doc` / `parser_supports` 与 `Table` v2 字段已落地，C 的 `dataclass_field_names` 探测会自动写顶层；`structure` 镜像继续保留。A 集成时修正 C 一处测试断言（优先顶层字段）并在 W1 集成记录留痕。
+3. **偏移口径**：`char_start`/`char_end` 与保护区 `start`/`end` 一律为 Python `str` **码点**下标（Unicode code point，非 UTF-8 字节/UTF-16 单元），恒有 `markdown[start:end] == text`。C 在 W2 提供最小样例 `docs/weknora/fixtures/parse_artifact_v2_sample.json`（1 页：标题 2、段落含行内公式、代码块、GFM 表、HTML 合并单元格表、链接；带 `markdown_doc`、`nodes`、`protected_regions`、`tables`），供 B 联调与 fixture 测试。
+
+### 15.2 B · P1–P10 裁决
+
+| 编号 | 裁决 | 落地要求（执行方） |
+|---|---|---|
+| P1 | **批准** | `retrieval_chunk_revisions` 新增 `generation VARCHAR(32) NULL`（A 已落 models.py；D 迁移脚本列数含此项）；新建/编辑/回滚/carry 写入对应 generation；旧行保持 NULL。 |
+| P2 | **批准** | B 新增 `backend/app/decouple/chunker.py`、`backend/app/decouple/generation.py`、`backend/app/decouple/embedding_cache.py`；可改 `indexer.py` / `retrieval_backend.py` / `chunk_store.py` / `chunk_edit.py` / `services/embeddings.py`（仅追加缓存适配，不破坏现有 `embed_texts`/`rerank` 公共签名与降级矩阵）。`retrieval_service.py` 仍 A 独占（facade 已扩展，见 §15.6）。 |
+| P3 | **批准（口径见 §15.3）** | 按 §15.3 公式生成 `logical_key`；无稳定标识时允许 `NULL` 并仅按 chunk_key 匹配。 |
+| P4 | **批准（口径见 §15.4）** | 按 §15.4 固定 `embedding_cache` 六键、多文档语义、`context_expanded`、flags。 |
+| P5 | **批准** | A 已给 `IndexOptions` 追加 `chunk_size_max=900 / chunk_size_min=120 / overlap_chars=80 / breadcrumb_separator=" > "`；B 直接读取，v1 路径不读新字段。 |
+| P6 | **批准（签名见 §15.6）** | A 已扩展 facade 与 `ChunkAdminService` 可选协议；B 在 `ChunksRetrievalService` 实现同名方法、`DualRetrievalService` 转发到 chunks；legacy 不实现 → facade 抛 `ChunkAdminUnavailableError`。 |
+| P7 | **批准（映射表见 §15.6）** | B 在服务层抛契约异常；D 在路由统一映射为 HTTP 状态与 `error_code`。 |
+| P8 | **批准** | 表格父块/受保护块（`editable=false` 或 `table_protected=true`）的 edit/rollback/archive 一律 `409 chunk_not_editable`；`lock` 允许（锁定只影响 carry 保护）；`expected_revision` 仅显式传入时校验，缺省不校验（显式 `null` 等同未传）；不匹配 → `409 revision_conflict`。 |
+| P9 | **批准（见 §15.5）** | `chunk_generations.stats` 固定 10 键（§15.5）；激活/回滚只改代状态、时间戳与 `documents.active_generation`，**不改写旧代 `retrieval_chunks.status`**；检索按 `generation=当前代 AND status='active'` 过滤。 |
+| P10 | **批准** | 迁移建：部分唯一索引 `uq_chunk_generations_doc_active(document_id) WHERE status='active'`（A models.py 已有，D 迁移脚本必须同构创建）；索引 `ix_retrieval_chunks_doc_generation(document_id, generation, status)`、`ix_retrieval_chunks_logical_key(document_id, logical_key)`、`ix_retrieval_chunks_chunk_key(chunk_key)`（后两者 A models.py 已追加）。所有新增 NOT NULL 列 ALTER 必须带显式 `DEFAULT`（见 §15.8）。 |
+
+### 15.3 `logical_key` 补充口径（P3）
+
+`logical_key` 跨代稳定、不含 generation；同一 generation 内不得重复。优先级：`node_id > evidence_key > legacy_block_id`。
+
+| 块类型 | 公式 |
+|---|---|
+| paragraph / heading / caption / formula / section（未切窗） | `lk:{doc_id}:{chunk_type}:{node_id or evidence_key or legacy_block_id}` |
+| 合并短段落（多 Evidence 合块） | `lk:{doc_id}:paragraph:{首块 evidence_key}`（`evidence_keys` 保留全部来源；合并边界变化时以首块为锚，`upstream_changed` 如实置位） |
+| code 块 | `lk:{doc_id}:code:{node_id or first_evidence_key}` |
+| 长段落切窗子块 `chunk_level="child"` | `lk:{doc_id}:child:{父块逻辑键去前缀}:w{window_index}`，`window_index` 从 0 起按文本偏移顺序分配，父块逻辑键 = 父段落 `paragraph:{node_id or evidence_key...}` 的片段 |
+| 表格父块 `table` | `lk:{doc_id}:table:{table_key}` |
+| 表行组子块 `table_row` | `lk:{doc_id}:table_row:{table_key}:{row_start}-{row_end}`（`row_start/end` 0 基、相对表体 `rows`、闭开区间） |
+| 兜底（以上标识皆无） | `lk:{doc_id}:ordinal:{chunk_type}:{ordinal}`；carry 只接受 chunk_key 精确匹配，不保证搬运 |
+
+说明：`g1` 旧行保持 `logical_key=NULL`；v2 新代行一律写 `logical_key`（除兜底外不得 NULL）。
+
+### 15.4 RetrievalResult / embedding 统计 / flags（P4）
+
+1. **`embedding_cache` 固定六键**（无额外键；legacy/未走 dense 时为 `{}`）：
+   `{"persisted": bool, "query_embed_calls": int, "candidate_total": int, "cache_hits": int, "cache_misses": int, "embedded_texts": int}`。
+   - `persisted`：本次是否使用 DB `embedding_cache` 表（表缺失/查询异常 → false，退化进程内 LRU）。
+   - `query_embed_calls`：本 retrieve 为 **query 文本**发起的嵌入调用次数；正常 dense 路径必须 `== 1`（`mode=fts` 跳过 dense 为 0；调用失败也计 1）。
+   - `candidate_total`：进入 dense 评分的候选块数（去重后 chunk_id）；`cache_hits + cache_misses == candidate_total`。
+   - `cache_hits`：按 `(model, model_version, text_sha256)` 在 DB 命中（含坏行校验失败计 miss）。
+   - `cache_misses`：未命中候选数；`embedded_texts`：实际送入 `embed_texts` 的候选文本条数（去重后，不含 query；全命中为 0；`persisted=false` 时按是否真的调用 provider 计数）。
+   - 多文档混合检索：各字段求和聚合（`persisted` 统一）；`query_embed_calls` 仍为 1。
+2. **检索范围与缓存门控**：embedding cache 不额外受 `docwise_weknora_v2_enabled` 门控；只要走 `chunks`/`dual` 的 dense 阶段且 `embedding_cache` 表存在即使用；表不存在 → 自动退化并 `persisted=false`（契约 §5.4 不变）。chunker v2 与 generation 才受 `docwise_weknora_v2_enabled` 门控。
+3. **多文档混合的代信息**：`RetrievalResult.generation` / `chunker_version` —— 所有命中同代同版本时取该值；混合不同代/版本或含 legacy 命中时为 `None`；每条 `RetrievalHit.generation/chunker_version` 始终填自身值。
+4. **`context_expanded`**：本次结果中因 `include_parent=true` 实际附上 `parent_text`（非空）的 hit 条数；未开启为 0；不按父块去重。
+5. **`flags` 追加值（固定字符串）**：`parent_expanded`（有 `parent_text`）、`carried_edit`（`carried_from_generation` 非空且 `source_orphaned=false` 且非仅 locked）、`carried_locked`（仅锁定搬运）、`orphaned_edit`（`source_orphaned=true`）、`upstream_changed`（`upstream_changed=true`）。既有降级 flags 不改名。
+6. **父块文本口径**：`include_parent=true` 时 `RetrievalHit.parent_text/parent_heading_path/parent_page/parent_truncated` 取直接父块（结构父子关系）；父块为章节时 `parent_text` 就是章节标题单行文本（不合成正文）；长段落切窗子块的父块 = 完整段落父块；表行子块父块 = 完整 `table` 块（截断仍保留 `table_key/table_number`）。`max_parent_chars=4000` 超出按句末截断并 `parent_truncated=true`。
+
+### 15.5 Generation / carry / 保留（P8 / P9 与高风险项）
+
+1. **`chunk_generations.stats` 固定 10 键**（整数）：`{"chunk_count", "section_count", "paragraph_count", "table_count", "table_row_count", "carried_edits", "carried_locked", "carried_orphaned", "archived_old", "warnings_count"}`。`warnings` 用独立列。`archived_old` 记录因新代构建而软归档的旧代块数（默认激活不归档旧代行，保持旧代可回滚）。
+2. **激活/回滚只动代指针**：`supersede` 只把旧代 `status="superseded"`、写 `superseded_at`，并原子更新 `documents.active_generation`；**绝不把旧代 `retrieval_chunks.status` 改成 archived**。旧代行继续 `active` 但被检索按 generation 隔离。回滚 generation 只翻状态与指针，不删行、不改块修订。物理清理只允许显式运维脚本，不在 W2。
+3. **carry 必须复制修订历史**：
+   - 新代搬运命中旧代编辑/锁定块时，先复制来源块的全部修订历史到新 `chunk_key`：保持原 `revision/action/before_json/after_json/actor/actor_user_id/note/created_at`，仅把 `chunk_key` 改为新键、`generation` 写新代；快照 JSON 内若含 `chunk_key/generation` 同步改为新值；修订号不变。
+   - 随后追加一条 `action="carry"` 新修订：`revision = max(来源最大修订号, 新代块起始修订号) + 1`（无历史时为 1）；`before_json` = 新代上游生成块快照，`after_json` = 搬运后块快照，`actor="system"`，`note="carried from {旧代}"`；新块 `revision` 设为该号。旧块修订历史原样保留。
+   - 编辑/回滚/再回滚在新代块上沿用该编号连续递增，保证 `GET /revisions` 可查、rollback 可用。
+4. **g1→v2 首次搬运来源（批准只读使用 g1）**：
+   - `g1`（旧库块）允许作**只读来源**，不修改 g1 行、不要求回填 `logical_key`。候选来源 = g1 中 `locked=true` 或存在用户编辑/回滚修订（`actor="user"` 且 `action in ("edit","rollback")`）的块。
+   - g1 匹配键按需计算：非表格块 `lk:{doc}:{chunk_type}:{evidence_key}`（与 v2 块 `evidence_key` 对齐）；表父块 `lk:{doc}:table:{table_key}`。g1 `table_row` 子块（`editable=false`）不搬运、不视为用户编辑。
+   - 匹配 → 按 §15.5.3 复制（修订行 `generation` 写新代）；源为 g1 时旧行保留原样。未匹配 → 作为搬运孤块写入新代（`source_orphaned=true`、`carried_from_generation="g1"`、`index_state="stale"`）。g1 编辑不会被丢弃，切换回 g1 仍完整可用。
+5. **锁定语义**：`locked=true` 且从未编辑 → carry 保留文本并 `locked=true`；上游未变则 `index_state="fresh"`、计 `carried_locked`；上游变则 `upstream_changed=true`、`index_state="stale"`，文本仍保留旧值（锁定=冻结）。编辑过（无论是否锁定）→ 计 `carried_edits`（同时保留 `locked`）；`upstream_changed` 判定 = 新代上游文本 hash ≠ 来源块“最后编辑前的基线文本 hash”（=`action="edit"` 的 `before_json` 快照 text；无编辑记录则用锁定快照 text）。`carried_locked` 只计仅锁定未编辑；`carried_orphaned` 为搬运中未匹配的块数（可与其他计数重叠）。
+6. **`is_current` 范围（高风险项）**：v2 块的读取/编辑/回滚/锁定/归档按 `documents.active_generation`（或显式 `generation`）+ 文档所有权定位，**不要求 `ParseArtifact.is_current=true`**；v1 旧块（`generation="g1"` 且无 active_generation 或显式 `generation="g1"`）沿用 `is_current=true` 过滤。`chunk_edit` 需据此移除/条件化 `is_current` 过滤，不能影响 v1 既有测试行为。
+7. **表格行组默认值与评测门槛**：默认 `table_row_group_max_rows=8`、`table_row_group_max_chars=600` 先不改。B 在 W2 必须用同一评测语料（`eval_db_1399` / `eval_db_tables` 的 v2 迁移副本）复跑 300 题 R@5 与 26 表格题；硬门槛：26/26、串表 0、`chunks_auto` R@5 不低于 0.9472（同脚本同口径）；若行组导致回归，B 提交对照数据并可按选项/默认调整参数（改默认需在交付单列证据），不得静默放宽门槛。
+
+### 15.6 服务层签名、异常与 HTTP 映射（P6 / P7 / D）
+
+1. **facade 已冻结方法**（A 已实现转发；B 在 `ChunksRetrievalService` 实现、`DualRetrievalService` 转发；legacy 缺失时 facade 抛 `ChunkAdminUnavailableError`）：
+   ```python
+   # 既有（扩展可选参数，向后兼容）
+   edit_chunk(*, user_id, chunk_key, text, note=None,
+              expected_revision=None, reindex=True, generation=None) -> RetrievalChunk
+   rollback_chunk(*, user_id, chunk_key, revision,
+                  expected_revision=None, reindex=True, generation=None) -> RetrievalChunk
+   # 新增可选能力
+   list_chunks(*, user_id, document_id, generation=None, chunk_type=None,
+               status=None, page=None, limit=50, cursor=None) -> ChunkListPage
+   get_chunk(*, user_id, chunk_key, generation=None) -> RetrievalChunk
+   list_chunk_revisions(*, user_id, chunk_key, limit=200) -> list[RetrievalChunkRevision]
+   set_chunk_locked(*, user_id, chunk_key, locked, generation=None) -> RetrievalChunk
+   archive_chunk(*, user_id, chunk_key, generation=None) -> RetrievalChunk
+   restore_chunk(*, user_id, chunk_key, generation=None) -> RetrievalChunk
+   list_generations(*, user_id, document_id) -> list[ChunkGeneration]
+   build_generation(*, user_id, document_id, parse_artifact_id=None,
+                    chunker_version=None) -> IndexReport
+   rollback_generation(*, user_id, document_id, generation) -> ChunkGeneration
+   ```
+   `ChunkAdminService` 为 `@runtime_checkable` 可选协议，**不加入** `RetrievalService` 主协议（legacy/既有 fake 的 `isinstance` 不破坏）。
+2. **异常与 HTTP 映射**（`chunk_edit.py` 既有异常 + `contracts.py` 新增异常）：
+
+| 异常 | HTTP | `error_code` |
+|---|---|---|
+| `ChunkNotFoundError` / `RevisionNotFoundError` / `ChunkGenerationNotFoundError` | 404 | `chunk_not_found` / `revision_not_found` / `generation_not_found` |
+| `ChunkNotEditableError` | 409 | `chunk_not_editable` |
+| `RollbackError` | 409 | `invalid_rollback` |
+| `ChunkRevisionConflictError` | 409 | `revision_conflict` |
+| `ChunkInvalidRequestError`（含空 text、非法 limit/cursor/expected_revision<1） | 422 | `invalid_request`（空 text 用 `invalid_text`） |
+| `FeatureDisabledError` | 409 | `feature_disabled`（视觉创建用 `vision_disabled`） |
+| `ChunkMigrationRequiredError` / `ChunkAdminUnavailableError` | 409 | `not_migrated` |
+| 文档不存在/非本人 | 404 | `document_not_found` |
+
+3. **新端点错误体**：`{"detail": "<中文人话>", "error_code": "<上表 code>"}`（状态 404/409/422 业务错误）；FastAPI 默认 401/422 结构校验错误保持默认 `{"detail": ...}` 不改。`detail` 禁止英文栈/字段名。
+4. **新端点重索引响应**：`PATCH` / `rollback` 返回 `{"chunk": RetrievalChunk, "reindex": {"synced": bool, "index_state": "fresh"|"stale", "embedding_status": "ready"|"deferred"|"skipped"}}`；映射：请求 `reindex=false` → `skipped`（`synced` 仍为 true 表示 FTS/修订已提交）；`reindex=true` 且返回块 `index_state=="fresh"` → `ready`；否则 `deferred`（`index_state="stale"`，`synced=true`，HTTP 仍 200）。
+
+### 15.7 VisionIngestJob / API 裁决（D 开放问题）
+
+1. **开关语义**：`docwise_weknora_v2_enabled=false` 时：`POST /api/vision/ingest-jobs` → `409 vision_disabled`；`/api/chunks*` 全部 → `409 feature_disabled`。**`GET /api/vision/ingest-jobs*` 与 `POST .../cancel` 对既有任务不受开关门控**（关闭开关后仍可查询/取消，便于清理）；`docwise_weknora_vision_worker_enabled` 只控制 worker 是否轮询 `queued`，不影响 API 受理。
+2. **检查顺序（固定）**：认证 401 → 文档加载/所有权 404 `document_not_found` → 功能开关 409（`feature_disabled` / `vision_disabled`）→ 迁移就绪（表/列存在性）409 `not_migrated` → 载荷校验 422 → 业务（idempotency 返回原 job 200）。视觉 GET/cancel：401 → 任务加载+所有权 404 `job_not_found` → 终态冲突 409 `job_terminal`（cancel）。
+3. **取消竞态**：`POST cancel` 仅允许 `queued|running`，立即置 `status="cancelled"`、`finished_at=now`、清 `lease_until`；终态再取消 → `409 job_terminal`。worker 在领取、每个 region 前、落库前与终结前检查当前状态；若已 `cancelled` → 停止后续、**不写 `result`、不改状态**（已落库的幂等草稿可保留但 job 仍 `cancelled` 且 `result` 仅在已写入时保留 warning 说明；默认实现应在落库前检查以尽量避免半成品）。终态 `succeeded|partial|failed|cancelled` 不可被 worker 覆盖；worker 终结用条件 UPDATE（`WHERE status='running' AND lease 有效`），影响 0 行则放弃覆盖。
+4. **租约回收**：`attempts >= max_attempts(3)` 且租约过期的 `running` 任务 → 置 `failed`、`error_code="worker_abandoned"`（已加入 `VisionErrorCode`）；否则可被重新 claim。worker 崩溃不伪造成功。
+5. **幂等**：同 `(document_id, idempotency_key)` 重复 POST 返回既有 job（200，不重置状态）；`idempotency_key` 为 NULL 时不去重。POST 载荷 `regions` 1–20 项、page 合法、bbox 矩形合法；空 `regions` → 422 `invalid_request`。
+6. **已有 `routers/decouple.py`**：W3 挂载 `GET /api/decouple/status`，计入 `api.json` 端点总数（见 §15.8）。
+
+### 15.8 D 开放问题裁决（迁移 / API / 计数）
+
+1. **`logical_key` 回填**：**迁移脚本不回填**旧 g1 行（保持 NULL）；新代行由 B 在构建时计算；g1→v2 首次搬运按 §15.5.4 用 `evidence_key`/`table_key` 只读匹配。
+2. **`chunk_key` 多代/多 artifact 定位**：v2 `chk2:` key 含 document_id + generation，全局唯一；查询先按 `chunk_key` 查且校验文档所有权。未给 `generation` 时：`chk2:` 精确定位后要求该块所属 generation 等于 `documents.active_generation`（否则 404 `chunk_not_found`）；显式 `?generation=` 时按该代定位（须属于该文档，否则 404 `chunk_not_found`；允许显式访问历史代以支持回滚后编辑，但检索仍只用 active_generation）。v1 `chk:` key 默认在 `generation='g1'` 且 `parse_artifact.is_current=true` 中定位（`is_current` 仅用于 v1），多行同 key 取 `chunk_id` 最大者；找不到 → 404。
+3. **`GET /api/chunks` 默认代**：`generation` 参数优先；否则 `documents.active_generation`；若为 NULL 且存在 v1 chunks（`generation='g1'`）→ 返回 g1（`generation:"g1"`）；无块 → `{"items":[],"next_cursor":null,"generation":null}`。**排序与游标**：`ORDER BY ordinal ASC, chunk_id ASC`；cursor = base64url(`"{ordinal}:{chunk_id}"`)，不透明；非法 cursor → 422 `invalid_request`；`limit` 默认 50、范围 1–200。响应 `{items, next_cursor, generation}`。
+4. **错误体**：见 §15.6.3（`detail` + `error_code`）。
+5. **迁移 SQL 默认值**：所有新增 NOT NULL 列用 SQLite `ALTER TABLE ... ADD COLUMN ... DEFAULT ...` 显式默认值，且与 models.py 一致：`tables`: `has_spans 0`、`render_format 'gfm'`、`cell_spans '[]'`、`header_row_count 0`；`retrieval_chunks`: `generation 'g1'`、`chunker_version 'chunk-indexer-1.0.0'`、`node_ids '[]'`、`protected_kinds '[]'`、`upstream_changed 0`、`source_orphaned 0`；`parse_artifacts.parser_supports '[]'`；`retrieval_chunk_revisions.generation` 为 NULL。新列总数 = **21 列**（原 §11 的 20 列 + `retrieval_chunk_revisions.generation`），新表 3 张，新索引 4 个（`uq_chunk_generations_doc_active` 部分唯一索引 + `ix_retrieval_chunks_doc_generation` + `ix_retrieval_chunks_logical_key` + `ix_retrieval_chunks_chunk_key`；`chunk_generations` 另含 `uq_chunk_generations_doc_generation` 唯一约束与 `ix_chunk_generations_doc_status`）。迁移脚本 `migrate_weknora_v2.py` 必须 dry-run/apply/rollback/重迁幂等、写前备份、标记 `weknora_v2_20261225`、只增不删旧表数据；回滚删 3 表 + 21 列 + 4 索引。
+6. **端点计数**：W3 新增 **12** 个端点（`/api/chunks*` 8 + `/api/vision/ingest-jobs*` 4）+ 挂载既有 `GET /api/decouple/status` 1 个 = **13 个 anchors**；`api.json` 由 A 在 W3 更新：`declared_endpoint_count 90 → 103`、`anchors` 追加 13 条。W1/W2 期间契约闸保持 90=90=90。D 在 W3 交付单给出 13 条端点表供 A 写入。
+7. **DB 迁移脚本归属 D；W1 结束前只落表结构代码（A），脚本 W3 交付**。
+
+### 15.9 未决/仍需负责人拍板项
+
+- 主库迁移与默认开关切换：仍等负责人单独批准（W4 副本演练后申请）。
+- 严格通过率评测若需批量 DeepSeek：W4 前另报请求数/token 等批准。
+- 其余裁决均在本节授权范围内，无需再等。
