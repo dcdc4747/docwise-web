@@ -76,8 +76,11 @@ active-only FTS 若引入 schema/脚本变更，W5 迁移窗口需包含：两�
 
 | 编号 | 裁决内容 | 裁决人/日期 | 落点（契约/文件/提交） |
 |---|---|---|---|
-| CI-1 | 待 B/D 方案提交后裁决 | — | — |
-| CI-2 | 待 B proposal | — | — |
-| CI-3 | 待 §18 冻结 | — | — |
-| CI-4 | 待 §18 冻结 | — | — |
+| CI-1 | **部分裁决**（见 `W4_5_adjudication_01.md` §3）：迁移打包 `--fts-active`、私有快照表、强顺序保护、本波不加 API 字段、D-W4.5-1 安全加固可开工；**方案 A/B、共享 DDL、事务边界、历史代回退细节等 B 检索方案后再裁决** | A / 2026-12-26 | `W4_5_adjudication_01.md` |
+| CI-2 | 待 B proposal（已转交 C 结构建议）；合并策略未裁决 | — | — |
+| CI-3 | 原则确认，随 §18 冻结 | — | — |
+| CI-4 | 原则确认，随 §18 冻结 | — | — |
 | CI-5 | 已发布（本协议） | A / 2026-12-26 | `W4_5_protocol.md` |
+| C 字段：`StructureNode.block_id` / `caption_of_node_id` / `column` | **批准**（JSON 级可选，默认缺省，不改 DB schema） | A / 2026-12-26 | `W4_5_adjudication_01.md`；C-W4.5-1 落地 |
+| C 字段：`Evidence.evidence_type` | 原则同意，**暂缓落库**（与 CI-1 schema 冻结一并裁决） | A / 2026-12-26 | `W4_5_adjudication_01.md` |
+| C：`.md` 运行时解析器 / `source_type=markdown` | **本波不立项**（列 backlog） | A / 2026-12-26 | `W4_5_adjudication_01.md` |
