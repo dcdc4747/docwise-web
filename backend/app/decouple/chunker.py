@@ -882,6 +882,20 @@ class ChunkerV2:
                     chunk_type = ChunkType.CAPTION.value
                 else:
                     chunk_type = ChunkType.PARAGRAPH.value
+                caption_table_key: str | None = None
+                caption_table_number: str | None = None
+                caption_of_node_id: str | None = None
+                if chunk_type == ChunkType.CAPTION.value:
+                    raw_tk = str(node.get("table_key") or "").strip()
+                    caption_table_key = raw_tk or None
+                    if caption_table_key:
+                        caption_table_number = _table_number_of(
+                            {"table_key": caption_table_key}
+                        )
+                    raw_target = str(
+                        node.get("caption_of_node_id") or ""
+                    ).strip()
+                    caption_of_node_id = raw_target or None
                 protected_like = bool(region_kinds) or is_code or is_formula
                 body_text = raw_md if protected_like else (raw_text or raw_md)
                 body_md = raw_md or None
@@ -910,12 +924,14 @@ class ChunkerV2:
                     page=page_int,
                     bbox=node.get("bbox"),
                     block_id=_block_id_of(ev),
-                    table_key=None,
-                    table_number=None,
+                    table_key=caption_table_key,
+                    table_number=caption_table_number,
                     char_start=char_start if isinstance(char_start, int) else None,
                     char_end=char_end if isinstance(char_end, int) else None,
                     markdown_anchor=str(node.get("anchor") or node_id),
                 )
+                if caption_of_node_id:
+                    locator["caption_of_node_id"] = caption_of_node_id
                 oversize = len(body_text) > opts.chunk_size_max
                 whole_protected = bool(kinds) and (
                     len(local_regions) == 1
@@ -1006,6 +1022,8 @@ class ChunkerV2:
                     evidence_status=status,
                     logical_key=base_key,
                     parent_ref=parent_ref,
+                    table_key=caption_table_key,
+                    table_number=caption_table_number,
                 )
                 drafts.append(draft)
                 idx += 1
