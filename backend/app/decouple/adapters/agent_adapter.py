@@ -48,6 +48,7 @@ from ..contracts import (
     SourceLocator,
 )
 from ..retrieval_service import get_retrieval_service
+from .api_adapter import compose_hit_context
 
 _DEFAULT_LIMIT = 6
 _MAX_LIMIT = 20
@@ -416,6 +417,8 @@ def search_library(
             document_ids=document_ids,
             mode="fts",
             top_k=top_k,
+            include_parent=True,
+            max_parent_chars=4000,
         )
     )
     _record_result(result)
@@ -480,7 +483,11 @@ def search_library(
                 if hit.legacy_block_id
                 else None
             )
-            if block is not None:
+            if str(hit.parent_text or "").strip():
+                # 契约 §16.2：v2 命中带父块上下文时按同一规则交给 Agent，
+                # 出处 block_id（chunk 身份/定位）保持不变。
+                raw = compose_hit_context(hit).strip()
+            elif block is not None:
                 raw = (block.translated or block.text or "").strip()
             else:
                 raw = (hit.text or "").strip()

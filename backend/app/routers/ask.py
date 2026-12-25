@@ -560,6 +560,8 @@ def _ask_decoupled(
                 document_ids=[document_id],
                 mode=requested_mode,
                 top_k=_FTS_LIMIT,
+                include_parent=True,
+                max_parent_chars=4000,
             )
         )
     except Exception:  # noqa: BLE001 - 检索异常不得让问答 500
