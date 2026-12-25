@@ -23,6 +23,9 @@ from ..timeutil import iso_utc, utc_now
 from .contracts import (
     EVIDENCE_STATUSES,
     SCHEMA_VERSIONS,
+    ChunkInvalidRequestError,
+    ChunkMigrationRequiredError,
+    ChunkRevisionConflictError,
     Document,
     Evidence,
     EvidenceBuildResult,
@@ -32,6 +35,7 @@ from .contracts import (
     ParseArtifact,
     ParsePage,
     RetrievalChunk,
+    RetrievalChunkRevision,
     SourceChannel,
     SourceLocator,
     Table,
@@ -75,6 +79,18 @@ _SNAPSHOT_FIELDS = (
     "content_hash",
     "index_state",
     "status",
+    # weknora-agent-v2
+    "schema_version",
+    "generation",
+    "chunker_version",
+    "logical_key",
+    "node_ids",
+    "protected_kinds",
+    "table_row_start",
+    "table_row_end",
+    "carried_from_generation",
+    "upstream_changed",
+    "source_orphaned",
 )
 
 
@@ -141,6 +157,37 @@ def chunk_to_contract(row: models.RetrievalChunk) -> RetrievalChunk:
         status=row.status,
         created_at=iso_utc(row.created_at),
         updated_at=iso_utc(row.updated_at),
+        generation=getattr(row, "generation", None) or "g1",
+        chunker_version=getattr(row, "chunker_version", None)
+        or "chunk-indexer-1.0.0",
+        logical_key=getattr(row, "logical_key", None),
+        node_ids=list(getattr(row, "node_ids", None) or []),
+        protected_kinds=list(getattr(row, "protected_kinds", None) or []),
+        table_row_start=getattr(row, "table_row_start", None),
+        table_row_end=getattr(row, "table_row_end", None),
+        carried_from_generation=getattr(row, "carried_from_generation", None),
+        upstream_changed=bool(getattr(row, "upstream_changed", False)),
+        source_orphaned=bool(getattr(row, "source_orphaned", False)),
+    )
+
+
+def revision_to_contract(
+    row: models.RetrievalChunkRevision,
+) -> RetrievalChunkRevision:
+    return RetrievalChunkRevision(
+        chunk_key=row.chunk_key,
+        revision=row.revision,
+        action=row.action,
+        after_json=dict(row.after_json or {}),
+        revision_id=row.revision_id,
+        before_json=(
+            dict(row.before_json) if isinstance(row.before_json, dict) else None
+        ),
+        actor=row.actor or "system",
+        actor_user_id=row.actor_user_id,
+        note=row.note,
+        created_at=iso_utc(row.created_at),
+        generation=getattr(row, "generation", None),
     )
 
 
@@ -198,6 +245,13 @@ def table_to_contract(row: models.ParsedTable) -> Table:
         parent_table_key=row.parent_table_key,
         created_at=iso_utc(row.created_at),
         updated_at=iso_utc(row.updated_at),
+        has_spans=bool(getattr(row, "has_spans", False)),
+        render_format=str(getattr(row, "render_format", "gfm") or "gfm"),
+        gfm_markdown=getattr(row, "gfm_markdown", None),
+        html_markdown=getattr(row, "html_markdown", None),
+        cell_spans=list(getattr(row, "cell_spans", None) or []),
+        header_row_count=int(getattr(row, "header_row_count", 0) or 0),
+        caption_text=getattr(row, "caption_text", None),
     )
 
 
@@ -258,6 +312,12 @@ def artifact_to_contract(row: models.ParseArtifact) -> ParseArtifact:
         warnings=list(row.warnings or []),
         created_at=iso_utc(row.created_at),
         superseded_at=iso_utc(row.superseded_at),
+        markdown_doc=(
+            dict(row.markdown_doc)
+            if isinstance(getattr(row, "markdown_doc", None), dict)
+            else None
+        ),
+        parser_supports=list(getattr(row, "parser_supports", None) or []),
     )
 
 
@@ -397,6 +457,16 @@ def _chunk_matches(row: models.RetrievalChunk, chunk: RetrievalChunk) -> bool:
         (row.evidence_status, chunk.evidence_status),
         (bool(row.editable), bool(chunk.editable)),
         (row.content_hash or "", chunk.content_hash or ""),
+        (row.generation or "g1", chunk.generation or "g1"),
+        (row.chunker_version or "", chunk.chunker_version or ""),
+        (row.logical_key, chunk.logical_key),
+        (list(row.node_ids or []), list(chunk.node_ids or [])),
+        (list(row.protected_kinds or []), list(chunk.protected_kinds or [])),
+        (row.table_row_start, chunk.table_row_start),
+        (row.table_row_end, chunk.table_row_end),
+        (row.carried_from_generation, chunk.carried_from_generation),
+        (bool(row.upstream_changed), bool(chunk.upstream_changed)),
+        (bool(row.source_orphaned), bool(chunk.source_orphaned)),
     ]
     return all(left == right for left, right in pairs)
 
@@ -424,6 +494,16 @@ def _apply_chunk(row: models.RetrievalChunk, chunk: RetrievalChunk) -> None:
     row.editable = bool(chunk.editable)
     row.content_hash = chunk.content_hash or _sha256(chunk.text or "")
     row.status = chunk.status
+    row.generation = chunk.generation or "g1"
+    row.chunker_version = chunk.chunker_version or "chunk-indexer-1.0.0"
+    row.logical_key = chunk.logical_key
+    row.node_ids = list(chunk.node_ids or [])
+    row.protected_kinds = list(chunk.protected_kinds or [])
+    row.table_row_start = chunk.table_row_start
+    row.table_row_end = chunk.table_row_end
+    row.carried_from_generation = chunk.carried_from_generation
+    row.upstream_changed = bool(chunk.upstream_changed)
+    row.source_orphaned = bool(chunk.source_orphaned)
 
 
 def _new_chunk_row(
@@ -459,6 +539,16 @@ def _new_chunk_row(
         content_hash=chunk.content_hash or _sha256(chunk.text or ""),
         index_state=chunk.index_state or "fresh",
         status=chunk.status,
+        generation=chunk.generation or "g1",
+        chunker_version=chunk.chunker_version or "chunk-indexer-1.0.0",
+        logical_key=chunk.logical_key,
+        node_ids=list(chunk.node_ids or []),
+        protected_kinds=list(chunk.protected_kinds or []),
+        table_row_start=chunk.table_row_start,
+        table_row_end=chunk.table_row_end,
+        carried_from_generation=chunk.carried_from_generation,
+        upstream_changed=bool(chunk.upstream_changed),
+        source_orphaned=bool(chunk.source_orphaned),
         created_at=now,
         updated_at=now,
     )
@@ -973,6 +1063,117 @@ def persist_vision_drafts(
 # ---------------------------------------------------------------------------
 
 
+def has_v2_schema(db: Session) -> bool:
+    """探测 v2 表/列是否已迁移（只读 PRAGMA/sqlite_master；不执行 DDL）。"""
+    try:
+        bind = db.get_bind()
+        if bind is None or getattr(bind.dialect, "name", "") != "sqlite":
+            return False
+        tables = {
+            str(row[0])
+            for row in db.execute(
+                text(
+                    "SELECT name FROM sqlite_master WHERE type='table'"
+                )
+            ).fetchall()
+        }
+        if "chunk_generations" not in tables or "embedding_cache" not in tables:
+            return False
+        cols = {
+            str(row[1])
+            for row in db.execute(
+                text("PRAGMA table_info(retrieval_chunks)")
+            ).fetchall()
+        }
+        required = {
+            "generation",
+            "chunker_version",
+            "logical_key",
+            "node_ids",
+            "protected_kinds",
+            "table_row_start",
+            "table_row_end",
+            "carried_from_generation",
+            "upstream_changed",
+            "source_orphaned",
+        }
+        return required <= cols
+    except Exception:  # noqa: BLE001 - 探测失败按未迁移处理
+        return False
+
+
+def require_v2_schema(db: Session) -> None:
+    if not has_v2_schema(db):
+        raise ChunkMigrationRequiredError(
+            "数据库尚未迁移 WeKnora v2 表/列，请先执行迁移脚本"
+        )
+
+
+def has_v1_chunks(db: Session, document_id: int) -> bool:
+    try:
+        row = db.execute(
+            text(
+                "SELECT 1 FROM retrieval_chunks WHERE document_id = :doc "
+                "AND generation = 'g1' AND chunk_key NOT LIKE 'chk2:%' "
+                "LIMIT 1"
+            ),
+            {"doc": int(document_id)},
+        ).first()
+        return row is not None
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def decode_cursor(cursor: str | None) -> tuple[int, int] | None:
+    """分页游标：base64url(`"{ordinal}:{chunk_id}"`)，不透明。"""
+    if cursor is None or str(cursor) == "":
+        return None
+    import base64
+    import binascii
+
+    raw_text = str(cursor)
+    padded = raw_text + "=" * (-len(raw_text) % 4)
+    try:
+        decoded = base64.urlsafe_b64decode(padded.encode("ascii")).decode("utf-8")
+        parts = decoded.split(":")
+        if len(parts) != 2:
+            raise ValueError("cursor parts")
+        ordinal = int(parts[0])
+        chunk_id = int(parts[1])
+        if ordinal < 0 or chunk_id < 0:
+            raise ValueError("cursor negative")
+        return ordinal, chunk_id
+    except (ValueError, UnicodeDecodeError, binascii.Error):
+        raise ChunkInvalidRequestError("cursor 非法") from None
+
+
+def encode_cursor(ordinal: int, chunk_id: int) -> str:
+    import base64
+
+    raw = f"{int(ordinal)}:{int(chunk_id)}".encode()
+    return base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
+
+
+def validate_revision_expectation(
+    row: models.RetrievalChunk, expected_revision: Any
+) -> None:
+    if expected_revision is None:
+        return
+    if isinstance(expected_revision, bool) or not isinstance(expected_revision, int):
+        raise ChunkInvalidRequestError("expected_revision 必须是正整数")
+    if expected_revision < 1:
+        raise ChunkInvalidRequestError("expected_revision 必须是正整数")
+    if int(expected_revision) != int(row.revision):
+        raise ChunkRevisionConflictError(
+            f"修订冲突：当前 r{row.revision}，期望 r{expected_revision}"
+        )
+
+
+# ---------------------------------------------------------------------------
+# Chunk persistence
+# ---------------------------------------------------------------------------
+
+
 def persist_chunks(
     db: Session,
     *,
@@ -1122,13 +1323,20 @@ __all__ = [
     "FTS_TRIGGERS",
     "artifact_to_contract",
     "chunk_to_contract",
+    "decode_cursor",
     "document_to_contract",
+    "encode_cursor",
+    "has_v1_chunks",
+    "has_v2_schema",
     "ensure_retrieval_fts",
     "evidence_to_contract",
     "persist_chunks",
     "persist_evidence",
     "persist_vision_drafts",
     "rebuild_fts",
+    "require_v2_schema",
+    "revision_to_contract",
     "snapshot_chunk",
     "table_to_contract",
+    "validate_revision_expectation",
 ]

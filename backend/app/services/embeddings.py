@@ -246,9 +246,18 @@ def _cache_put(model: str, text: str, vec: list[float]) -> None:
 
 
 def clear_embedding_cache() -> None:
-    """清空进程内向量缓存（测试 / 运维用；不动磁盘目录）。"""
+    """清空进程内向量缓存（测试 / 运维用；不动磁盘目录）。
+
+    同时清理解耦 v2 持久缓存层的进程内 LRU，保持两层内存视图一致。
+    """
     with _CACHE_LOCK:
         _CACHE.clear()
+    try:
+        from ..decouple import embedding_cache
+
+        embedding_cache.clear_memory_cache()
+    except Exception:  # noqa: BLE001 - 清理失败不影响旧行为
+        pass
 
 
 def cache_size() -> int:

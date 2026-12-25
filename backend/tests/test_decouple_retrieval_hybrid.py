@@ -787,6 +787,13 @@ def test_dense_respects_scope_document_ids_and_chunk_levels(monkeypatch) -> None
     assert len(embed_calls[0]) == 1 + 8
 
     embed_calls.clear()
+    # W2：候选向量持久缓存命中时不再重复嵌入；清空缓存后验证作用域收窄
+    embeddings.clear_embedding_cache()
+    from sqlalchemy import text as _sql_text
+
+    with SessionLocal() as _db:
+        _db.execute(_sql_text("DELETE FROM embedding_cache"))
+        _db.commit()
     levels = service.retrieve(
         RetrievalQuery(
             user_id=USER_ID,
