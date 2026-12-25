@@ -62,7 +62,7 @@
 | 前端全量 vitest | **66 files / 815 passed**（基线 65/800 + 新增 1 文件 15 用例） |
 | 前端 `vite build` | **成功**（850ms；仅有既有 chunk 体积提示） |
 | 后端 | **未改任何后端文件**；`ruff check .` 仍 All checks passed；后端全量以集成基线 1258 passed / 2 warnings 为准 |
-| 泄漏扫描 `scripts/scan_secrets.py` | **699 文件 / 0 命中**（含新增测试与交付单；跳过二进制 29） |
+| 泄漏扫描 `scripts/scan_secrets.py` | **700 文件 / 0 命中**（含新增测试与交付单；跳过二进制 29） |
 | 受保护改动（主仓库工作区） | sha256 未变：`test_agent_core.py` `6eeef0f3…`、`style.css` `d540f9cc…`；本分支 `frontend/src/style.css` 无 diff |
 | 模型调用 | **0 次**（未调真实模型/付费模型） |
 | 子 Agent | **0 个** |
