@@ -388,7 +388,8 @@ def _render_block_markdown(block: dict[str, Any], node_type: str, level: int) ->
     """把块渲染成节点 Markdown 片段（保留原文，不做保护区改写）。"""
     explicit = block.get("markdown")
     if isinstance(explicit, str) and explicit.strip():
-        return explicit.strip()
+        # 保留行首缩进（列表层级/代码块），只去首尾空行与尾随空白
+        return explicit.strip("\n").rstrip()
     text = str(block.get("text") or "")
     if node_type == "table":
         return (text or "").strip()
