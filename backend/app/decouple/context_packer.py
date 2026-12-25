@@ -535,6 +535,14 @@ class ContextPacker:
                 text = str(direct_texts.get(sid) or "")
             else:
                 text = str(_get(hit, "text", None) or _get(hit, "markdown", None) or "")
+            chunk_type = str(_get(hit, "chunk_type", None) or "")
+            header_context = str(_get(hit, "header_context", None) or "").strip()
+            if (
+                header_context
+                and chunk_type in ("table", "table_row")
+                and header_context not in text
+            ):
+                text = f"{header_context}\n{text}"
             role = "focus" if sid in focus_ids else "direct"
             priority = 0 if role == "focus" else 1
             if _add(

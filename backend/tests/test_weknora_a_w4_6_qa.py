@@ -530,3 +530,39 @@ def test_ask_no_hit_structured(monkeypatch) -> None:
     data = res.json()
     assert data["answer_status"] == "no_hit"
     assert data["request_count"] == 0
+
+
+def test_contracts_optional_fields_and_header_context() -> None:
+    from app.decouple.contracts import RetrievalHit, StructureNode
+
+    node = StructureNode(
+        node_id="n1",
+        block_id="b1",
+        caption_of_node_id="n0",
+        column=1,
+    )
+    assert node.block_id == "b1"
+    assert node.caption_of_node_id == "n0"
+    assert node.column == 1
+
+    hit = RetrievalHit(
+        chunk_key="chk2:1:g2:table_row:1:1:abcd",
+        document_id=1,
+        text="alpha | 1",
+        header_context="Name | Value",
+        caption="表题",
+        caption_of_node_id="n0",
+        evidence_keys=["ev:1:b1"],
+        node_ids=["n1"],
+    )
+    assert hit.header_context == "Name | Value"
+    assert hit.evidence_keys == ["ev:1:b1"]
+    assert hit.node_ids == ["n1"]
+
+    qa = query_analysis.analyze_query("表里的值？")
+    table_hit = _hit(sid="t1", text="alpha | 1", chunk_type="table_row")
+    table_hit.header_context = "Name | Value"
+    pack = ContextPacker().pack(
+        question="表里的值？", hits=[table_hit], query_analysis=qa, budget_chars=500
+    )
+    assert pack.blocks[0].text == "Name | Value\nalpha | 1"

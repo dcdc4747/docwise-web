@@ -221,6 +221,10 @@ class StructureNode:
     protected_kinds: list[str] = field(default_factory=list)
     char_start: int | None = None
     char_end: int | None = None
+    # W4.6 已批 JSON 级可选字段（默认 None，向后兼容；不改 DB schema）
+    block_id: str | None = None
+    caption_of_node_id: str | None = None
+    column: int | None = None
     schema_version: str = SCHEMA_VERSIONS["parse_artifact_v2"]
 
     def to_dict(self) -> dict[str, Any]:
@@ -740,6 +744,12 @@ class RetrievalHit:
     parent_heading_path: list[str] = field(default_factory=list)
     parent_page: int | None = None
     parent_truncated: bool = False
+    # ---- W4.6 已批只读输出字段（默认 None/空，向后兼容）----
+    header_context: str | None = None
+    caption: str | None = None
+    caption_of_node_id: str | None = None
+    evidence_keys: list[str] = field(default_factory=list)
+    node_ids: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return _jsonable(self)
