@@ -278,7 +278,7 @@ def build_artifact_from_stage1(
                 "table_key": rb.get("table_key"),
                 "heading_path": [],
             }
-            for extra_key in ("level", "markdown", "latex"):
+            for extra_key in ("level", "markdown", "latex", "column"):
                 if rb.get(extra_key) is not None:
                     block_entry[extra_key] = rb.get(extra_key)
             blocks.append(block_entry)

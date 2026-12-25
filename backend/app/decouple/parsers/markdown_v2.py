@@ -475,6 +475,7 @@ def build_markdown_v2(
     """
     warns: list[str] = list(warnings or [])
     records: list[dict[str, Any]] = []
+    caption_targets: list[Any] = []
     heading_stack: list[tuple[int, str, str]] = []
     per_page_seq: dict[int, int] = {}
 
@@ -528,6 +529,16 @@ def build_markdown_v2(
                 parent_node_id = heading_stack[-1][2] if heading_stack else None
                 heading_path = [item[1] for item in heading_stack]
 
+            raw_block_id = block.get("block_id")
+            block_id = (
+                str(raw_block_id).strip() if raw_block_id not in (None, "") else None
+            ) or None
+            raw_column = block.get("column")
+            column = (
+                int(raw_column)
+                if isinstance(raw_column, int) and not isinstance(raw_column, bool)
+                else None
+            )
             records.append(
                 {
                     "node_id": node_id,
@@ -549,8 +560,35 @@ def build_markdown_v2(
                     "protected_kinds": [],
                     "char_start": None,
                     "char_end": None,
+                    # W4.5-1 已批 JSON 级可选字段（默认 null，不改 DB schema）
+                    "block_id": block_id,
+                    "caption_of_node_id": None,
+                    "column": column,
                 }
             )
+            caption_targets.append(
+                block.get("caption_of_block_id")
+                if node_type == "caption"
+                else None
+            )
+
+    # caption_of_node_id：显式 caption_of_block_id 优先；否则表题按 table_key 指向表节点
+    table_node_by_key: dict[str, str] = {}
+    block_to_node: dict[str, str] = {}
+    for rec in records:
+        if rec.get("block_id"):
+            block_to_node.setdefault(str(rec["block_id"]), rec["node_id"])
+        if rec["node_type"] == "table" and rec.get("table_key"):
+            table_node_by_key.setdefault(str(rec["table_key"]), rec["node_id"])
+    for rec, target_block in zip(records, caption_targets):
+        if rec["node_type"] != "caption":
+            continue
+        target_node: str | None = None
+        if target_block not in (None, ""):
+            target_node = block_to_node.get(str(target_block))
+        elif rec.get("table_key"):
+            target_node = table_node_by_key.get(str(rec["table_key"]))
+        rec["caption_of_node_id"] = target_node
 
     # 拼文档：每个节点 = 锚点行 + 节点 Markdown；char_start/end 只覆盖节点正文
     document = ""

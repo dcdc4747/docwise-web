@@ -11,13 +11,13 @@
   "status": "ok",
   "page_count": 1,
   "source_sha256": null,
-  "markdown": "<a id=\"n:2001:p1:1\"></a>\n# 多模态图表示例 Figures and Tables\n\n<a id=\"n:2001:p1:2\"></a>\n## 1 图表 Captions\n\n<a id=\"n:2001:p1:3\"></a>\n本节演示图注与表题的结构表达。\n\n<a id=\"n:2001:p1:4\"></a>\nFigure 1: 系统架构示意 System architecture\n\n<a id=\"n:2001:p1:5\"></a>\n图注之后是正文说明，图注不绑定表格。\n\n<a id=\"n:2001:p1:6\"></a>\n表 1 实验结果 Evaluation results\n\n<a id=\"n:2001:p1:7\"></a>\n| 方法 Method | 得分 Score |\n| --- | --- |\n| A | 0.91 |\n| B | 0.93 |",
+  "markdown": "<a id=\"n:2001:p1:1\"></a>\n# 多模态图表示例 Figures and Tables\n\n<a id=\"n:2001:p1:2\"></a>\n## 1 图表 Captions\n\n<a id=\"n:2001:p1:3\"></a>\n本节演示图注与表题的结构表达。\n\n<a id=\"n:2001:p1:4\"></a>\n[图] [image: fig1.png]\n\n<a id=\"n:2001:p1:5\"></a>\nFigure 1: 系统架构示意 System architecture\n\n<a id=\"n:2001:p1:6\"></a>\n图注之后是正文说明，图注不绑定表格。\n\n<a id=\"n:2001:p1:7\"></a>\n表 1 实验结果 Evaluation results\n\n<a id=\"n:2001:p1:8\"></a>\n| 方法 Method | 得分 Score |\n| --- | --- |\n| A | 0.91 |\n| B | 0.93 |",
   "pages": [
     {
       "page": 1,
       "width": null,
       "height": null,
-      "markdown": "<a id=\"n:2001:p1:1\"></a>\n# 多模态图表示例 Figures and Tables\n\n<a id=\"n:2001:p1:2\"></a>\n## 1 图表 Captions\n\n<a id=\"n:2001:p1:3\"></a>\n本节演示图注与表题的结构表达。\n\n<a id=\"n:2001:p1:4\"></a>\nFigure 1: 系统架构示意 System architecture\n\n<a id=\"n:2001:p1:5\"></a>\n图注之后是正文说明，图注不绑定表格。\n\n<a id=\"n:2001:p1:6\"></a>\n表 1 实验结果 Evaluation results\n\n<a id=\"n:2001:p1:7\"></a>\n| 方法 Method | 得分 Score |\n| --- | --- |\n| A | 0.91 |\n| B | 0.93 |",
+      "markdown": "<a id=\"n:2001:p1:1\"></a>\n# 多模态图表示例 Figures and Tables\n\n<a id=\"n:2001:p1:2\"></a>\n## 1 图表 Captions\n\n<a id=\"n:2001:p1:3\"></a>\n本节演示图注与表题的结构表达。\n\n<a id=\"n:2001:p1:4\"></a>\n[图] [image: fig1.png]\n\n<a id=\"n:2001:p1:5\"></a>\nFigure 1: 系统架构示意 System architecture\n\n<a id=\"n:2001:p1:6\"></a>\n图注之后是正文说明，图注不绑定表格。\n\n<a id=\"n:2001:p1:7\"></a>\n表 1 实验结果 Evaluation results\n\n<a id=\"n:2001:p1:8\"></a>\n| 方法 Method | 得分 Score |\n| --- | --- |\n| A | 0.91 |\n| B | 0.93 |",
       "blocks": [
         {
           "block_id": "b1",
@@ -51,9 +51,9 @@
         },
         {
           "block_id": "b4",
-          "block_type": "caption",
-          "text": "Figure 1: 系统架构示意 System architecture",
-          "markdown": "Figure 1: 系统架构示意 System architecture",
+          "block_type": "figure",
+          "text": "[图片]",
+          "markdown": "[图] [image: fig1.png]",
           "level": null,
           "bbox": null,
           "table_key": null,
@@ -61,6 +61,17 @@
         },
         {
           "block_id": "b5",
+          "block_type": "caption",
+          "text": "Figure 1: 系统架构示意 System architecture",
+          "markdown": "Figure 1: 系统架构示意 System architecture",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "source_channel": "text-layer",
+          "caption_of_block_id": "b4"
+        },
+        {
+          "block_id": "b6",
           "block_type": "paragraph",
           "text": "图注之后是正文说明，图注不绑定表格。",
           "markdown": "图注之后是正文说明，图注不绑定表格。",
@@ -70,7 +81,7 @@
           "source_channel": "text-layer"
         },
         {
-          "block_id": "b6",
+          "block_id": "b7",
           "block_type": "caption",
           "text": "表 1 实验结果 Evaluation results",
           "markdown": "表 1 实验结果 Evaluation results",
@@ -80,7 +91,7 @@
           "source_channel": "text-layer"
         },
         {
-          "block_id": "b7",
+          "block_id": "b8",
           "block_type": "table",
           "text": "| 方法 Method | 得分 Score |\n| --- | --- |\n| A | 0.91 |\n| B | 0.93 |",
           "markdown": "| 方法 Method | 得分 Score |\n| --- | --- |\n| A | 0.91 |\n| B | 0.93 |",
@@ -91,7 +102,7 @@
           "table_number": "1",
           "table_label": "Table 1",
           "caption": "表 1 实验结果 Evaluation results",
-          "caption_block_id": "b6",
+          "caption_block_id": "b7",
           "header_rows": [
             [
               "方法 Method",
@@ -157,7 +168,7 @@
         "table_number": "1",
         "table_label": "Table 1",
         "caption": "表 1 实验结果 Evaluation results",
-        "caption_block_id": "b6",
+        "caption_block_id": "b7",
         "bbox": null,
         "header_rows": [
           [
@@ -213,7 +224,10 @@
         "evidence_key": null,
         "protected_kinds": [],
         "char_start": 25,
-        "char_end": 53
+        "char_end": 53,
+        "block_id": "b1",
+        "caption_of_node_id": null,
+        "column": null
       },
       {
         "node_id": "n:2001:p1:2",
@@ -232,7 +246,10 @@
         "evidence_key": null,
         "protected_kinds": [],
         "char_start": 80,
-        "char_end": 96
+        "char_end": 96,
+        "block_id": "b2",
+        "caption_of_node_id": null,
+        "column": null
       },
       {
         "node_id": "n:2001:p1:3",
@@ -251,14 +268,17 @@
         "evidence_key": null,
         "protected_kinds": [],
         "char_start": 123,
-        "char_end": 138
+        "char_end": 138,
+        "block_id": "b3",
+        "caption_of_node_id": null,
+        "column": null
       },
       {
         "node_id": "n:2001:p1:4",
-        "node_type": "caption",
+        "node_type": "figure",
         "level": 0,
-        "text": "Figure 1: 系统架构示意 System architecture",
-        "markdown": "Figure 1: 系统架构示意 System architecture",
+        "text": "[图片]",
+        "markdown": "[图] [image: fig1.png]",
         "page": 1,
         "bbox": null,
         "anchor": "n:2001:p1:4",
@@ -270,14 +290,17 @@
         "evidence_key": null,
         "protected_kinds": [],
         "char_start": 165,
-        "char_end": 201
+        "char_end": 186,
+        "block_id": "b4",
+        "caption_of_node_id": null,
+        "column": null
       },
       {
         "node_id": "n:2001:p1:5",
-        "node_type": "paragraph",
+        "node_type": "caption",
         "level": 0,
-        "text": "图注之后是正文说明，图注不绑定表格。",
-        "markdown": "图注之后是正文说明，图注不绑定表格。",
+        "text": "Figure 1: 系统架构示意 System architecture",
+        "markdown": "Figure 1: 系统架构示意 System architecture",
         "page": 1,
         "bbox": null,
         "anchor": "n:2001:p1:5",
@@ -288,15 +311,18 @@
         "table_key": null,
         "evidence_key": null,
         "protected_kinds": [],
-        "char_start": 228,
-        "char_end": 246
+        "char_start": 213,
+        "char_end": 249,
+        "block_id": "b5",
+        "caption_of_node_id": "n:2001:p1:4",
+        "column": null
       },
       {
         "node_id": "n:2001:p1:6",
-        "node_type": "caption",
+        "node_type": "paragraph",
         "level": 0,
-        "text": "表 1 实验结果 Evaluation results",
-        "markdown": "表 1 实验结果 Evaluation results",
+        "text": "图注之后是正文说明，图注不绑定表格。",
+        "markdown": "图注之后是正文说明，图注不绑定表格。",
         "page": 1,
         "bbox": null,
         "anchor": "n:2001:p1:6",
@@ -304,18 +330,21 @@
           "1 图表 Captions"
         ],
         "parent_node_id": "n:2001:p1:2",
-        "table_key": "tbl:2001:1",
+        "table_key": null,
         "evidence_key": null,
         "protected_kinds": [],
-        "char_start": 273,
-        "char_end": 300
+        "char_start": 276,
+        "char_end": 294,
+        "block_id": "b6",
+        "caption_of_node_id": null,
+        "column": null
       },
       {
         "node_id": "n:2001:p1:7",
-        "node_type": "table",
+        "node_type": "caption",
         "level": 0,
-        "text": "| 方法 Method | 得分 Score | | --- | --- | | A | 0.91 | | B | 0.93 |",
-        "markdown": "| 方法 Method | 得分 Score |\n| --- | --- |\n| A | 0.91 |\n| B | 0.93 |",
+        "text": "表 1 实验结果 Evaluation results",
+        "markdown": "表 1 实验结果 Evaluation results",
         "page": 1,
         "bbox": null,
         "anchor": "n:2001:p1:7",
@@ -325,11 +354,36 @@
         "parent_node_id": "n:2001:p1:2",
         "table_key": "tbl:2001:1",
         "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 321,
+        "char_end": 348,
+        "block_id": "b7",
+        "caption_of_node_id": "n:2001:p1:8",
+        "column": null
+      },
+      {
+        "node_id": "n:2001:p1:8",
+        "node_type": "table",
+        "level": 0,
+        "text": "| 方法 Method | 得分 Score | | --- | --- | | A | 0.91 | | B | 0.93 |",
+        "markdown": "| 方法 Method | 得分 Score |\n| --- | --- |\n| A | 0.91 |\n| B | 0.93 |",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:2001:p1:8",
+        "heading_path": [
+          "1 图表 Captions"
+        ],
+        "parent_node_id": "n:2001:p1:2",
+        "table_key": "tbl:2001:1",
+        "evidence_key": null,
         "protected_kinds": [
           "table"
         ],
-        "char_start": 327,
-        "char_end": 391
+        "char_start": 375,
+        "char_end": 439,
+        "block_id": "b8",
+        "caption_of_node_id": null,
+        "column": null
       }
     ],
     "outline": [
@@ -353,23 +407,29 @@
           {
             "node_id": "n:2001:p1:4",
             "level": 0,
-            "text": "Figure 1: 系统架构示意 System architecture",
+            "text": "[图片]",
             "children": []
           },
           {
             "node_id": "n:2001:p1:5",
             "level": 0,
-            "text": "图注之后是正文说明，图注不绑定表格。",
+            "text": "Figure 1: 系统架构示意 System architecture",
             "children": []
           },
           {
             "node_id": "n:2001:p1:6",
             "level": 0,
-            "text": "表 1 实验结果 Evaluation results",
+            "text": "图注之后是正文说明，图注不绑定表格。",
             "children": []
           },
           {
             "node_id": "n:2001:p1:7",
+            "level": 0,
+            "text": "表 1 实验结果 Evaluation results",
+            "children": []
+          },
+          {
+            "node_id": "n:2001:p1:8",
             "level": 0,
             "text": "| 方法 Method | 得分 Score | | --- | --- | | A | 0.91 | | B | 0.93 |",
             "children": []
@@ -379,7 +439,7 @@
     ],
     "markdown_doc": {
       "schema_version": "markdown.v2",
-      "markdown": "<a id=\"n:2001:p1:1\"></a>\n# 多模态图表示例 Figures and Tables\n\n<a id=\"n:2001:p1:2\"></a>\n## 1 图表 Captions\n\n<a id=\"n:2001:p1:3\"></a>\n本节演示图注与表题的结构表达。\n\n<a id=\"n:2001:p1:4\"></a>\nFigure 1: 系统架构示意 System architecture\n\n<a id=\"n:2001:p1:5\"></a>\n图注之后是正文说明，图注不绑定表格。\n\n<a id=\"n:2001:p1:6\"></a>\n表 1 实验结果 Evaluation results\n\n<a id=\"n:2001:p1:7\"></a>\n| 方法 Method | 得分 Score |\n| --- | --- |\n| A | 0.91 |\n| B | 0.93 |",
+      "markdown": "<a id=\"n:2001:p1:1\"></a>\n# 多模态图表示例 Figures and Tables\n\n<a id=\"n:2001:p1:2\"></a>\n## 1 图表 Captions\n\n<a id=\"n:2001:p1:3\"></a>\n本节演示图注与表题的结构表达。\n\n<a id=\"n:2001:p1:4\"></a>\n[图] [image: fig1.png]\n\n<a id=\"n:2001:p1:5\"></a>\nFigure 1: 系统架构示意 System architecture\n\n<a id=\"n:2001:p1:6\"></a>\n图注之后是正文说明，图注不绑定表格。\n\n<a id=\"n:2001:p1:7\"></a>\n表 1 实验结果 Evaluation results\n\n<a id=\"n:2001:p1:8\"></a>\n| 方法 Method | 得分 Score |\n| --- | --- |\n| A | 0.91 |\n| B | 0.93 |",
       "anchors": [
         {
           "anchor": "n:2001:p1:1",
@@ -407,44 +467,51 @@
           "node_id": "n:2001:p1:4",
           "page": 1,
           "char_start": 165,
-          "char_end": 201
+          "char_end": 186
         },
         {
           "anchor": "n:2001:p1:5",
           "node_id": "n:2001:p1:5",
           "page": 1,
-          "char_start": 228,
-          "char_end": 246
+          "char_start": 213,
+          "char_end": 249
         },
         {
           "anchor": "n:2001:p1:6",
           "node_id": "n:2001:p1:6",
           "page": 1,
-          "char_start": 273,
-          "char_end": 300
+          "char_start": 276,
+          "char_end": 294
         },
         {
           "anchor": "n:2001:p1:7",
           "node_id": "n:2001:p1:7",
           "page": 1,
-          "char_start": 327,
-          "char_end": 391
+          "char_start": 321,
+          "char_end": 348
+        },
+        {
+          "anchor": "n:2001:p1:8",
+          "node_id": "n:2001:p1:8",
+          "page": 1,
+          "char_start": 375,
+          "char_end": 439
         }
       ],
       "protected_regions": [
         {
           "kind": "table",
-          "region_id": "pr:n:2001:p1:7:1",
-          "node_id": "n:2001:p1:7",
-          "start": 327,
-          "end": 391,
+          "region_id": "pr:n:2001:p1:8:1",
+          "node_id": "n:2001:p1:8",
+          "start": 375,
+          "end": 439,
           "page": 1,
           "table_key": "tbl:2001:1",
           "text": "| 方法 Method | 得分 Score |\n| --- | --- |\n| A | 0.91 |\n| B | 0.93 |",
           "inline": false
         }
       ],
-      "node_count": 7
+      "node_count": 8
     }
   },
   "warnings": [],
@@ -452,7 +519,7 @@
   "superseded_at": null,
   "markdown_doc": {
     "schema_version": "markdown.v2",
-    "markdown": "<a id=\"n:2001:p1:1\"></a>\n# 多模态图表示例 Figures and Tables\n\n<a id=\"n:2001:p1:2\"></a>\n## 1 图表 Captions\n\n<a id=\"n:2001:p1:3\"></a>\n本节演示图注与表题的结构表达。\n\n<a id=\"n:2001:p1:4\"></a>\nFigure 1: 系统架构示意 System architecture\n\n<a id=\"n:2001:p1:5\"></a>\n图注之后是正文说明，图注不绑定表格。\n\n<a id=\"n:2001:p1:6\"></a>\n表 1 实验结果 Evaluation results\n\n<a id=\"n:2001:p1:7\"></a>\n| 方法 Method | 得分 Score |\n| --- | --- |\n| A | 0.91 |\n| B | 0.93 |",
+    "markdown": "<a id=\"n:2001:p1:1\"></a>\n# 多模态图表示例 Figures and Tables\n\n<a id=\"n:2001:p1:2\"></a>\n## 1 图表 Captions\n\n<a id=\"n:2001:p1:3\"></a>\n本节演示图注与表题的结构表达。\n\n<a id=\"n:2001:p1:4\"></a>\n[图] [image: fig1.png]\n\n<a id=\"n:2001:p1:5\"></a>\nFigure 1: 系统架构示意 System architecture\n\n<a id=\"n:2001:p1:6\"></a>\n图注之后是正文说明，图注不绑定表格。\n\n<a id=\"n:2001:p1:7\"></a>\n表 1 实验结果 Evaluation results\n\n<a id=\"n:2001:p1:8\"></a>\n| 方法 Method | 得分 Score |\n| --- | --- |\n| A | 0.91 |\n| B | 0.93 |",
     "anchors": [
       {
         "anchor": "n:2001:p1:1",
@@ -480,44 +547,51 @@
         "node_id": "n:2001:p1:4",
         "page": 1,
         "char_start": 165,
-        "char_end": 201
+        "char_end": 186
       },
       {
         "anchor": "n:2001:p1:5",
         "node_id": "n:2001:p1:5",
         "page": 1,
-        "char_start": 228,
-        "char_end": 246
+        "char_start": 213,
+        "char_end": 249
       },
       {
         "anchor": "n:2001:p1:6",
         "node_id": "n:2001:p1:6",
         "page": 1,
-        "char_start": 273,
-        "char_end": 300
+        "char_start": 276,
+        "char_end": 294
       },
       {
         "anchor": "n:2001:p1:7",
         "node_id": "n:2001:p1:7",
         "page": 1,
-        "char_start": 327,
-        "char_end": 391
+        "char_start": 321,
+        "char_end": 348
+      },
+      {
+        "anchor": "n:2001:p1:8",
+        "node_id": "n:2001:p1:8",
+        "page": 1,
+        "char_start": 375,
+        "char_end": 439
       }
     ],
     "protected_regions": [
       {
         "kind": "table",
-        "region_id": "pr:n:2001:p1:7:1",
-        "node_id": "n:2001:p1:7",
-        "start": 327,
-        "end": 391,
+        "region_id": "pr:n:2001:p1:8:1",
+        "node_id": "n:2001:p1:8",
+        "start": 375,
+        "end": 439,
         "page": 1,
         "table_key": "tbl:2001:1",
         "text": "| 方法 Method | 得分 Score |\n| --- | --- |\n| A | 0.91 |\n| B | 0.93 |",
         "inline": false
       }
     ],
-    "node_count": 7
+    "node_count": 8
   },
   "parser_supports": [
     "markdown_v2",

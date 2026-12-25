@@ -205,17 +205,28 @@ def build_captions_artifact() -> ParseArtifact:
         table_key=table_key,
         table_number="1",
         caption=caption_text,
-        caption_block_id="b6",
+        caption_block_id="b7",
     )
     blocks = [
         _block("b1", "title", "多模态图表示例 Figures and Tables", markdown="# 多模态图表示例 Figures and Tables"),
         _block("b2", "heading", "1 图表 Captions", markdown="## 1 图表 Captions", level=2),
         _block("b3", "paragraph", "本节演示图注与表题的结构表达。"),
-        _block("b4", "caption", "Figure 1: 系统架构示意 System architecture"),
-        _block("b5", "paragraph", "图注之后是正文说明，图注不绑定表格。"),
-        _block("b6", "caption", caption_text, table_key=table_key),
         _block(
-            "b7",
+            "b4",
+            "figure",
+            "[图片]",
+            markdown="[图] [image: fig1.png]",
+        ),
+        _block(
+            "b5",
+            "caption",
+            "Figure 1: 系统架构示意 System architecture",
+            extra={"caption_of_block_id": "b4"},
+        ),
+        _block("b6", "paragraph", "图注之后是正文说明，图注不绑定表格。"),
+        _block("b7", "caption", caption_text, table_key=table_key),
+        _block(
+            "b8",
             "table",
             draft["markdown"],
             markdown=draft["markdown"],
@@ -224,7 +235,7 @@ def build_captions_artifact() -> ParseArtifact:
                 "table_number": "1",
                 "table_label": "Table 1",
                 "caption": caption_text,
-                "caption_block_id": "b6",
+                "caption_block_id": "b7",
                 "header_rows": draft["header_rows"],
                 "rows": draft["rows"],
                 "n_rows": draft["n_rows"],
@@ -501,12 +512,14 @@ def build_two_column_artifact() -> ParseArtifact:
             "1 引言 Introduction",
             markdown="## 1 引言 Introduction",
             bbox=[40.0, 90.0, 285.0, 110.0],
+            extra={"column": 0},
         ),
         _block(
             "p0_b3",
             "paragraph",
             "左栏正文：本文提出一种保留证据边界的切块方法。",
             bbox=[40.0, 115.0, 285.0, 200.0],
+            extra={"column": 0},
         ),
         _block(
             "p0_b4",
@@ -514,18 +527,21 @@ def build_two_column_artifact() -> ParseArtifact:
             "2 方法 Methods",
             markdown="## 2 方法 Methods",
             bbox=[310.0, 90.0, 555.0, 110.0],
+            extra={"column": 1},
         ),
         _block(
             "p0_b5",
             "paragraph",
             "Right column: we keep protected regions intact.",
             bbox=[310.0, 115.0, 555.0, 200.0],
+            extra={"column": 1},
         ),
         _block(
             "p0_b6",
             "caption",
             "图 1 双栏示例 Two-column example",
             bbox=[310.0, 210.0, 555.0, 230.0],
+            extra={"column": 1},
         ),
     ]
     return _artifact_from_blocks(
@@ -590,15 +606,28 @@ def test_captions_fixture_figure_and_table_captions() -> None:
     data = _load("parse_artifact_v2_captions_sample.json")
     nodes = data["structure"]["nodes"]
     types = [n["node_type"] for n in nodes]
-    assert types == ["title", "heading", "paragraph", "caption", "paragraph", "caption", "table"]
-    figure_cap = nodes[3]
-    table_cap = nodes[5]
-    table_node = nodes[6]
+    assert types == [
+        "title",
+        "heading",
+        "paragraph",
+        "figure",
+        "caption",
+        "paragraph",
+        "caption",
+        "table",
+    ]
+    figure_node = nodes[3]
+    figure_cap = nodes[4]
+    table_cap = nodes[6]
+    table_node = nodes[7]
     assert figure_cap["text"].startswith("Figure 1:")
     assert figure_cap["table_key"] is None  # 图注不绑定表格
+    assert figure_cap["caption_of_node_id"] == figure_node["node_id"]
+    assert figure_node["caption_of_node_id"] is None
     assert table_cap["table_key"] == table_node["table_key"] == "tbl:2001:1"
+    assert table_cap["caption_of_node_id"] == table_node["node_id"]
     table = data["structure"]["tables"][0]
-    assert table["caption_block_id"] == "b6"
+    assert table["caption_block_id"] == "b7"
     assert table["caption_text"] == "表 1 实验结果 Evaluation results"
     assert table["render_format"] == "gfm"
 

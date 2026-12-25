@@ -811,6 +811,8 @@ def _build_docx_artifact(
     pending_code: dict[str, Any] | None = None
     pending_caption: dict[str, Any] | None = None
     last_table: dict[str, Any] | None = None
+    pending_figure_block: dict[str, Any] | None = None
+    pending_figure_caption: dict[str, Any] | None = None
     page_footnotes: dict[int, list[str]] = {}
     footnotes = footnotes or {}
 
@@ -887,6 +889,8 @@ def _build_docx_artifact(
             if draft is None:
                 warnings.append(f"docx_empty_table: 第 {page_no} 页存在空表格，已跳过")
                 last_table = None
+                pending_figure_block = None
+                pending_figure_caption = None
                 continue
             table_drafts.append(draft)
             table_block = emit(
@@ -913,6 +917,8 @@ def _build_docx_artifact(
             if bound_caption is not None:
                 bound_caption["table_key"] = draft["table_key"]
             last_table = {"draft": draft, "block": table_block, "page": page_no}
+            pending_figure_block = None
+            pending_figure_caption = None
             total_blocks += 1
             continue
 
@@ -1082,8 +1088,24 @@ def _build_docx_artifact(
             table_block["caption_text"] = text
             emitted["table_key"] = draft["table_key"]
             last_table = None
-        if block_type == "footnote":
-            pass
+        if block_type == "figure":
+            if pending_figure_caption is not None:
+                pending_figure_caption["caption_of_block_id"] = emitted["block_id"]
+                pending_figure_caption = None
+            pending_figure_block = emitted
+        elif block_type == "caption":
+            if parsed_caption:
+                pending_figure_block = None
+                pending_figure_caption = None
+            elif pending_figure_block is not None:
+                emitted["caption_of_block_id"] = pending_figure_block["block_id"]
+                pending_figure_block = None
+                pending_figure_caption = None
+            else:
+                pending_figure_caption = emitted
+        elif block_type not in ("table",):
+            pending_figure_block = None
+            pending_figure_caption = None
         if info.get("footnotes"):
             page_footnotes.setdefault(page_no, []).extend(info["footnotes"])
         total_blocks += 1
