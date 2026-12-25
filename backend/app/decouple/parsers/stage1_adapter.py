@@ -163,7 +163,18 @@ def _build_table_drafts(
         header_rows, rows, quality = table_extractor.finalize_table_rows(raw)
         if not header_rows and not rows:
             continue
-        binding = bindings[idx] or {}
+        binding = dict(bindings[idx] or {})
+        if not binding and raw.get("caption"):
+            parsed_caption = table_extractor.parse_table_caption_info(
+                str(raw.get("caption"))
+            )
+            if parsed_caption:
+                binding = {
+                    "table_number": parsed_caption["table_id"],
+                    "table_label": parsed_caption["label"],
+                    "caption": parsed_caption["caption"],
+                    "caption_block_id": raw.get("caption_block_id"),
+                }
         table_number = binding.get("table_number")
         table_key = table_extractor.table_key_for(
             document_id, page_no, idx + 1, table_number
@@ -278,7 +289,13 @@ def build_artifact_from_stage1(
                 "table_key": rb.get("table_key"),
                 "heading_path": [],
             }
-            for extra_key in ("level", "markdown", "latex", "column"):
+            for extra_key in (
+                "level",
+                "markdown",
+                "latex",
+                "column",
+                "caption_of_block_id",
+            ):
                 if rb.get(extra_key) is not None:
                     block_entry[extra_key] = rb.get(extra_key)
             blocks.append(block_entry)

@@ -1607,13 +1607,33 @@ def _normalize_structured(
             if kind == "table" and isinstance(rb.get("table"), dict):
                 raw_table = rb["table"]
                 check = _check_table(raw_table.get("rows"))
+                caps = [
+                    str(c).strip()
+                    for c in (rb.get("captions") or [])
+                    if str(c).strip()
+                ]
+                cap_block_id = f"p{page_no - 1}_c{idx}" if caps else None
+                for ci, cap in enumerate(caps):
+                    blocks.append(
+                        {
+                            "block_id": (
+                                cap_block_id
+                                if ci == 0
+                                else f"p{page_no - 1}_c{idx}_{ci}"
+                            ),
+                            "text": cap,
+                            "bbox": bbox,
+                            "block_type": "caption",
+                        }
+                    )
                 table_ref = {
                     "task_id": None,
                     "page": page_no,
                     "table_id": f"p{page_no - 1}_t{len(tables)}",
                     "block_id": f"p{page_no - 1}_b{idx}",
                     "bbox": bbox,
-                    "caption_block_id": None,
+                    "caption_block_id": cap_block_id,
+                    "caption": caps[0] if caps else None,
                     "markdown": raw_table.get("markdown") or rb.get("text") or "",
                     "n_rows": check["n_rows"],
                     "n_cols": check["n_cols"],
@@ -1649,6 +1669,40 @@ def _normalize_structured(
                     warnings.append(
                         f"第 {page_no} 页公式 {len(formulas) - 1} 可疑："
                         + ",".join(fcheck["quality"]["issues"])
+                    )
+                continue
+            if kind == "figure":
+                caps = [
+                    str(c).strip()
+                    for c in (rb.get("captions") or [])
+                    if str(c).strip()
+                ]
+                text = (rb.get("text") or "").strip()
+                if not text and not caps:
+                    continue
+                fig_id = f"p{page_no - 1}_b{idx}"
+                fig_text = text
+                if caps and (not fig_text or fig_text == " ".join(caps)):
+                    fig_text = "[图片]"
+                if not fig_text:
+                    fig_text = "[图片]"
+                blocks.append(
+                    {
+                        "block_id": fig_id,
+                        "text": fig_text,
+                        "bbox": bbox,
+                        "block_type": "figure",
+                    }
+                )
+                for ci, cap in enumerate(caps):
+                    blocks.append(
+                        {
+                            "block_id": f"p{page_no - 1}_c{idx}_{ci}",
+                            "text": cap,
+                            "bbox": bbox,
+                            "block_type": "caption",
+                            "caption_of_block_id": fig_id,
+                        }
                     )
                 continue
             text = (rb.get("text") or "").strip()

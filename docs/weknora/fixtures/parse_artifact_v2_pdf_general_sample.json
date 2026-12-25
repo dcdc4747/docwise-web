@@ -1,0 +1,752 @@
+{
+  "document_id": 3001,
+  "parser": "pymupdf",
+  "parser_version": "pymupdf-parser-1.0.0",
+  "version": 1,
+  "is_current": true,
+  "parent_artifact_id": null,
+  "parse_artifact_id": 30011,
+  "schema_version": "parse_artifact.v2",
+  "mode": "text-layer",
+  "status": "ok",
+  "page_count": 1,
+  "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "markdown": "<a id=\"n:3001:p1:1\"></a>\n# 通用 PDF 文档样例 General PDF Sample\n\n<a id=\"n:3001:p1:2\"></a>\n## 1 引言 Introduction\n\n<a id=\"n:3001:p1:3\"></a>\n正文段落：介绍表 1 与公式 1。\n\n<a id=\"n:3001:p1:4\"></a>\nTable 1: 实验结果 Evaluation results\n\n<a id=\"n:3001:p1:5\"></a>\n| Method | Score |\n| --- | --- |\n| A | 0.91 |\n| B | 0.93 |\n\n<a id=\"n:3001:p1:6\"></a>\n$$E=mc^2$$\n\n<a id=\"n:3001:p1:7\"></a>\n公式说明：能量与质量的关系。\n\n<a id=\"n:3001:p1:8\"></a>\nFigure 1: 曲线示意 Curve overview",
+  "pages": [
+    {
+      "page": 1,
+      "width": 595.0,
+      "height": 842.0,
+      "markdown": "<a id=\"p0_b0\"></a>\n# 通用 PDF 文档样例 General PDF Sample\n\n<a id=\"p0_b1\"></a>\n## 1 引言 Introduction\n\n正文段落：介绍表 1 与公式 1。\n\n<a id=\"p0_b3\"></a>\nTable 1: 实验结果 Evaluation results\n\n<a id=\"p0_t0\"></a>\n| Method | Score |\n| --- | --- |\n| A | 0.91 |\n| B | 0.93 |\n\n<a id=\"p0_f0\"></a>\n$$E=mc^2$$\n\n公式说明：能量与质量的关系。\n\n<a id=\"p0_b6\"></a>\nFigure 1: 曲线示意 Curve overview",
+      "blocks": [
+        {
+          "block_id": "p0_b0",
+          "text": "通用 PDF 文档样例 General PDF Sample",
+          "bbox": [
+            40.0,
+            30.0,
+            555.0,
+            60.0
+          ],
+          "block_type": "title",
+          "source_channel": "text-layer",
+          "table_key": null,
+          "heading_path": [],
+          "level": 1,
+          "markdown_anchor": "p0_b0"
+        },
+        {
+          "block_id": "p0_b1",
+          "text": "1 引言 Introduction",
+          "bbox": [
+            40.0,
+            80.0,
+            300.0,
+            100.0
+          ],
+          "block_type": "heading",
+          "source_channel": "text-layer",
+          "table_key": null,
+          "heading_path": [
+            "1 引言 Introduction"
+          ],
+          "level": 2,
+          "markdown_anchor": "p0_b1"
+        },
+        {
+          "block_id": "p0_b2",
+          "text": "正文段落：介绍表 1 与公式 1。",
+          "bbox": [
+            40.0,
+            110.0,
+            500.0,
+            140.0
+          ],
+          "block_type": "body",
+          "source_channel": "text-layer",
+          "table_key": null,
+          "heading_path": [
+            "1 引言 Introduction"
+          ],
+          "markdown_anchor": "page-1"
+        },
+        {
+          "block_id": "p0_b3",
+          "text": "Table 1: 实验结果 Evaluation results",
+          "bbox": [
+            40.0,
+            160.0,
+            260.0,
+            175.0
+          ],
+          "block_type": "caption",
+          "source_channel": "text-layer",
+          "table_key": "tbl:3001:1",
+          "heading_path": [
+            "1 引言 Introduction"
+          ],
+          "markdown_anchor": "p0_b3"
+        },
+        {
+          "block_id": "p0_t0",
+          "text": "| Method | Score |\n| --- | --- |\n| A | 0.91 |\n| B | 0.93 |",
+          "bbox": [
+            40.0,
+            180.0,
+            500.0,
+            280.0
+          ],
+          "block_type": "table",
+          "source_channel": "text-layer",
+          "table_key": "tbl:3001:1",
+          "heading_path": [
+            "1 引言 Introduction"
+          ],
+          "table_number": "1",
+          "table_label": "Table 1",
+          "caption": "Table 1: 实验结果 Evaluation results",
+          "caption_block_id": "p0_b3",
+          "markdown": "| Method | Score |\n| --- | --- |\n| A | 0.91 |\n| B | 0.93 |",
+          "header_rows": [
+            [
+              "Method",
+              "Score"
+            ]
+          ],
+          "rows": [
+            [
+              "A",
+              "0.91"
+            ],
+            [
+              "B",
+              "0.93"
+            ]
+          ],
+          "n_rows": 2,
+          "n_cols": 2,
+          "quality": {
+            "trust": "structured_unverified",
+            "issues": []
+          },
+          "parent_table_key": null,
+          "markdown_anchor": "p0_t0"
+        },
+        {
+          "block_id": "p0_f0",
+          "text": "E=mc^2",
+          "bbox": [
+            40.0,
+            295.0,
+            300.0,
+            320.0
+          ],
+          "block_type": "formula",
+          "source_channel": "text-layer",
+          "table_key": null,
+          "heading_path": [
+            "1 引言 Introduction"
+          ],
+          "latex": "E=mc^2",
+          "quality": {
+            "trust": "structured_unverified",
+            "issues": []
+          },
+          "markdown_anchor": "p0_f0"
+        },
+        {
+          "block_id": "p0_b5",
+          "text": "公式说明：能量与质量的关系。",
+          "bbox": [
+            40.0,
+            330.0,
+            500.0,
+            350.0
+          ],
+          "block_type": "body",
+          "source_channel": "text-layer",
+          "table_key": null,
+          "heading_path": [
+            "1 引言 Introduction"
+          ],
+          "markdown_anchor": "page-1"
+        },
+        {
+          "block_id": "p0_b6",
+          "text": "Figure 1: 曲线示意 Curve overview",
+          "bbox": [
+            40.0,
+            380.0,
+            260.0,
+            395.0
+          ],
+          "block_type": "caption",
+          "source_channel": "text-layer",
+          "table_key": null,
+          "heading_path": [
+            "1 引言 Introduction"
+          ],
+          "markdown_anchor": "p0_b6"
+        }
+      ],
+      "tables": [
+        "tbl:3001:1"
+      ],
+      "formulas": [
+        {
+          "block_id": "p0_f0",
+          "latex": "E=mc^2",
+          "bbox": [
+            40.0,
+            295.0,
+            300.0,
+            320.0
+          ],
+          "quality": {
+            "trust": "structured_unverified",
+            "issues": []
+          }
+        }
+      ],
+      "headings": [
+        {
+          "block_id": "p0_b0",
+          "level": 1,
+          "text": "通用 PDF 文档样例 General PDF Sample"
+        },
+        {
+          "block_id": "p0_b1",
+          "level": 2,
+          "text": "1 引言 Introduction"
+        }
+      ]
+    }
+  ],
+  "structure": {
+    "headings": [
+      {
+        "block_id": "p0_b0",
+        "level": 1,
+        "text": "通用 PDF 文档样例 General PDF Sample",
+        "heading_path": [],
+        "page": 1,
+        "anchor": "p0_b0"
+      },
+      {
+        "block_id": "p0_b1",
+        "level": 2,
+        "text": "1 引言 Introduction",
+        "heading_path": [
+          "1 引言 Introduction"
+        ],
+        "page": 1,
+        "anchor": "p0_b1"
+      }
+    ],
+    "references": null,
+    "tables": [
+      {
+        "table_id": "p0_t0",
+        "table_key": "tbl:3001:1",
+        "page": 1,
+        "table_number": "1",
+        "table_label": "Table 1",
+        "caption": "Table 1: 实验结果 Evaluation results",
+        "caption_block_id": "p0_b3",
+        "bbox": [
+          40.0,
+          180.0,
+          500.0,
+          280.0
+        ],
+        "header_rows": [
+          [
+            "Method",
+            "Score"
+          ]
+        ],
+        "rows": [
+          [
+            "A",
+            "0.91"
+          ],
+          [
+            "B",
+            "0.93"
+          ]
+        ],
+        "raw_text": null,
+        "markdown": "| Method | Score |\n| --- | --- |\n| A | 0.91 |\n| B | 0.93 |",
+        "n_rows": 2,
+        "n_cols": 2,
+        "source_channel": "text-layer",
+        "evidence_status": "unverified",
+        "quality": {
+          "trust": "structured_unverified",
+          "issues": []
+        },
+        "parent_table_key": null,
+        "has_spans": false,
+        "render_format": "gfm",
+        "gfm_markdown": "| Method | Score |\n| --- | --- |\n| A | 0.91 |\n| B | 0.93 |",
+        "html_markdown": "<table>\n<thead>\n<tr>\n<th scope=\"col\">Method</th>\n<th scope=\"col\">Score</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>A</td>\n<td>0.91</td>\n</tr>\n<tr>\n<td>B</td>\n<td>0.93</td>\n</tr>\n</tbody>\n</table>",
+        "cell_spans": [],
+        "header_row_count": 1,
+        "caption_text": "Table 1: 实验结果 Evaluation results",
+        "v2_warnings": []
+      }
+    ],
+    "nodes": [
+      {
+        "node_id": "n:3001:p1:1",
+        "node_type": "title",
+        "level": 1,
+        "text": "通用 PDF 文档样例 General PDF Sample",
+        "markdown": "# 通用 PDF 文档样例 General PDF Sample",
+        "page": 1,
+        "bbox": [
+          40.0,
+          30.0,
+          555.0,
+          60.0
+        ],
+        "anchor": "n:3001:p1:1",
+        "heading_path": [],
+        "parent_node_id": null,
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 25,
+        "char_end": 57,
+        "block_id": "p0_b0",
+        "caption_of_node_id": null,
+        "column": null
+      },
+      {
+        "node_id": "n:3001:p1:2",
+        "node_type": "heading",
+        "level": 2,
+        "text": "1 引言 Introduction",
+        "markdown": "## 1 引言 Introduction",
+        "page": 1,
+        "bbox": [
+          40.0,
+          80.0,
+          300.0,
+          100.0
+        ],
+        "anchor": "n:3001:p1:2",
+        "heading_path": [
+          "1 引言 Introduction"
+        ],
+        "parent_node_id": null,
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 84,
+        "char_end": 104,
+        "block_id": "p0_b1",
+        "caption_of_node_id": null,
+        "column": null
+      },
+      {
+        "node_id": "n:3001:p1:3",
+        "node_type": "paragraph",
+        "level": 0,
+        "text": "正文段落：介绍表 1 与公式 1。",
+        "markdown": "正文段落：介绍表 1 与公式 1。",
+        "page": 1,
+        "bbox": [
+          40.0,
+          110.0,
+          500.0,
+          140.0
+        ],
+        "anchor": "n:3001:p1:3",
+        "heading_path": [
+          "1 引言 Introduction"
+        ],
+        "parent_node_id": "n:3001:p1:2",
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 131,
+        "char_end": 148,
+        "block_id": "p0_b2",
+        "caption_of_node_id": null,
+        "column": null
+      },
+      {
+        "node_id": "n:3001:p1:4",
+        "node_type": "caption",
+        "level": 0,
+        "text": "Table 1: 实验结果 Evaluation results",
+        "markdown": "Table 1: 实验结果 Evaluation results",
+        "page": 1,
+        "bbox": [
+          40.0,
+          160.0,
+          260.0,
+          175.0
+        ],
+        "anchor": "n:3001:p1:4",
+        "heading_path": [
+          "1 引言 Introduction"
+        ],
+        "parent_node_id": "n:3001:p1:2",
+        "table_key": "tbl:3001:1",
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 175,
+        "char_end": 207,
+        "block_id": "p0_b3",
+        "caption_of_node_id": "n:3001:p1:5",
+        "column": null
+      },
+      {
+        "node_id": "n:3001:p1:5",
+        "node_type": "table",
+        "level": 0,
+        "text": "| Method | Score | | --- | --- | | A | 0.91 | | B | 0.93 |",
+        "markdown": "| Method | Score |\n| --- | --- |\n| A | 0.91 |\n| B | 0.93 |",
+        "page": 1,
+        "bbox": [
+          40.0,
+          180.0,
+          500.0,
+          280.0
+        ],
+        "anchor": "n:3001:p1:5",
+        "heading_path": [
+          "1 引言 Introduction"
+        ],
+        "parent_node_id": "n:3001:p1:2",
+        "table_key": "tbl:3001:1",
+        "evidence_key": null,
+        "protected_kinds": [
+          "table"
+        ],
+        "char_start": 234,
+        "char_end": 292,
+        "block_id": "p0_t0",
+        "caption_of_node_id": null,
+        "column": null
+      },
+      {
+        "node_id": "n:3001:p1:6",
+        "node_type": "formula",
+        "level": 0,
+        "text": "E=mc^2",
+        "markdown": "$$E=mc^2$$",
+        "page": 1,
+        "bbox": [
+          40.0,
+          295.0,
+          300.0,
+          320.0
+        ],
+        "anchor": "n:3001:p1:6",
+        "heading_path": [
+          "1 引言 Introduction"
+        ],
+        "parent_node_id": "n:3001:p1:2",
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [
+          "formula"
+        ],
+        "char_start": 319,
+        "char_end": 329,
+        "block_id": "p0_f0",
+        "caption_of_node_id": null,
+        "column": null
+      },
+      {
+        "node_id": "n:3001:p1:7",
+        "node_type": "paragraph",
+        "level": 0,
+        "text": "公式说明：能量与质量的关系。",
+        "markdown": "公式说明：能量与质量的关系。",
+        "page": 1,
+        "bbox": [
+          40.0,
+          330.0,
+          500.0,
+          350.0
+        ],
+        "anchor": "n:3001:p1:7",
+        "heading_path": [
+          "1 引言 Introduction"
+        ],
+        "parent_node_id": "n:3001:p1:2",
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 356,
+        "char_end": 370,
+        "block_id": "p0_b5",
+        "caption_of_node_id": null,
+        "column": null
+      },
+      {
+        "node_id": "n:3001:p1:8",
+        "node_type": "caption",
+        "level": 0,
+        "text": "Figure 1: 曲线示意 Curve overview",
+        "markdown": "Figure 1: 曲线示意 Curve overview",
+        "page": 1,
+        "bbox": [
+          40.0,
+          380.0,
+          260.0,
+          395.0
+        ],
+        "anchor": "n:3001:p1:8",
+        "heading_path": [
+          "1 引言 Introduction"
+        ],
+        "parent_node_id": "n:3001:p1:2",
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 397,
+        "char_end": 426,
+        "block_id": "p0_b6",
+        "caption_of_node_id": null,
+        "column": null
+      }
+    ],
+    "outline": [
+      {
+        "node_id": "n:3001:p1:1",
+        "level": 1,
+        "text": "通用 PDF 文档样例 General PDF Sample",
+        "children": []
+      },
+      {
+        "node_id": "n:3001:p1:2",
+        "level": 2,
+        "text": "1 引言 Introduction",
+        "children": [
+          {
+            "node_id": "n:3001:p1:3",
+            "level": 0,
+            "text": "正文段落：介绍表 1 与公式 1。",
+            "children": []
+          },
+          {
+            "node_id": "n:3001:p1:4",
+            "level": 0,
+            "text": "Table 1: 实验结果 Evaluation results",
+            "children": []
+          },
+          {
+            "node_id": "n:3001:p1:5",
+            "level": 0,
+            "text": "| Method | Score | | --- | --- | | A | 0.91 | | B | 0.93 |",
+            "children": []
+          },
+          {
+            "node_id": "n:3001:p1:6",
+            "level": 0,
+            "text": "E=mc^2",
+            "children": []
+          },
+          {
+            "node_id": "n:3001:p1:7",
+            "level": 0,
+            "text": "公式说明：能量与质量的关系。",
+            "children": []
+          },
+          {
+            "node_id": "n:3001:p1:8",
+            "level": 0,
+            "text": "Figure 1: 曲线示意 Curve overview",
+            "children": []
+          }
+        ]
+      }
+    ],
+    "markdown_doc": {
+      "schema_version": "markdown.v2",
+      "markdown": "<a id=\"n:3001:p1:1\"></a>\n# 通用 PDF 文档样例 General PDF Sample\n\n<a id=\"n:3001:p1:2\"></a>\n## 1 引言 Introduction\n\n<a id=\"n:3001:p1:3\"></a>\n正文段落：介绍表 1 与公式 1。\n\n<a id=\"n:3001:p1:4\"></a>\nTable 1: 实验结果 Evaluation results\n\n<a id=\"n:3001:p1:5\"></a>\n| Method | Score |\n| --- | --- |\n| A | 0.91 |\n| B | 0.93 |\n\n<a id=\"n:3001:p1:6\"></a>\n$$E=mc^2$$\n\n<a id=\"n:3001:p1:7\"></a>\n公式说明：能量与质量的关系。\n\n<a id=\"n:3001:p1:8\"></a>\nFigure 1: 曲线示意 Curve overview",
+      "anchors": [
+        {
+          "anchor": "n:3001:p1:1",
+          "node_id": "n:3001:p1:1",
+          "page": 1,
+          "char_start": 25,
+          "char_end": 57
+        },
+        {
+          "anchor": "n:3001:p1:2",
+          "node_id": "n:3001:p1:2",
+          "page": 1,
+          "char_start": 84,
+          "char_end": 104
+        },
+        {
+          "anchor": "n:3001:p1:3",
+          "node_id": "n:3001:p1:3",
+          "page": 1,
+          "char_start": 131,
+          "char_end": 148
+        },
+        {
+          "anchor": "n:3001:p1:4",
+          "node_id": "n:3001:p1:4",
+          "page": 1,
+          "char_start": 175,
+          "char_end": 207
+        },
+        {
+          "anchor": "n:3001:p1:5",
+          "node_id": "n:3001:p1:5",
+          "page": 1,
+          "char_start": 234,
+          "char_end": 292
+        },
+        {
+          "anchor": "n:3001:p1:6",
+          "node_id": "n:3001:p1:6",
+          "page": 1,
+          "char_start": 319,
+          "char_end": 329
+        },
+        {
+          "anchor": "n:3001:p1:7",
+          "node_id": "n:3001:p1:7",
+          "page": 1,
+          "char_start": 356,
+          "char_end": 370
+        },
+        {
+          "anchor": "n:3001:p1:8",
+          "node_id": "n:3001:p1:8",
+          "page": 1,
+          "char_start": 397,
+          "char_end": 426
+        }
+      ],
+      "protected_regions": [
+        {
+          "kind": "table",
+          "region_id": "pr:n:3001:p1:5:1",
+          "node_id": "n:3001:p1:5",
+          "start": 234,
+          "end": 292,
+          "page": 1,
+          "table_key": "tbl:3001:1",
+          "text": "| Method | Score |\n| --- | --- |\n| A | 0.91 |\n| B | 0.93 |",
+          "inline": false
+        },
+        {
+          "kind": "formula",
+          "region_id": "pr:n:3001:p1:6:1",
+          "node_id": "n:3001:p1:6",
+          "start": 319,
+          "end": 329,
+          "page": 1,
+          "table_key": null,
+          "text": "$$E=mc^2$$",
+          "inline": false
+        }
+      ],
+      "node_count": 8
+    }
+  },
+  "warnings": [],
+  "created_at": "2026-12-26T00:00:00+00:00",
+  "superseded_at": null,
+  "markdown_doc": {
+    "schema_version": "markdown.v2",
+    "markdown": "<a id=\"n:3001:p1:1\"></a>\n# 通用 PDF 文档样例 General PDF Sample\n\n<a id=\"n:3001:p1:2\"></a>\n## 1 引言 Introduction\n\n<a id=\"n:3001:p1:3\"></a>\n正文段落：介绍表 1 与公式 1。\n\n<a id=\"n:3001:p1:4\"></a>\nTable 1: 实验结果 Evaluation results\n\n<a id=\"n:3001:p1:5\"></a>\n| Method | Score |\n| --- | --- |\n| A | 0.91 |\n| B | 0.93 |\n\n<a id=\"n:3001:p1:6\"></a>\n$$E=mc^2$$\n\n<a id=\"n:3001:p1:7\"></a>\n公式说明：能量与质量的关系。\n\n<a id=\"n:3001:p1:8\"></a>\nFigure 1: 曲线示意 Curve overview",
+    "anchors": [
+      {
+        "anchor": "n:3001:p1:1",
+        "node_id": "n:3001:p1:1",
+        "page": 1,
+        "char_start": 25,
+        "char_end": 57
+      },
+      {
+        "anchor": "n:3001:p1:2",
+        "node_id": "n:3001:p1:2",
+        "page": 1,
+        "char_start": 84,
+        "char_end": 104
+      },
+      {
+        "anchor": "n:3001:p1:3",
+        "node_id": "n:3001:p1:3",
+        "page": 1,
+        "char_start": 131,
+        "char_end": 148
+      },
+      {
+        "anchor": "n:3001:p1:4",
+        "node_id": "n:3001:p1:4",
+        "page": 1,
+        "char_start": 175,
+        "char_end": 207
+      },
+      {
+        "anchor": "n:3001:p1:5",
+        "node_id": "n:3001:p1:5",
+        "page": 1,
+        "char_start": 234,
+        "char_end": 292
+      },
+      {
+        "anchor": "n:3001:p1:6",
+        "node_id": "n:3001:p1:6",
+        "page": 1,
+        "char_start": 319,
+        "char_end": 329
+      },
+      {
+        "anchor": "n:3001:p1:7",
+        "node_id": "n:3001:p1:7",
+        "page": 1,
+        "char_start": 356,
+        "char_end": 370
+      },
+      {
+        "anchor": "n:3001:p1:8",
+        "node_id": "n:3001:p1:8",
+        "page": 1,
+        "char_start": 397,
+        "char_end": 426
+      }
+    ],
+    "protected_regions": [
+      {
+        "kind": "table",
+        "region_id": "pr:n:3001:p1:5:1",
+        "node_id": "n:3001:p1:5",
+        "start": 234,
+        "end": 292,
+        "page": 1,
+        "table_key": "tbl:3001:1",
+        "text": "| Method | Score |\n| --- | --- |\n| A | 0.91 |\n| B | 0.93 |",
+        "inline": false
+      },
+      {
+        "kind": "formula",
+        "region_id": "pr:n:3001:p1:6:1",
+        "node_id": "n:3001:p1:6",
+        "start": 319,
+        "end": 329,
+        "page": 1,
+        "table_key": null,
+        "text": "$$E=mc^2$$",
+        "inline": false
+      }
+    ],
+    "node_count": 8
+  },
+  "parser_supports": [
+    "table_v2",
+    "markdown_v2"
+  ]
+}

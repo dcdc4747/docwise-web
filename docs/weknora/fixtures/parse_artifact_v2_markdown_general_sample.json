@@ -1,0 +1,850 @@
+{
+  "document_id": 3004,
+  "parser": "markdown",
+  "parser_version": "markdown-1.0.0",
+  "version": 1,
+  "is_current": true,
+  "parent_artifact_id": null,
+  "parse_artifact_id": 30041,
+  "schema_version": "parse_artifact.v2",
+  "mode": "text-layer",
+  "status": "ok",
+  "page_count": 1,
+  "source_sha256": null,
+  "markdown": "<a id=\"n:3004:p1:1\"></a>\n# Markdown 通用文档样例 General\n\n<a id=\"n:3004:p1:2\"></a>\n## 1 概述 Overview\n\n<a id=\"n:3004:p1:3\"></a>\n支持行内公式 $E=mc^2$ 与 [链接](https://example.org/general)。\n\n<a id=\"n:3004:p1:4\"></a>\n## 2 图示 Figures\n\n<a id=\"n:3004:p1:5\"></a>\n![图](fig.png)\n\n<a id=\"n:3004:p1:6\"></a>\n图 1 流程图 Flow chart\n\n<a id=\"n:3004:p1:7\"></a>\n- 第一条：保留列表标记\n\n<a id=\"n:3004:p1:8\"></a>\n```\nprint('general')\n```\n\n<a id=\"n:3004:p1:9\"></a>\n$$a^2+b^2=c^2$$\n\n<a id=\"n:3004:p1:10\"></a>\n解释：勾股定理说明直角三角形三边关系。\n\n<a id=\"n:3004:p1:11\"></a>\n## 3 结语 Conclusion\n\n<a id=\"n:3004:p1:12\"></a>\n结语正文 Conclusion paragraph.",
+  "pages": [
+    {
+      "page": 1,
+      "width": null,
+      "height": null,
+      "markdown": "<a id=\"n:3004:p1:1\"></a>\n# Markdown 通用文档样例 General\n\n<a id=\"n:3004:p1:2\"></a>\n## 1 概述 Overview\n\n<a id=\"n:3004:p1:3\"></a>\n支持行内公式 $E=mc^2$ 与 [链接](https://example.org/general)。\n\n<a id=\"n:3004:p1:4\"></a>\n## 2 图示 Figures\n\n<a id=\"n:3004:p1:5\"></a>\n![图](fig.png)\n\n<a id=\"n:3004:p1:6\"></a>\n图 1 流程图 Flow chart\n\n<a id=\"n:3004:p1:7\"></a>\n- 第一条：保留列表标记\n\n<a id=\"n:3004:p1:8\"></a>\n```\nprint('general')\n```\n\n<a id=\"n:3004:p1:9\"></a>\n$$a^2+b^2=c^2$$\n\n<a id=\"n:3004:p1:10\"></a>\n解释：勾股定理说明直角三角形三边关系。\n\n<a id=\"n:3004:p1:11\"></a>\n## 3 结语 Conclusion\n\n<a id=\"n:3004:p1:12\"></a>\n结语正文 Conclusion paragraph.",
+      "blocks": [
+        {
+          "block_id": "md_b1",
+          "block_type": "title",
+          "text": "Markdown 通用文档样例 General",
+          "markdown": "# Markdown 通用文档样例 General",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "source_channel": "text-layer"
+        },
+        {
+          "block_id": "md_b2",
+          "block_type": "heading",
+          "text": "1 概述 Overview",
+          "markdown": "## 1 概述 Overview",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "source_channel": "text-layer"
+        },
+        {
+          "block_id": "md_b3",
+          "block_type": "paragraph",
+          "text": "支持行内公式 E=mc^2 与链接。",
+          "markdown": "支持行内公式 $E=mc^2$ 与 [链接](https://example.org/general)。",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "source_channel": "text-layer"
+        },
+        {
+          "block_id": "md_b4",
+          "block_type": "heading",
+          "text": "2 图示 Figures",
+          "markdown": "## 2 图示 Figures",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "source_channel": "text-layer"
+        },
+        {
+          "block_id": "md_b5",
+          "block_type": "figure",
+          "text": "[图片]",
+          "markdown": "![图](fig.png)",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "source_channel": "text-layer"
+        },
+        {
+          "block_id": "md_b6",
+          "block_type": "caption",
+          "text": "图 1 流程图 Flow chart",
+          "markdown": "图 1 流程图 Flow chart",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "source_channel": "text-layer",
+          "caption_of_block_id": "md_b5"
+        },
+        {
+          "block_id": "md_b7",
+          "block_type": "list_item",
+          "text": "第一条：保留列表标记",
+          "markdown": "- 第一条：保留列表标记",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "source_channel": "text-layer"
+        },
+        {
+          "block_id": "md_b8",
+          "block_type": "code",
+          "text": "print('general')",
+          "markdown": "```\nprint('general')\n```",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "source_channel": "text-layer"
+        },
+        {
+          "block_id": "md_b9",
+          "block_type": "formula",
+          "text": "a^2+b^2=c^2",
+          "markdown": "$$a^2+b^2=c^2$$",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "source_channel": "text-layer",
+          "latex": "a^2+b^2=c^2"
+        },
+        {
+          "block_id": "md_b10",
+          "block_type": "paragraph",
+          "text": "解释：勾股定理说明直角三角形三边关系。",
+          "markdown": "解释：勾股定理说明直角三角形三边关系。",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "source_channel": "text-layer"
+        },
+        {
+          "block_id": "md_b11",
+          "block_type": "heading",
+          "text": "3 结语 Conclusion",
+          "markdown": "## 3 结语 Conclusion",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "source_channel": "text-layer"
+        },
+        {
+          "block_id": "md_b12",
+          "block_type": "paragraph",
+          "text": "结语正文 Conclusion paragraph.",
+          "markdown": "结语正文 Conclusion paragraph.",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "source_channel": "text-layer"
+        }
+      ],
+      "tables": [],
+      "formulas": [],
+      "headings": [
+        {
+          "block_id": "md_b1",
+          "level": 1,
+          "text": "Markdown 通用文档样例 General"
+        },
+        {
+          "block_id": "md_b2",
+          "level": 2,
+          "text": "1 概述 Overview"
+        },
+        {
+          "block_id": "md_b4",
+          "level": 2,
+          "text": "2 图示 Figures"
+        },
+        {
+          "block_id": "md_b11",
+          "level": 2,
+          "text": "3 结语 Conclusion"
+        }
+      ]
+    }
+  ],
+  "structure": {
+    "headings": [
+      {
+        "block_id": "md_b1",
+        "level": 1,
+        "text": "Markdown 通用文档样例 General"
+      },
+      {
+        "block_id": "md_b2",
+        "level": 2,
+        "text": "1 概述 Overview"
+      },
+      {
+        "block_id": "md_b4",
+        "level": 2,
+        "text": "2 图示 Figures"
+      },
+      {
+        "block_id": "md_b11",
+        "level": 2,
+        "text": "3 结语 Conclusion"
+      }
+    ],
+    "references": null,
+    "tables": [],
+    "images": [],
+    "nodes": [
+      {
+        "node_id": "n:3004:p1:1",
+        "node_type": "title",
+        "level": 1,
+        "text": "Markdown 通用文档样例 General",
+        "markdown": "# Markdown 通用文档样例 General",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:3004:p1:1",
+        "heading_path": [],
+        "parent_node_id": null,
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 25,
+        "char_end": 50,
+        "block_id": "md_b1",
+        "caption_of_node_id": null,
+        "column": null
+      },
+      {
+        "node_id": "n:3004:p1:2",
+        "node_type": "heading",
+        "level": 2,
+        "text": "1 概述 Overview",
+        "markdown": "## 1 概述 Overview",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:3004:p1:2",
+        "heading_path": [
+          "1 概述 Overview"
+        ],
+        "parent_node_id": null,
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 77,
+        "char_end": 93,
+        "block_id": "md_b2",
+        "caption_of_node_id": null,
+        "column": null
+      },
+      {
+        "node_id": "n:3004:p1:3",
+        "node_type": "paragraph",
+        "level": 0,
+        "text": "支持行内公式 E=mc^2 与链接。",
+        "markdown": "支持行内公式 $E=mc^2$ 与 [链接](https://example.org/general)。",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:3004:p1:3",
+        "heading_path": [
+          "1 概述 Overview"
+        ],
+        "parent_node_id": "n:3004:p1:2",
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [
+          "formula",
+          "link"
+        ],
+        "char_start": 120,
+        "char_end": 172,
+        "block_id": "md_b3",
+        "caption_of_node_id": null,
+        "column": null
+      },
+      {
+        "node_id": "n:3004:p1:4",
+        "node_type": "heading",
+        "level": 2,
+        "text": "2 图示 Figures",
+        "markdown": "## 2 图示 Figures",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:3004:p1:4",
+        "heading_path": [
+          "2 图示 Figures"
+        ],
+        "parent_node_id": null,
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 199,
+        "char_end": 214,
+        "block_id": "md_b4",
+        "caption_of_node_id": null,
+        "column": null
+      },
+      {
+        "node_id": "n:3004:p1:5",
+        "node_type": "figure",
+        "level": 0,
+        "text": "[图片]",
+        "markdown": "![图](fig.png)",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:3004:p1:5",
+        "heading_path": [
+          "2 图示 Figures"
+        ],
+        "parent_node_id": "n:3004:p1:4",
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [
+          "link"
+        ],
+        "char_start": 241,
+        "char_end": 254,
+        "block_id": "md_b5",
+        "caption_of_node_id": null,
+        "column": null
+      },
+      {
+        "node_id": "n:3004:p1:6",
+        "node_type": "caption",
+        "level": 0,
+        "text": "图 1 流程图 Flow chart",
+        "markdown": "图 1 流程图 Flow chart",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:3004:p1:6",
+        "heading_path": [
+          "2 图示 Figures"
+        ],
+        "parent_node_id": "n:3004:p1:4",
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 281,
+        "char_end": 299,
+        "block_id": "md_b6",
+        "caption_of_node_id": "n:3004:p1:5",
+        "column": null
+      },
+      {
+        "node_id": "n:3004:p1:7",
+        "node_type": "list_item",
+        "level": 0,
+        "text": "- 第一条：保留列表标记",
+        "markdown": "- 第一条：保留列表标记",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:3004:p1:7",
+        "heading_path": [
+          "2 图示 Figures"
+        ],
+        "parent_node_id": "n:3004:p1:4",
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 326,
+        "char_end": 338,
+        "block_id": "md_b7",
+        "caption_of_node_id": null,
+        "column": null
+      },
+      {
+        "node_id": "n:3004:p1:8",
+        "node_type": "code",
+        "level": 0,
+        "text": "print('general')",
+        "markdown": "```\nprint('general')\n```",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:3004:p1:8",
+        "heading_path": [
+          "2 图示 Figures"
+        ],
+        "parent_node_id": "n:3004:p1:4",
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [
+          "code"
+        ],
+        "char_start": 365,
+        "char_end": 389,
+        "block_id": "md_b8",
+        "caption_of_node_id": null,
+        "column": null
+      },
+      {
+        "node_id": "n:3004:p1:9",
+        "node_type": "formula",
+        "level": 0,
+        "text": "a^2+b^2=c^2",
+        "markdown": "$$a^2+b^2=c^2$$",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:3004:p1:9",
+        "heading_path": [
+          "2 图示 Figures"
+        ],
+        "parent_node_id": "n:3004:p1:4",
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [
+          "formula"
+        ],
+        "char_start": 416,
+        "char_end": 431,
+        "block_id": "md_b9",
+        "caption_of_node_id": null,
+        "column": null
+      },
+      {
+        "node_id": "n:3004:p1:10",
+        "node_type": "paragraph",
+        "level": 0,
+        "text": "解释：勾股定理说明直角三角形三边关系。",
+        "markdown": "解释：勾股定理说明直角三角形三边关系。",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:3004:p1:10",
+        "heading_path": [
+          "2 图示 Figures"
+        ],
+        "parent_node_id": "n:3004:p1:4",
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 459,
+        "char_end": 478,
+        "block_id": "md_b10",
+        "caption_of_node_id": null,
+        "column": null
+      },
+      {
+        "node_id": "n:3004:p1:11",
+        "node_type": "heading",
+        "level": 2,
+        "text": "3 结语 Conclusion",
+        "markdown": "## 3 结语 Conclusion",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:3004:p1:11",
+        "heading_path": [
+          "3 结语 Conclusion"
+        ],
+        "parent_node_id": null,
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 506,
+        "char_end": 524,
+        "block_id": "md_b11",
+        "caption_of_node_id": null,
+        "column": null
+      },
+      {
+        "node_id": "n:3004:p1:12",
+        "node_type": "paragraph",
+        "level": 0,
+        "text": "结语正文 Conclusion paragraph.",
+        "markdown": "结语正文 Conclusion paragraph.",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:3004:p1:12",
+        "heading_path": [
+          "3 结语 Conclusion"
+        ],
+        "parent_node_id": "n:3004:p1:11",
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 552,
+        "char_end": 578,
+        "block_id": "md_b12",
+        "caption_of_node_id": null,
+        "column": null
+      }
+    ],
+    "outline": [
+      {
+        "node_id": "n:3004:p1:1",
+        "level": 1,
+        "text": "Markdown 通用文档样例 General",
+        "children": []
+      },
+      {
+        "node_id": "n:3004:p1:2",
+        "level": 2,
+        "text": "1 概述 Overview",
+        "children": [
+          {
+            "node_id": "n:3004:p1:3",
+            "level": 0,
+            "text": "支持行内公式 E=mc^2 与链接。",
+            "children": []
+          }
+        ]
+      },
+      {
+        "node_id": "n:3004:p1:4",
+        "level": 2,
+        "text": "2 图示 Figures",
+        "children": [
+          {
+            "node_id": "n:3004:p1:5",
+            "level": 0,
+            "text": "[图片]",
+            "children": []
+          },
+          {
+            "node_id": "n:3004:p1:6",
+            "level": 0,
+            "text": "图 1 流程图 Flow chart",
+            "children": []
+          },
+          {
+            "node_id": "n:3004:p1:7",
+            "level": 0,
+            "text": "- 第一条：保留列表标记",
+            "children": []
+          },
+          {
+            "node_id": "n:3004:p1:8",
+            "level": 0,
+            "text": "print('general')",
+            "children": []
+          },
+          {
+            "node_id": "n:3004:p1:9",
+            "level": 0,
+            "text": "a^2+b^2=c^2",
+            "children": []
+          },
+          {
+            "node_id": "n:3004:p1:10",
+            "level": 0,
+            "text": "解释：勾股定理说明直角三角形三边关系。",
+            "children": []
+          }
+        ]
+      },
+      {
+        "node_id": "n:3004:p1:11",
+        "level": 2,
+        "text": "3 结语 Conclusion",
+        "children": [
+          {
+            "node_id": "n:3004:p1:12",
+            "level": 0,
+            "text": "结语正文 Conclusion paragraph.",
+            "children": []
+          }
+        ]
+      }
+    ],
+    "markdown_doc": {
+      "schema_version": "markdown.v2",
+      "markdown": "<a id=\"n:3004:p1:1\"></a>\n# Markdown 通用文档样例 General\n\n<a id=\"n:3004:p1:2\"></a>\n## 1 概述 Overview\n\n<a id=\"n:3004:p1:3\"></a>\n支持行内公式 $E=mc^2$ 与 [链接](https://example.org/general)。\n\n<a id=\"n:3004:p1:4\"></a>\n## 2 图示 Figures\n\n<a id=\"n:3004:p1:5\"></a>\n![图](fig.png)\n\n<a id=\"n:3004:p1:6\"></a>\n图 1 流程图 Flow chart\n\n<a id=\"n:3004:p1:7\"></a>\n- 第一条：保留列表标记\n\n<a id=\"n:3004:p1:8\"></a>\n```\nprint('general')\n```\n\n<a id=\"n:3004:p1:9\"></a>\n$$a^2+b^2=c^2$$\n\n<a id=\"n:3004:p1:10\"></a>\n解释：勾股定理说明直角三角形三边关系。\n\n<a id=\"n:3004:p1:11\"></a>\n## 3 结语 Conclusion\n\n<a id=\"n:3004:p1:12\"></a>\n结语正文 Conclusion paragraph.",
+      "anchors": [
+        {
+          "anchor": "n:3004:p1:1",
+          "node_id": "n:3004:p1:1",
+          "page": 1,
+          "char_start": 25,
+          "char_end": 50
+        },
+        {
+          "anchor": "n:3004:p1:2",
+          "node_id": "n:3004:p1:2",
+          "page": 1,
+          "char_start": 77,
+          "char_end": 93
+        },
+        {
+          "anchor": "n:3004:p1:3",
+          "node_id": "n:3004:p1:3",
+          "page": 1,
+          "char_start": 120,
+          "char_end": 172
+        },
+        {
+          "anchor": "n:3004:p1:4",
+          "node_id": "n:3004:p1:4",
+          "page": 1,
+          "char_start": 199,
+          "char_end": 214
+        },
+        {
+          "anchor": "n:3004:p1:5",
+          "node_id": "n:3004:p1:5",
+          "page": 1,
+          "char_start": 241,
+          "char_end": 254
+        },
+        {
+          "anchor": "n:3004:p1:6",
+          "node_id": "n:3004:p1:6",
+          "page": 1,
+          "char_start": 281,
+          "char_end": 299
+        },
+        {
+          "anchor": "n:3004:p1:7",
+          "node_id": "n:3004:p1:7",
+          "page": 1,
+          "char_start": 326,
+          "char_end": 338
+        },
+        {
+          "anchor": "n:3004:p1:8",
+          "node_id": "n:3004:p1:8",
+          "page": 1,
+          "char_start": 365,
+          "char_end": 389
+        },
+        {
+          "anchor": "n:3004:p1:9",
+          "node_id": "n:3004:p1:9",
+          "page": 1,
+          "char_start": 416,
+          "char_end": 431
+        },
+        {
+          "anchor": "n:3004:p1:10",
+          "node_id": "n:3004:p1:10",
+          "page": 1,
+          "char_start": 459,
+          "char_end": 478
+        },
+        {
+          "anchor": "n:3004:p1:11",
+          "node_id": "n:3004:p1:11",
+          "page": 1,
+          "char_start": 506,
+          "char_end": 524
+        },
+        {
+          "anchor": "n:3004:p1:12",
+          "node_id": "n:3004:p1:12",
+          "page": 1,
+          "char_start": 552,
+          "char_end": 578
+        }
+      ],
+      "protected_regions": [
+        {
+          "kind": "formula",
+          "region_id": "pr:n:3004:p1:3:1",
+          "node_id": "n:3004:p1:3",
+          "start": 127,
+          "end": 135,
+          "page": 1,
+          "table_key": null,
+          "text": "$E=mc^2$",
+          "inline": true
+        },
+        {
+          "kind": "link",
+          "region_id": "pr:n:3004:p1:3:2",
+          "node_id": "n:3004:p1:3",
+          "start": 138,
+          "end": 171,
+          "page": 1,
+          "table_key": null,
+          "text": "[链接](https://example.org/general)",
+          "inline": true
+        },
+        {
+          "kind": "link",
+          "region_id": "pr:n:3004:p1:5:1",
+          "node_id": "n:3004:p1:5",
+          "start": 241,
+          "end": 254,
+          "page": 1,
+          "table_key": null,
+          "text": "![图](fig.png)",
+          "inline": true
+        },
+        {
+          "kind": "code",
+          "region_id": "pr:n:3004:p1:8:1",
+          "node_id": "n:3004:p1:8",
+          "start": 365,
+          "end": 389,
+          "page": 1,
+          "table_key": null,
+          "text": "```\nprint('general')\n```",
+          "inline": false
+        },
+        {
+          "kind": "formula",
+          "region_id": "pr:n:3004:p1:9:1",
+          "node_id": "n:3004:p1:9",
+          "start": 416,
+          "end": 431,
+          "page": 1,
+          "table_key": null,
+          "text": "$$a^2+b^2=c^2$$",
+          "inline": false
+        }
+      ],
+      "node_count": 12
+    }
+  },
+  "warnings": [],
+  "created_at": "2026-12-26T00:00:00+00:00",
+  "superseded_at": null,
+  "markdown_doc": {
+    "schema_version": "markdown.v2",
+    "markdown": "<a id=\"n:3004:p1:1\"></a>\n# Markdown 通用文档样例 General\n\n<a id=\"n:3004:p1:2\"></a>\n## 1 概述 Overview\n\n<a id=\"n:3004:p1:3\"></a>\n支持行内公式 $E=mc^2$ 与 [链接](https://example.org/general)。\n\n<a id=\"n:3004:p1:4\"></a>\n## 2 图示 Figures\n\n<a id=\"n:3004:p1:5\"></a>\n![图](fig.png)\n\n<a id=\"n:3004:p1:6\"></a>\n图 1 流程图 Flow chart\n\n<a id=\"n:3004:p1:7\"></a>\n- 第一条：保留列表标记\n\n<a id=\"n:3004:p1:8\"></a>\n```\nprint('general')\n```\n\n<a id=\"n:3004:p1:9\"></a>\n$$a^2+b^2=c^2$$\n\n<a id=\"n:3004:p1:10\"></a>\n解释：勾股定理说明直角三角形三边关系。\n\n<a id=\"n:3004:p1:11\"></a>\n## 3 结语 Conclusion\n\n<a id=\"n:3004:p1:12\"></a>\n结语正文 Conclusion paragraph.",
+    "anchors": [
+      {
+        "anchor": "n:3004:p1:1",
+        "node_id": "n:3004:p1:1",
+        "page": 1,
+        "char_start": 25,
+        "char_end": 50
+      },
+      {
+        "anchor": "n:3004:p1:2",
+        "node_id": "n:3004:p1:2",
+        "page": 1,
+        "char_start": 77,
+        "char_end": 93
+      },
+      {
+        "anchor": "n:3004:p1:3",
+        "node_id": "n:3004:p1:3",
+        "page": 1,
+        "char_start": 120,
+        "char_end": 172
+      },
+      {
+        "anchor": "n:3004:p1:4",
+        "node_id": "n:3004:p1:4",
+        "page": 1,
+        "char_start": 199,
+        "char_end": 214
+      },
+      {
+        "anchor": "n:3004:p1:5",
+        "node_id": "n:3004:p1:5",
+        "page": 1,
+        "char_start": 241,
+        "char_end": 254
+      },
+      {
+        "anchor": "n:3004:p1:6",
+        "node_id": "n:3004:p1:6",
+        "page": 1,
+        "char_start": 281,
+        "char_end": 299
+      },
+      {
+        "anchor": "n:3004:p1:7",
+        "node_id": "n:3004:p1:7",
+        "page": 1,
+        "char_start": 326,
+        "char_end": 338
+      },
+      {
+        "anchor": "n:3004:p1:8",
+        "node_id": "n:3004:p1:8",
+        "page": 1,
+        "char_start": 365,
+        "char_end": 389
+      },
+      {
+        "anchor": "n:3004:p1:9",
+        "node_id": "n:3004:p1:9",
+        "page": 1,
+        "char_start": 416,
+        "char_end": 431
+      },
+      {
+        "anchor": "n:3004:p1:10",
+        "node_id": "n:3004:p1:10",
+        "page": 1,
+        "char_start": 459,
+        "char_end": 478
+      },
+      {
+        "anchor": "n:3004:p1:11",
+        "node_id": "n:3004:p1:11",
+        "page": 1,
+        "char_start": 506,
+        "char_end": 524
+      },
+      {
+        "anchor": "n:3004:p1:12",
+        "node_id": "n:3004:p1:12",
+        "page": 1,
+        "char_start": 552,
+        "char_end": 578
+      }
+    ],
+    "protected_regions": [
+      {
+        "kind": "formula",
+        "region_id": "pr:n:3004:p1:3:1",
+        "node_id": "n:3004:p1:3",
+        "start": 127,
+        "end": 135,
+        "page": 1,
+        "table_key": null,
+        "text": "$E=mc^2$",
+        "inline": true
+      },
+      {
+        "kind": "link",
+        "region_id": "pr:n:3004:p1:3:2",
+        "node_id": "n:3004:p1:3",
+        "start": 138,
+        "end": 171,
+        "page": 1,
+        "table_key": null,
+        "text": "[链接](https://example.org/general)",
+        "inline": true
+      },
+      {
+        "kind": "link",
+        "region_id": "pr:n:3004:p1:5:1",
+        "node_id": "n:3004:p1:5",
+        "start": 241,
+        "end": 254,
+        "page": 1,
+        "table_key": null,
+        "text": "![图](fig.png)",
+        "inline": true
+      },
+      {
+        "kind": "code",
+        "region_id": "pr:n:3004:p1:8:1",
+        "node_id": "n:3004:p1:8",
+        "start": 365,
+        "end": 389,
+        "page": 1,
+        "table_key": null,
+        "text": "```\nprint('general')\n```",
+        "inline": false
+      },
+      {
+        "kind": "formula",
+        "region_id": "pr:n:3004:p1:9:1",
+        "node_id": "n:3004:p1:9",
+        "start": 416,
+        "end": 431,
+        "page": 1,
+        "table_key": null,
+        "text": "$$a^2+b^2=c^2$$",
+        "inline": false
+      }
+    ],
+    "node_count": 12
+  },
+  "parser_supports": [
+    "markdown_v2"
+  ]
+}
