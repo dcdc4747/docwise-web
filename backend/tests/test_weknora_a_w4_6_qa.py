@@ -733,11 +733,12 @@ def test_llm_answer_prompt_limits_repair_compression_and_truncation(
     assert result["repair_attempts"] == 1
     assert result["claims"] == [{"text": "要点", "source_block_ids": ["b1"]}]
     first = calls[0]
-    assert first["max_tokens"] == 2000
+    assert first["max_tokens"] == 2400
     assert first["json_mode"] is True
     system_prompt = first["messages"][0]["content"]
-    assert "300 字" in system_prompt
-    assert "最多 5 条" in system_prompt
+    assert "600 字" in system_prompt
+    assert "最多 8 条" in system_prompt
+    assert "2000 字" in system_prompt
     repair_prompt = calls[1]["messages"][-1]["content"]
     assert "压缩" in repair_prompt
-    assert "3 条" in repair_prompt
+    assert "4 条" in repair_prompt

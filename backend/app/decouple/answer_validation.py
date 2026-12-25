@@ -102,16 +102,26 @@ def _quoted_phrases(text: str) -> list[str]:
 def validate_claim_support(
     claim_text: str, source_texts: list[str]
 ) -> dict[str, Any]:
-    """单条 claim 的确定性支持判定（§19.3.3）。"""
+    """单条 claim 的确定性支持判定（§19.3.3 + W4.7 证据分级）。
+
+    证据分级（确定性，无模型）：
+    - strong：引号原文逐字在来源中 / 断言中的数字全部在来源中 / 非数字断言与来源
+      词项覆盖率高（≥0.75 且至少 2 个词项）——即“有原文锚点”；
+    - weak：仅有零散词项重合、数字缺失或只能算间接吻合（词项重合本身不算强）；
+    - none：无有效来源、引文不实或无任何词项重合。
+    `support` 三态保持旧语义（strong→supported / weak→weak / none→unsupported）。
+    """
     claim = str(claim_text or "").strip()
     sources = [str(text or "") for text in source_texts if str(text or "").strip()]
     if not sources:
         return {
             "support": "unsupported",
+            "evidence_level": "none",
             "reason": "no_valid_source",
             "matched_numbers": [],
             "missing_numbers": extract_numbers(claim),
             "matched_terms": [],
+            "term_coverage": 0.0,
         }
     joined = "\n".join(sources)
     claim_numbers = extract_numbers(claim)
@@ -121,6 +131,7 @@ def validate_claim_support(
     claim_terms = _terms(claim)
     source_terms = _terms(joined)
     matched_terms = sorted(claim_terms & source_terms)
+    coverage = round(len(matched_terms) / len(claim_terms), 4) if claim_terms else 0.0
     quoted = _quoted_phrases(claim)
     quoted_ok = bool(quoted) and all(q.lower() in joined.lower() for q in quoted)
     if quoted:
@@ -128,33 +139,54 @@ def validate_claim_support(
         if not quoted_ok:
             return {
                 "support": "unsupported",
+                "evidence_level": "none",
                 "reason": "quoted_text_not_in_source",
                 "matched_numbers": matched_numbers,
                 "missing_numbers": missing_numbers,
                 "matched_terms": matched_terms,
+                "term_coverage": coverage,
             }
     if not matched_terms and not quoted_ok:
         return {
             "support": "unsupported",
+            "evidence_level": "none",
             "reason": "no_term_overlap",
             "matched_numbers": matched_numbers,
             "missing_numbers": missing_numbers,
             "matched_terms": [],
+            "term_coverage": 0.0,
         }
     if missing_numbers:
         return {
             "support": "weak",
+            "evidence_level": "weak",
             "reason": "number_not_in_source",
             "matched_numbers": matched_numbers,
             "missing_numbers": missing_numbers,
             "matched_terms": matched_terms,
+            "term_coverage": coverage,
+        }
+    strong = bool(quoted_ok) or bool(claim_numbers and matched_numbers)
+    if not strong and len(matched_terms) >= 2 and coverage >= 0.75:
+        strong = True
+    if strong:
+        return {
+            "support": "supported",
+            "evidence_level": "strong",
+            "reason": "supported",
+            "matched_numbers": matched_numbers,
+            "missing_numbers": [],
+            "matched_terms": matched_terms,
+            "term_coverage": coverage,
         }
     return {
-        "support": "supported",
-        "reason": "supported",
+        "support": "weak",
+        "evidence_level": "weak",
+        "reason": "term_overlap_only",
         "matched_numbers": matched_numbers,
         "missing_numbers": [],
         "matched_terms": matched_terms,
+        "term_coverage": coverage,
     }
 
 
@@ -171,8 +203,20 @@ def validate_answer(
     raw_claims: list[dict[str, Any]] | None = None,
     insufficient_evidence: bool = False,
     json_status: str = "ok",
+    supporting_excerpt: str = "",
+    unresolved_parts: list[Any] | None = None,
+    question_parts: list[Any] | None = None,
 ) -> dict[str, Any]:
-    """存在校验 + 支持校验 + answer_status 推导（契约 §19.3.2/§19.3.3）。"""
+    """存在校验 + 支持校验 + answer_status 推导（§19.3.2/§19.3.3 + W4.7 仲裁）。
+
+    W4.7 仲裁规则（确定性）：
+    - `insufficient_evidence` 不再一票否决有效 claims：有强支持 claim 时仍保留已答内容，
+      状态为 partial（有弱/无支持 claim 或模型标记不足时）；
+    - 只有弱支持 claim：partial，并标 `inference_only=True`（推断标注）；
+    - 无任何有效支持 claim：insufficient_evidence（模型给了答案但无有效来源，
+      也不虚报 answered）；
+    - 顶层 `source_block_ids` 不因模型给空而清空：从有效 claims 的支撑块回填。
+    """
     source_map = {
         str(k): str(v)
         for k, v in (context_sources or {}).items()
@@ -219,10 +263,12 @@ def validate_answer(
                 "text": text,
                 "source_block_ids": valid_sids,
                 "support": check["support"],
+                "evidence_level": check["evidence_level"],
                 "reason": check["reason"],
                 "matched_numbers": check["matched_numbers"],
                 "missing_numbers": check["missing_numbers"],
                 "matched_terms": check["matched_terms"][:20],
+                "term_coverage": check["term_coverage"],
             }
         )
 
@@ -235,30 +281,70 @@ def validate_answer(
     else:
         status = "supported"
 
+    strong_claims = [
+        c
+        for c in claims_out
+        if c["evidence_level"] == "strong" and c["source_block_ids"]
+    ]
+    weak_claims = [
+        c
+        for c in claims_out
+        if c["evidence_level"] == "weak" and c["source_block_ids"]
+    ]
+    # 保留已答来源：模型顶层 source_block_ids 为空时，从有效 claims 回填
+    if not filtered_top:
+        for claim in claims_out:
+            for sid in claim["source_block_ids"]:
+                if sid not in filtered_top:
+                    filtered_top.append(sid)
+
+    inference_only = False
     if json_status == "failed":
         answer_status = "error"
-    elif insufficient_evidence:
-        answer_status = "insufficient_evidence"
     elif not answer_text:
         answer_status = "error"
+    elif insufficient_evidence:
+        if strong_claims or weak_claims:
+            answer_status = "partial"
+            inference_only = not strong_claims
+        else:
+            answer_status = "insufficient_evidence"
     elif not claims_out:
         answer_status = "insufficient_evidence"
-    elif status == "supported" and filtered_top:
-        answer_status = "answered"
-    elif status == "supported" and not filtered_top and _is_refusal_like(answer_text):
-        answer_status = "insufficient_evidence"
-    elif status == "supported" and not filtered_top:
+    elif strong_claims:
+        if weak_claims or status != "supported" or not filtered_top:
+            answer_status = "partial"
+        else:
+            answer_status = "answered"
+    elif weak_claims:
         answer_status = "partial"
-    elif _is_refusal_like(answer_text) and not filtered_top and status == "unsupported":
-        answer_status = "insufficient_evidence"
+        inference_only = True
     else:
-        answer_status = "partial"
+        answer_status = "insufficient_evidence"
+
+    if answer_status in ("insufficient_evidence", "error"):
+        evidence_level = "none"
+    elif strong_claims and not weak_claims and status == "supported":
+        evidence_level = "strong"
+    elif strong_claims or weak_claims:
+        evidence_level = "weak"
+    else:
+        evidence_level = "none"
 
     return {
         "answer": answer_text,
         "source_ids": filtered_top,
         "dropped_source_ids": dropped,
         "claims": claims_out,
+        "evidence_level": evidence_level,
+        "inference_only": bool(inference_only),
+        "supporting_excerpt": str(supporting_excerpt or "").strip(),
+        "unresolved_parts": [
+            str(item) for item in (unresolved_parts or []) if str(item).strip()
+        ],
+        "question_parts": [
+            item for item in (question_parts or []) if isinstance(item, dict)
+        ],
         "citation_check": {
             "status": status,
             "claims": claims_out,
@@ -310,6 +396,9 @@ def build_structured_payload(
         raw_claims=list(result.get("claims") or []),
         insufficient_evidence=bool(result.get("insufficient_evidence", False)),
         json_status=json_status,
+        supporting_excerpt=str(result.get("supporting_excerpt") or ""),
+        unresolved_parts=list(result.get("unresolved_parts") or []),
+        question_parts=list(result.get("question_parts") or []),
     )
     validation["json_status"] = json_status
     validation["request_count"] = int(request_count)

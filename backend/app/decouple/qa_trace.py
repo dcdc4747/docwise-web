@@ -69,6 +69,12 @@ def build_trace(
     latency_ms: int,
     error_code: str | None = None,
     memory_hint_chars: int = 0,
+    evidence_level: str | None = None,
+    inference_only: bool = False,
+    supporting_excerpt: str = "",
+    unresolved_parts: list[Any] | None = None,
+    question_parts: list[Any] | None = None,
+    supplementary_recall: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """构造契约 §19.5 形状的 trace（确定性键集合，可 JSON 序列化）。"""
     context_sha = hashlib.sha256((context_text or "").encode("utf-8")).hexdigest()
@@ -107,6 +113,18 @@ def build_trace(
             "json_mode": bool(model.get("json_mode", False)),
             "repair_attempts": int(model.get("repair_attempts", 0) or 0),
             "request_count": int(model.get("request_count", 0) or 0),
+            "http_posts": int(
+                model.get("http_posts", model.get("request_count", 0)) or 0
+            ),
+            "tokens": _json_safe(
+                model.get("tokens")
+                or {
+                    "prompt_tokens": None,
+                    "completion_tokens": None,
+                    "total_tokens": None,
+                    "available": False,
+                }
+            ),
             "json_status": model.get("json_status"),
             "raw_output": model.get("raw_output") or "",
             "provider_error": model.get("provider_error"),
@@ -115,7 +133,13 @@ def build_trace(
             "text": str(answer or ""),
             "status": str(answer_status or ""),
             "claims": _json_safe(claims or []),
+            "evidence_level": evidence_level,
+            "inference_only": bool(inference_only),
+            "supporting_excerpt": str(supporting_excerpt or ""),
+            "unresolved_parts": _json_safe(list(unresolved_parts or [])),
+            "question_parts": _json_safe(list(question_parts or [])),
         },
+        "supplementary_recall": _json_safe(supplementary_recall),
         "citation_check": _json_safe(citation_check),
         "latency_ms": int(latency_ms),
         "error_code": error_code,

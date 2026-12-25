@@ -61,16 +61,34 @@ _QA_SYSTEM_PROMPT = (
     "只输出一个 JSON 对象，不要任何额外文字。JSON 结构：\n"
     '{"answer": "回答（中文，简洁准确）", "source_block_ids": ["b1", "b5"], '
     '"claims": [{"text": "可独立核验的断言", "source_block_ids": ["b1"]}], '
+    '"supporting_excerpt": "支撑答案的原文摘录（≤180字，必须逐字来自给定文本）", '
+    '"unresolved_parts": ["未能回答的问题部分"], '
+    '"question_parts": [{"part": "问题的一个子问题", '
+    '"status": "answered|partial|unresolved", "source_block_ids": ["b1"]}], '
     '"insufficient_evidence": false}\n'
-    "要点：source_block_ids 必须是确实支撑该回答的段标记；"
-    "claims 列出可核验的关键断言并逐条给支撑段标记"
-    "（数值/单位/符号必须与原文一致，不得改写或编造）；"
-    "如果给定文本不足以回答，insufficient_evidence 置 true，"
-    "answer 里诚实说明文本中没有相关信息，"
-    "source_block_ids 为空数组。"
-    "输出必须完整且简洁：answer 不超过 300 字；"
-    "claims 最多 5 条、每条 text 不超过 120 字；"
-    "只保留关键断言，不要复述原文长段，整个 JSON 尽量控制在 800 字以内。"
+    "作答方法（按顺序执行）：\n"
+    "1. 逐项找证据：先把问题拆成若干要点/子问题（填 question_parts），"
+    "逐项到给定文本中找直接证据（原文数值、定义、原句、明确事实）或间接证据"
+    "（跨块拼接、简单换算、同义表述、上下文指代）。\n"
+    "2. 强证据直接答：原文直接给出的事实、数值、公式含义、定义，"
+    "直接陈述并引用对应块。\n"
+    "3. 弱证据有限归纳：只能间接推断或部分吻合时，可以做有限归纳，"
+    "但必须写明是推断（如“由此可推断”），不得把推断写成原文直接事实。\n"
+    "4. 部分回答优先：只要有一个要点/子问题有证据，就先回答有证据的部分，"
+    "其余部分放进 unresolved_parts；不得因为个别符号/局部缺失就整题拒答。\n"
+    "5. 只有所有核心要点在给定文本中都找不到任何证据时，才整体拒答："
+    "insufficient_evidence 置 true，answer 里诚实说明文本中没有相关信息，"
+    "source_block_ids 为空数组。\n"
+    "6. 保留已答来源：只要 answer 里有已答内容，source_block_ids 必须保留"
+    "支撑这些内容的块标记，不得清空；claims 逐条给支撑块标记"
+    "（数值/单位/符号必须与原文一致，不得改写或编造）。\n"
+    "7. 拒答前自检：在把 insufficient_evidence 置 true 之前，逐项核对给定文本是否真的"
+    "没有直接或间接证据；只要任一部分有证据，就改为部分回答并把 "
+    "insufficient_evidence 置 false。\n"
+    "输出长度限制（必须完整输出合法 JSON）：answer 不超过 600 字；"
+    "claims 最多 8 条、每条 text 不超过 160 字；"
+    "supporting_excerpt 不超过 180 字；unresolved_parts 最多 6 条；"
+    "question_parts 最多 8 条；整个 JSON 控制在 2000 字以内。"
 )
 
 _JSON_MODE_CTX: contextvars.ContextVar[bool] = contextvars.ContextVar(
@@ -167,7 +185,9 @@ def _json_repair_enabled() -> bool:
 
 _JSON_REPAIR_PROMPT = (
     "上一次输出不是合法 JSON 或缺少必要字段（可能被长度截断）。请大幅压缩重写："
-    "只输出一个 JSON 对象，answer 不超过 300 字、claims 不超过 3 条且每条不超过 80 字，"
+    "只输出一个 JSON 对象，必须包含 answer 与 source_block_ids；"
+    "answer 不超过 400 字、claims 不超过 4 条且每条不超过 100 字、"
+    "supporting_excerpt 不超过 120 字；unresolved_parts/question_parts 可精简或省略；"
     "不要复述原文、不要解释、不要代码块或额外文字。"
 )
 
@@ -223,6 +243,71 @@ def _parse_answer_json(text: str) -> dict:
             code="schema_invalid",
             detail="bad insufficient_evidence",
         )
+    excerpt = data.get("supporting_excerpt")
+    if excerpt is not None and not isinstance(excerpt, str):
+        raise ProviderBadResponseError(
+            "supporting_excerpt 必须是字符串。",
+            code="schema_invalid",
+            detail="bad supporting_excerpt",
+        )
+    data["supporting_excerpt"] = str(excerpt or "").strip()
+    unresolved = data.get("unresolved_parts")
+    if unresolved is not None:
+        if not isinstance(unresolved, list):
+            raise ProviderBadResponseError(
+                "unresolved_parts 必须是数组。",
+                code="schema_invalid",
+                detail="bad unresolved_parts",
+            )
+        normalized_unresolved: list[str] = []
+        for item in unresolved:
+            if isinstance(item, str):
+                value = item.strip()
+            elif isinstance(item, dict):
+                value = str(item.get("text") or item.get("part") or "").strip()
+            else:
+                value = ""
+            if value:
+                normalized_unresolved.append(value)
+        data["unresolved_parts"] = normalized_unresolved
+    else:
+        data["unresolved_parts"] = []
+    parts = data.get("question_parts")
+    if parts is not None:
+        if not isinstance(parts, list):
+            raise ProviderBadResponseError(
+                "question_parts 必须是数组。",
+                code="schema_invalid",
+                detail="bad question_parts",
+            )
+        normalized_parts: list[dict] = []
+        for item in parts:
+            if isinstance(item, str):
+                part_text = item.strip()
+                status = "unresolved"
+                part_sids: list[str] = []
+            elif isinstance(item, dict):
+                part_text = str(item.get("part") or item.get("text") or "").strip()
+                status = str(item.get("status") or "unresolved").lower().strip()
+                if status not in ("answered", "partial", "unresolved"):
+                    status = "unresolved"
+                raw_sids = item.get("source_block_ids")
+                part_sids = (
+                    [str(x) for x in raw_sids] if isinstance(raw_sids, list) else []
+                )
+            else:
+                continue
+            if part_text:
+                normalized_parts.append(
+                    {
+                        "part": part_text,
+                        "status": status,
+                        "source_block_ids": part_sids,
+                    }
+                )
+        data["question_parts"] = normalized_parts
+    else:
+        data["question_parts"] = []
     return data
 
 
@@ -392,7 +477,7 @@ def answer_question(
     user_msg = f"文献分段文字：\n\n{labeled}{focus_hint}\n\n问题：{question}"
     json_mode = bool(getattr(settings, "docwise_qa_json_mode", True))
     answer_max_tokens = int(
-        getattr(settings, "docwise_qa_answer_max_tokens", 2000) or 2000
+        getattr(settings, "docwise_qa_answer_max_tokens", 2400) or 2400
     )
     data, meta = _chat_json(
         [
@@ -418,6 +503,9 @@ def answer_question(
             "answer": "抱歉，模型返回格式异常，无法给出可靠答案。",
             "source_block_ids": [],
             "claims": [],
+            "supporting_excerpt": "",
+            "unresolved_parts": [],
+            "question_parts": [],
             "insufficient_evidence": False,
             "answer_status": "error",
             "json_status": "failed",
@@ -436,6 +524,9 @@ def answer_question(
     return {
         **base,
         "claims": list(data.get("claims") or []),
+        "supporting_excerpt": str(data.get("supporting_excerpt") or ""),
+        "unresolved_parts": list(data.get("unresolved_parts") or []),
+        "question_parts": list(data.get("question_parts") or []),
         "insufficient_evidence": bool(data.get("insufficient_evidence", False)),
         "json_status": str((meta or {}).get("json_status") or "ok"),
         "repair_attempts": int((meta or {}).get("repair_attempts", 0) or 0),
