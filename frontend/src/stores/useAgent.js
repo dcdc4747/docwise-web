@@ -165,6 +165,12 @@ export async function sendAgent(question, scope = {}) {
     evidence: [],
     chunks: [],
     answerStatus: '',
+    // W4.6 冻结字段（缺省保持 null/空串，界面显示"未返回"不伪造）
+    claims: null,
+    citationCheck: null,
+    jsonStatus: '',
+    requestCount: null,
+    qaTraceId: null,
   })
   thread.messages.push(turn)
   thread.busy = true
@@ -242,6 +248,12 @@ export async function sendAgentStream(question, scope = {}) {
     evidence: [],
     chunks: [],
     answerStatus: '',
+    // W4.6 冻结字段（缺省保持 null/空串，界面显示"未返回"不伪造）
+    claims: null,
+    citationCheck: null,
+    jsonStatus: '',
+    requestCount: null,
+    qaTraceId: null,
   })
   thread.messages.push(turn)
   thread.busy = true
@@ -342,7 +354,7 @@ function applyEvent(turn, event) {
   }
 }
 
-/** 阶段1 可选字段：`mode` / `retrieval` / `evidence` / `answer_status`（缺省保持默认）。 */
+/** 阶段1/ W4.6 可选字段：缺省保持默认；`qa_trace` 全文不在产品界面展示、不写入 turn。 */
 function applyStage1Fields(turn, payload) {
   if (!payload || typeof payload !== 'object') return
   if (payload.mode) turn.mode = String(payload.mode)
@@ -355,6 +367,23 @@ function applyStage1Fields(turn, payload) {
   if (Array.isArray(payload.evidence)) turn.evidence = payload.evidence
   if (Array.isArray(payload.chunks)) turn.chunks = payload.chunks
   if (payload.answer_status) turn.answerStatus = String(payload.answer_status)
+  // W4.6 冻结响应字段（只追加；旧响应无这些键时保持 null/空串）
+  if (Array.isArray(payload.claims)) turn.claims = payload.claims
+  if (payload.citation_check && typeof payload.citation_check === 'object') {
+    turn.citationCheck = payload.citation_check
+  }
+  if (typeof payload.json_status === 'string' && payload.json_status) {
+    turn.jsonStatus = payload.json_status
+  }
+  if (
+    typeof payload.request_count === 'number' &&
+    Number.isFinite(payload.request_count)
+  ) {
+    turn.requestCount = payload.request_count
+  }
+  if (typeof payload.qa_trace_id === 'string' && payload.qa_trace_id) {
+    turn.qaTraceId = payload.qa_trace_id
+  }
 }
 
 /** 打开/关闭设置弹窗（模型列表底部的「更多设置…」走它）。 */
