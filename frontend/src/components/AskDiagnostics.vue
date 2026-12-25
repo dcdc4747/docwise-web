@@ -190,20 +190,103 @@
           </p>
         </section>
 
+        <section class="ask-diag-sec" aria-label="引用支持校验" data-role="diag-claims">
+          <h5 class="ask-diag-h">引用支持校验（claims / citation_check）</h5>
+          <dl class="ask-diag-grid">
+            <div>
+              <dt>citation_check.status</dt>
+              <dd data-role="diag-citation-status">{{ view.citationCheck.statusLabel }}</dd>
+            </div>
+            <div>
+              <dt>table_verification</dt>
+              <dd data-role="diag-citation-table">{{ view.citationCheck.tableVerificationText }}</dd>
+            </div>
+            <div>
+              <dt>剔除来源（dropped_source_ids）</dt>
+              <dd data-role="diag-citation-dropped">
+                <template v-if="view.citationCheck.droppedSourceIds.length">
+                  <span
+                    v-for="id in view.citationCheck.droppedSourceIds"
+                    :key="'cd' + id"
+                    class="ask-diag-chip"
+                  >{{ id }}</span>
+                </template>
+                <span v-else class="ask-diag-muted">{{ view.citationCheck.present ? '无' : '未返回' }}</span>
+              </dd>
+            </div>
+          </dl>
+          <p class="ask-diag-meta" data-role="diag-claims-summary">
+            <template v-if="!view.claims.present">claims：未返回</template>
+            <template v-else>
+              claims：{{ view.claims.items.length }} 条 · 已支持 {{ view.claims.counts.supported }} ·
+              弱支持 {{ view.claims.counts.weak }} · 不支持 {{ view.claims.counts.unsupported }}
+            </template>
+          </p>
+          <p v-if="!view.claims.present" class="ask-diag-muted" data-role="diag-claims-empty">
+            响应未返回 claims[]（旧响应或未启用结构化答案）。
+          </p>
+          <p v-else-if="!view.claims.items.length" class="ask-diag-muted" data-role="diag-claims-empty">
+            claims 为空（0 条）。
+          </p>
+          <ol v-else class="ask-diag-claims">
+            <li
+              v-for="(claim, idx) in view.claims.items"
+              :key="claim.claimId || idx"
+              class="ask-diag-claim"
+              data-role="diag-claim"
+              :data-support="claim.support"
+            >
+              <div class="ask-diag-claim-head">
+                <strong>{{ claim.claimId || `claim ${idx + 1}` }}</strong>
+                <span
+                  class="ask-diag-chip"
+                  :class="'claim-support-' + (claim.support || 'missing')"
+                  data-role="diag-claim-support"
+                >{{ claim.supportLabel }}</span>
+              </div>
+              <p class="ask-diag-claim-text" data-role="diag-claim-text">
+                {{ claim.text || '未返回 claim 文本' }}
+              </p>
+              <p class="ask-diag-meta" data-role="diag-claim-sources">
+                来源：
+                <template v-if="claim.sourceBlockIds.length">
+                  <span
+                    v-for="id in claim.sourceBlockIds"
+                    :key="'cs' + id"
+                    class="ask-diag-chip"
+                  >{{ id }}</span>
+                </template>
+                <span v-else class="ask-diag-muted">未返回</span>
+              </p>
+              <p v-if="claim.reason" class="ask-diag-muted" data-role="diag-claim-reason">
+                原因：{{ claim.reason }}
+              </p>
+            </li>
+          </ol>
+        </section>
+
         <section class="ask-diag-sec" aria-label="JSON 与结构化状态" data-role="diag-json">
           <h5 class="ask-diag-h">JSON / 结构化状态</h5>
           <dl class="ask-diag-grid">
             <div>
-              <dt>表格引用校验</dt>
-              <dd data-role="diag-verification">{{ view.json.verificationText }}</dd>
+              <dt>答案状态（answer_status）</dt>
+              <dd data-role="diag-answer-status">{{ view.json.answerStatusText }}</dd>
             </div>
             <div>
-              <dt>回答状态</dt>
-              <dd data-role="diag-answer-status">{{ view.json.answerStatus || '未返回' }}</dd>
-            </div>
-            <div>
-              <dt>JSON 解析 / 修复</dt>
+              <dt>JSON 状态（json_status）</dt>
               <dd data-role="diag-json-status">{{ view.json.jsonStatusText }}</dd>
+            </div>
+            <div>
+              <dt>模型请求次数（request_count）</dt>
+              <dd data-role="diag-request-count">{{ view.json.requestCountText }}</dd>
+            </div>
+            <div>
+              <dt>qa_trace_id</dt>
+              <dd data-role="diag-qa-trace-id">{{ view.json.qaTraceIdText }}</dd>
+            </div>
+            <div>
+              <dt>旧表格引用校验（verification）</dt>
+              <dd data-role="diag-verification">{{ view.json.verificationText }}</dd>
             </div>
           </dl>
           <p class="ask-diag-muted" data-role="diag-json-note">{{ view.json.note }}</p>
@@ -428,5 +511,47 @@ const rawJson = computed(() => prettyDiagnosticsJson(view.value))
 .ask-diag-sub summary {
   cursor: pointer;
   color: var(--muted, #6b7280);
+}
+.ask-diag-claims {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ask-diag-claim {
+  padding: 6px 7px;
+  border: 1px solid var(--line-soft, #f0f2f6);
+  border-radius: var(--r-sm, 6px);
+  background: var(--surface, #fff);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ask-diag-claim-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.ask-diag-claim-text {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.claim-support-supported {
+  background: rgba(15, 157, 88, 0.12);
+  color: var(--ok-ink, #0a6b3d);
+}
+.claim-support-weak {
+  background: rgba(217, 119, 6, 0.12);
+  color: var(--warn-ink, #8a5202);
+}
+.claim-support-unsupported,
+.claim-support-missing {
+  background: rgba(220, 38, 38, 0.08);
+  color: var(--danger-ink, #a01f1f);
 }
 </style>

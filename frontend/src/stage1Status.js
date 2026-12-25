@@ -113,6 +113,23 @@ export function normalizeAskResponse(payload) {
     verification: normalizeVerification(payload),
     evidence: Array.isArray(payload.evidence) ? payload.evidence : [],
     chunks: Array.isArray(payload.chunks) ? payload.chunks : [],
+    // W4.6 冻结字段（可选；缺省 null/空串，不伪造；qa_trace 不消费）
+    answerStatus: typeof payload.answer_status === 'string' ? payload.answer_status : '',
+    claims: Array.isArray(payload.claims) ? payload.claims : null,
+    citationCheck:
+      payload.citation_check && typeof payload.citation_check === 'object'
+        ? payload.citation_check
+        : null,
+    jsonStatus: typeof payload.json_status === 'string' ? payload.json_status : '',
+    requestCount:
+      typeof payload.request_count === 'number' &&
+      Number.isFinite(payload.request_count)
+        ? payload.request_count
+        : null,
+    qaTraceId:
+      typeof payload.qa_trace_id === 'string' && payload.qa_trace_id
+        ? payload.qa_trace_id
+        : null,
   }
 }
 

@@ -46,6 +46,59 @@ const STAGE_EXTRA_LABELS = {
 
 const STAGE_BASE_KEYS = new Set(['name', 'ok', 'n_in', 'n_out', 'ms'])
 
+export const ANSWER_STATUS_LABELS = {
+  answered: '已回答',
+  partial: '部分回答',
+  insufficient_evidence: '证据不足',
+  no_hit: '无命中',
+  error: '结构化错误',
+}
+
+export const CLAIM_SUPPORT_LABELS = {
+  supported: '已支持',
+  weak: '弱支持',
+  unsupported: '不支持',
+}
+
+export const CITATION_STATUS_LABELS = {
+  supported: '已支持',
+  partial: '部分支持',
+  unsupported: '不支持',
+  no_claim: '无 claim',
+}
+
+export const JSON_STATUS_LABELS = {
+  ok: 'JSON 正常',
+  repaired: 'JSON 已修复',
+  failed: 'JSON 解析/修复失败',
+}
+
+export function answerStatusLabel(status) {
+  const key = String(status || '')
+  if (!key) return '未返回'
+  return ANSWER_STATUS_LABELS[key] ? `${ANSWER_STATUS_LABELS[key]}（${key}）` : `未识别的答案状态：${key}`
+}
+
+export function claimSupportLabel(support) {
+  const key = String(support || '')
+  if (!key) return '未返回'
+  return CLAIM_SUPPORT_LABELS[key] ? `${CLAIM_SUPPORT_LABELS[key]}（${key}）` : `未识别的支持状态：${key}`
+}
+
+export function citationStatusLabel(status) {
+  const key = String(status || '')
+  if (!key) return '未返回'
+  return CITATION_STATUS_LABELS[key]
+    ? `${CITATION_STATUS_LABELS[key]}（${key}）`
+    : `未识别的引用校验状态：${key}`
+}
+
+export function jsonStatusLabel(status) {
+  const key = String(status || '')
+  if (!key) return '未返回'
+  return JSON_STATUS_LABELS[key] ? `${JSON_STATUS_LABELS[key]}（${key}）` : `未识别的 JSON 状态：${key}`
+}
+
 export function stageLabel(name) {
   const key = String(name || '')
   return STAGE_LABELS[key] || key || '未命名阶段'
@@ -208,6 +261,53 @@ export function normalizeCandidate(row, index = 0) {
   }
 }
 
+function normalizeClaims(raw) {
+  if (!Array.isArray(raw)) return null
+  return raw
+    .filter((item) => item && typeof item === 'object')
+    .map((item) => {
+      const support = String(item.support || '')
+      return {
+        claimId: String(item.claim_id || item.claimId || ''),
+        text: typeof item.text === 'string' ? item.text : '',
+        sourceBlockIds: asStringList(item.source_block_ids || item.sourceBlockIds),
+        support,
+        supportLabel: claimSupportLabel(support),
+        reason: typeof item.reason === 'string' ? item.reason : '',
+        hasSupport: Boolean(support),
+      }
+    })
+}
+
+function normalizeCitationCheck(raw) {
+  if (!raw || typeof raw !== 'object') return null
+  const status = String(raw.status || '')
+  const tableVerification =
+    raw.table_verification && typeof raw.table_verification === 'object'
+      ? raw.table_verification
+      : null
+  let tableText = '未返回'
+  if (tableVerification) {
+    const tableStatus = String(tableVerification.status || '')
+    if (tableStatus) {
+      const normalized = normalizeVerification({ verification: tableVerification })
+      tableText = normalized
+        ? `${normalized.label}（${tableStatus}）`
+        : `未识别的表号校验状态：${tableStatus}`
+    } else {
+      tableText = JSON.stringify(tableVerification)
+    }
+  }
+  return {
+    status,
+    statusLabel: citationStatusLabel(status),
+    claims: normalizeClaims(raw.claims),
+    tableVerification,
+    tableVerificationText: tableText,
+    droppedSourceIds: asStringList(raw.dropped_source_ids || raw.droppedSourceIds),
+  }
+}
+
 function normalizeReturnedContext(rawContext) {
   if (!rawContext || typeof rawContext !== 'object') return null
   const items = Array.isArray(rawContext.items) ? rawContext.items : []
@@ -289,6 +389,46 @@ export function normalizeDiagnostics(turn) {
       ? 'reconstructed'
       : 'none'
 
+  const verification = normalizeVerification(t)
+  const rawVerification =
+    t.verification && typeof t.verification === 'object' ? t.verification : null
+  const rawVerificationStatus = rawVerification
+    ? String(rawVerification.status || '')
+    : ''
+  const answerStatusRaw =
+    typeof t.answerStatus === 'string'
+      ? t.answerStatus
+      : typeof t.answer_status === 'string'
+        ? t.answer_status
+        : ''
+  const answerStatusText = answerStatusLabel(answerStatusRaw)
+  const claims = normalizeClaims(t.claims)
+  const rawCitationCheck =
+    t.citationCheck && typeof t.citationCheck === 'object'
+      ? t.citationCheck
+      : t.citation_check && typeof t.citation_check === 'object'
+        ? t.citation_check
+        : null
+  const citationCheck = normalizeCitationCheck(rawCitationCheck)
+  const citationDropped = citationCheck ? citationCheck.droppedSourceIds : []
+  const rawJsonStatus =
+    t.jsonStatus !== undefined && t.jsonStatus !== null
+      ? t.jsonStatus
+      : t.json_status
+  const jsonStatus = rawJsonStatus !== undefined ? rawJsonStatus : null
+  const jsonStatusString = typeof jsonStatus === 'string' ? jsonStatus : ''
+  const rawRequestCount =
+    t.requestCount !== undefined ? t.requestCount : t.request_count
+  const requestCount =
+    typeof rawRequestCount === 'number' && Number.isFinite(rawRequestCount)
+      ? rawRequestCount
+      : null
+  const rawQaTraceId = t.qaTraceId !== undefined ? t.qaTraceId : t.qa_trace_id
+  const qaTraceId =
+    typeof rawQaTraceId === 'string' && rawQaTraceId.trim()
+      ? rawQaTraceId.trim()
+      : ''
+
   const verifiedSources = uniqueStrings([
     ...asStringList(t.sources),
     ...asStringList(t.source_block_ids),
@@ -296,24 +436,11 @@ export function normalizeDiagnostics(turn) {
   const droppedSources = uniqueStrings([
     ...asStringList(t.dropped),
     ...asStringList(t.dropped_sources),
+    ...citationDropped,
   ])
   const candidateSourceIds = uniqueStrings(
     candidates.map((item) => item.sourceId),
   )
-
-  const verification = normalizeVerification(t)
-  const rawVerification =
-    t.verification && typeof t.verification === 'object' ? t.verification : null
-  const rawVerificationStatus = rawVerification
-    ? String(rawVerification.status || '')
-    : ''
-  const answerStatus = typeof t.answerStatus === 'string' ? t.answerStatus : ''
-  const jsonStatus =
-    t.json_status && typeof t.json_status === 'object'
-      ? t.json_status
-      : t.jsonStatus && typeof t.jsonStatus === 'object'
-        ? t.jsonStatus
-        : null
 
   const errors = []
   const seenErrors = new Set()
@@ -349,6 +476,16 @@ export function normalizeDiagnostics(turn) {
   }
   if (verification && verification.status === 'table_mismatch') {
     addError('verification', '引用校验未通过', verification.hint)
+  }
+  if (answerStatusRaw === 'error') {
+    addError(
+      'answer',
+      '答案结构化错误',
+      'answer_status=error（JSON 解析/修复失败或结构化错误）',
+    )
+  }
+  if (jsonStatusString === 'failed') {
+    addError('json', 'JSON 解析/修复失败', 'json_status=failed')
   }
   if (Array.isArray(t.steps)) {
     for (const step of t.steps) {
@@ -394,19 +531,38 @@ export function normalizeDiagnostics(turn) {
       errors.length ||
       verification ||
       rawVerification ||
-      answerStatus ||
+      answerStatusRaw ||
+      claims !== null ||
+      citationCheck ||
       jsonStatus ||
+      requestCount !== null ||
+      qaTraceId ||
       (Array.isArray(t.steps) && t.steps.length),
   )
 
-  const jsonStatusText = jsonStatus
-    ? JSON.stringify(jsonStatus)
-    : '未返回（当前接口未暴露 JSON 解析 / 修复 / schema 校验状态）'
+  const jsonStatusText = jsonStatusString
+    ? jsonStatusLabel(jsonStatusString)
+    : jsonStatus && typeof jsonStatus === 'object'
+      ? JSON.stringify(jsonStatus)
+      : '未返回'
   const verificationText = verification
     ? `${verification.label}（${verification.status}）`
     : rawVerificationStatus
       ? `未识别的校验状态：${rawVerificationStatus}`
       : '未返回'
+  const citationCheckText = citationCheck
+    ? citationCheck.statusLabel
+    : '未返回'
+  const citationTableText = citationCheck
+    ? citationCheck.tableVerificationText
+    : '未返回'
+  const requestCountText =
+    requestCount === null
+      ? '未返回'
+      : requestCount === 0
+        ? '0（未调用模型）'
+        : `${requestCount} 次`
+  const qaTraceIdText = qaTraceId || '未返回'
 
   return {
     query: String(t.question || ''),
@@ -463,18 +619,52 @@ export function normalizeDiagnostics(turn) {
     sourceIds: {
       verified: verifiedSources,
       dropped: droppedSources,
+      citationDropped,
       candidateSourceIds,
       candidateSource,
+    },
+    answerStatus: {
+      raw: answerStatusRaw,
+      label: answerStatusText,
+      text: answerStatusText,
+    },
+    claims: {
+      present: claims !== null,
+      items: claims || [],
+      counts: {
+        supported: (claims || []).filter((c) => c.support === 'supported').length,
+        weak: (claims || []).filter((c) => c.support === 'weak').length,
+        unsupported: (claims || []).filter((c) => c.support === 'unsupported').length,
+      },
+    },
+    citationCheck: {
+      present: Boolean(citationCheck),
+      status: citationCheck ? citationCheck.status : '',
+      statusLabel: citationCheckText,
+      tableVerificationText: citationTableText,
+      droppedSourceIds: citationDropped,
+      claims: citationCheck ? citationCheck.claims : null,
+      raw: rawCitationCheck,
     },
     json: {
       verification,
       rawVerificationStatus,
       verificationText,
-      answerStatus,
+      answerStatus: answerStatusRaw,
+      answerStatusLabel: answerStatusText,
+      answerStatusText,
+      claims,
+      citationCheck,
+      citationCheckText,
+      citationTableText,
       jsonStatus,
       jsonStatusText,
+      requestCount,
+      requestCountText,
+      qaTraceId,
+      qaTraceIdText,
       note:
-        '现有字段只覆盖引用校验与回答状态；JSON 解析/修复/schema 校验状态未返回（proposal 待 A 批准后接入）',
+        '旧 verification 形状不变；新增 answer_status / claims / citation_check / json_status / request_count / qa_trace_id 缺失时显示"未返回"；qa_trace 全文不在产品界面展示',
     },
     errors,
     raw: {
@@ -484,7 +674,12 @@ export function normalizeDiagnostics(turn) {
       verification: rawVerification,
       sources: verifiedSources,
       dropped: droppedSources,
+      answer_status: answerStatusRaw,
+      claims,
+      citation_check: rawCitationCheck,
       json_status: jsonStatus,
+      request_count: requestCount,
+      qa_trace_id: qaTraceId || null,
       error: typeof t.error === 'string' ? t.error : '',
     },
   }
