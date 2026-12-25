@@ -153,3 +153,79 @@ def test_hybrid_dense_and_rerank_keep_only_leaf_windows(v2_on) -> None:
     assert any(
         c.chunk_level == "paragraph" and c.text == long_text for c in chunks
     )
+
+
+def test_active_only_fts_scores_independent_of_history_generations(v2_on) -> None:
+    from app import models
+
+    def build_two_gens(task_id: int, g1_text: str) -> int:
+        with SessionLocal() as db:
+            doc = seed_document(db, task_id=task_id)
+            blocks_g1 = [
+                block(f"h{i}", f"{g1_text} historical filler text. " * 6, "body")
+                for i in range(12)
+            ]
+            add_v2_artifact(db, doc, blocks_g1, version=1)
+            db.commit()
+            doc_id = doc.document_id
+        with SessionLocal() as db:
+            build_gen(db, doc_id)
+        with SessionLocal() as db:
+            old = db.query(models.ParseArtifact).filter(
+                models.ParseArtifact.document_id == doc_id,
+                models.ParseArtifact.is_current.is_(True),
+            ).one()
+            old.is_current = False
+            doc = db.get(models.Document, doc_id)
+            add_v2_artifact(
+                db,
+                doc,
+                [
+                    block(
+                        "a1",
+                        "targettoken active alpha content. " * 6,
+                        "body",
+                    )
+                ],
+                version=2,
+                is_current=True,
+            )
+            db.commit()
+        with SessionLocal() as db:
+            build_gen(db, doc_id)
+        return doc_id
+
+    doc_a = build_two_gens(130, "targettoken")
+    doc_b = build_two_gens(131, "otherword")
+    service = ChunksRetrievalService()
+    hits = {}
+    for doc_id in (doc_a, doc_b):
+        res = service.retrieve(
+            RetrievalQuery(
+                user_id=USER_ID,
+                query="targettoken",
+                mode="fts",
+                document_ids=[doc_id],
+                top_k=8,
+            )
+        )
+        assert res.items
+        assert all(h.generation == "g2" for h in res.items)
+        assert res.items[0].scores
+        hits[doc_id] = res.items[0].scores["fts"]
+    # 历史代 g1 是否含目标词不影响 active g2 的 bm25 语料统计
+    assert hits[doc_a] == pytest.approx(hits[doc_b], rel=1e-6)
+    # 显式 generation=g1 仍可查询历史代
+    explicit = service.retrieve(
+        RetrievalQuery(
+            user_id=USER_ID,
+            query="targettoken",
+            mode="fts",
+            document_ids=[doc_a],
+            generation="g1",
+            top_k=8,
+        )
+    )
+    assert explicit.items
+    assert all(h.generation == "g1" for h in explicit.items)
+    assert any("historical" in h.text for h in explicit.items)
