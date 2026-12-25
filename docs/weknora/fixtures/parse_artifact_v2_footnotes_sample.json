@@ -118,7 +118,10 @@
         "evidence_key": null,
         "protected_kinds": [],
         "char_start": 25,
-        "char_end": 41
+        "char_end": 41,
+        "block_id": "docx_p1_b1",
+        "caption_of_node_id": null,
+        "column": null
       },
       {
         "node_id": "n:2002:p1:2",
@@ -135,7 +138,10 @@
         "evidence_key": null,
         "protected_kinds": [],
         "char_start": 68,
-        "char_end": 89
+        "char_end": 89,
+        "block_id": "docx_p1_b2",
+        "caption_of_node_id": null,
+        "column": null
       },
       {
         "node_id": "n:2002:p1:3",
@@ -152,7 +158,10 @@
         "evidence_key": null,
         "protected_kinds": [],
         "char_start": 116,
-        "char_end": 131
+        "char_end": 131,
+        "block_id": "docx_p1_b3",
+        "caption_of_node_id": null,
+        "column": null
       },
       {
         "node_id": "n:2002:p1:4",
@@ -169,7 +178,10 @@
         "evidence_key": null,
         "protected_kinds": [],
         "char_start": 158,
-        "char_end": 200
+        "char_end": 200,
+        "block_id": "docx_p1_b4",
+        "caption_of_node_id": null,
+        "column": null
       },
       {
         "node_id": "n:2002:p1:5",
@@ -186,7 +198,10 @@
         "evidence_key": null,
         "protected_kinds": [],
         "char_start": 227,
-        "char_end": 268
+        "char_end": 268,
+        "block_id": "docx_p1_b5",
+        "caption_of_node_id": null,
+        "column": null
       },
       {
         "node_id": "n:2002:p1:6",
@@ -203,7 +218,10 @@
         "evidence_key": null,
         "protected_kinds": [],
         "char_start": 295,
-        "char_end": 313
+        "char_end": 313,
+        "block_id": "docx_p1_b6",
+        "caption_of_node_id": null,
+        "column": null
       }
     ],
     "outline": [

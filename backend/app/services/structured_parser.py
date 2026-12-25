@@ -1379,6 +1379,13 @@ def _reorder_two_column_items(
         center_y = (c[2] + c[4]) / 2.0
         band = sum(1 for f in full_sorted if (f[2] + f[4]) / 2.0 <= center_y)
         bands[band].append(c)
+    # 确认是双栏后才写 column provenance（左栏 0 / 右栏 1；通栏块 None）
+    for item, *_rest in left:
+        item["column"] = 0
+    for item, *_rest in right:
+        item["column"] = 1
+    for item, *_rest in full:
+        item["column"] = None
     out: list[dict] = []
     for k in range(len(full_sorted) + 1):
         seg = bands[k]
@@ -1511,14 +1518,15 @@ def _normalize_pymupdf(
                 block_type = "body"
             for issue in _check_bbox(bbox, rp.get("width"), rp.get("height")):
                 warnings.append(f"第 {page_no} 页第 {order} 块坐标异常：{issue}")
-            blocks.append(
-                {
-                    "block_id": item.get("block_id") or f"p{page_no - 1}_b{order}",
-                    "text": item.get("text") or "",
-                    "bbox": bbox,
-                    "block_type": block_type,
-                }
-            )
+            block_entry = {
+                "block_id": item.get("block_id") or f"p{page_no - 1}_b{order}",
+                "text": item.get("text") or "",
+                "bbox": bbox,
+                "block_type": block_type,
+            }
+            if item.get("column") is not None:
+                block_entry["column"] = item["column"]
+            blocks.append(block_entry)
         pages.append(
             {
                 "page": page_no,

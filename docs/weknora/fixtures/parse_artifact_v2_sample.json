@@ -297,7 +297,10 @@
         "evidence_key": null,
         "protected_kinds": [],
         "char_start": 25,
-        "char_end": 41
+        "char_end": 41,
+        "block_id": "docx_p1_b1",
+        "caption_of_node_id": null,
+        "column": null
       },
       {
         "node_id": "n:1001:p1:2",
@@ -316,7 +319,10 @@
         "evidence_key": null,
         "protected_kinds": [],
         "char_start": 68,
-        "char_end": 75
+        "char_end": 75,
+        "block_id": "docx_p1_b2",
+        "caption_of_node_id": null,
+        "column": null
       },
       {
         "node_id": "n:1001:p1:3",
@@ -338,7 +344,10 @@
           "link"
         ],
         "char_start": 102,
-        "char_end": 156
+        "char_end": 156,
+        "block_id": "docx_p1_b3",
+        "caption_of_node_id": null,
+        "column": null
       },
       {
         "node_id": "n:1001:p1:4",
@@ -359,7 +368,10 @@
           "code"
         ],
         "char_start": 183,
-        "char_end": 222
+        "char_end": 222,
+        "block_id": "docx_p1_b4",
+        "caption_of_node_id": null,
+        "column": null
       },
       {
         "node_id": "n:1001:p1:5",
@@ -380,7 +392,10 @@
           "table"
         ],
         "char_start": 249,
-        "char_end": 306
+        "char_end": 306,
+        "block_id": "docx_p1_b5",
+        "caption_of_node_id": null,
+        "column": null
       },
       {
         "node_id": "n:1001:p1:6",
@@ -401,7 +416,10 @@
           "table"
         ],
         "char_start": 333,
-        "char_end": 514
+        "char_end": 514,
+        "block_id": "docx_p1_b6",
+        "caption_of_node_id": null,
+        "column": null
       }
     ],
     "outline": [

@@ -168,7 +168,10 @@
         "evidence_key": null,
         "protected_kinds": [],
         "char_start": 25,
-        "char_end": 52
+        "char_end": 52,
+        "block_id": "p0_b1",
+        "caption_of_node_id": null,
+        "column": null
       },
       {
         "node_id": "n:2003:p1:2",
@@ -187,7 +190,10 @@
         "evidence_key": null,
         "protected_kinds": [],
         "char_start": 79,
-        "char_end": 100
+        "char_end": 100,
+        "block_id": "p0_b2",
+        "caption_of_node_id": null,
+        "column": null
       },
       {
         "node_id": "n:2003:p1:3",
@@ -206,7 +212,10 @@
         "evidence_key": null,
         "protected_kinds": [],
         "char_start": 127,
-        "char_end": 141
+        "char_end": 141,
+        "block_id": "p0_b3",
+        "caption_of_node_id": null,
+        "column": null
       },
       {
         "node_id": "n:2003:p1:4",
@@ -225,7 +234,10 @@
         "evidence_key": null,
         "protected_kinds": [],
         "char_start": 168,
-        "char_end": 189
+        "char_end": 189,
+        "block_id": "p0_b4",
+        "caption_of_node_id": null,
+        "column": null
       },
       {
         "node_id": "n:2003:p1:5",
@@ -244,7 +256,10 @@
         "evidence_key": null,
         "protected_kinds": [],
         "char_start": 216,
-        "char_end": 254
+        "char_end": 254,
+        "block_id": "p0_b5",
+        "caption_of_node_id": null,
+        "column": null
       },
       {
         "node_id": "n:2003:p1:6",
@@ -263,7 +278,10 @@
         "evidence_key": null,
         "protected_kinds": [],
         "char_start": 281,
-        "char_end": 336
+        "char_end": 336,
+        "block_id": "p0_b6",
+        "caption_of_node_id": null,
+        "column": null
       },
       {
         "node_id": "n:2003:p1:7",
@@ -282,7 +300,10 @@
         "evidence_key": null,
         "protected_kinds": [],
         "char_start": 363,
-        "char_end": 384
+        "char_end": 384,
+        "block_id": "p0_b7",
+        "caption_of_node_id": null,
+        "column": null
       },
       {
         "node_id": "n:2003:p1:8",
@@ -301,7 +322,10 @@
         "evidence_key": null,
         "protected_kinds": [],
         "char_start": 411,
-        "char_end": 425
+        "char_end": 425,
+        "block_id": "p0_b8",
+        "caption_of_node_id": null,
+        "column": null
       },
       {
         "node_id": "n:2003:p1:9",
@@ -320,7 +344,10 @@
         "evidence_key": null,
         "protected_kinds": [],
         "char_start": 452,
-        "char_end": 466
+        "char_end": 466,
+        "block_id": "p0_b9",
+        "caption_of_node_id": null,
+        "column": null
       }
     ],
     "outline": [
