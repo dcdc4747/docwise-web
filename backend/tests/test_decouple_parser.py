@@ -252,7 +252,15 @@ def _decouple_counts() -> dict[str, int]:
 
 
 def test_available_parsers_and_protocol() -> None:
-    assert available_parsers() == ["pymupdf", "ocr", "docling", "mineru", "vision"]
+    # W1-C3 注册 DOCX（契约 §1.4）
+    assert available_parsers() == [
+        "pymupdf",
+        "docx",
+        "ocr",
+        "docling",
+        "mineru",
+        "vision",
+    ]
     for name in available_parsers():
         parser = get_parser(name)
         assert isinstance(parser, Parser)
