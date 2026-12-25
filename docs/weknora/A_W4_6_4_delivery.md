@@ -69,7 +69,7 @@
 - 分布：answer_status answered 16 / partial 7 / insufficient_evidence 7 / error 0；citation_check supported 18 / partial 4 / unsupported 8。
 - 输出：`.weknora_w4_eval/out/eval30/w46_30_20261226_035518.json`；控制台日志 `out/eval30_console_be72a7e.log`。
 
-### 非 correct 题目（9 题）
+### 非 correct 题目（8 题：partial 1 + incorrect 7；22 correct + 1 partial + 7 incorrect = 30）
 
 | 题 | 类型 | doc | answer_status | citation | 判定 | 判定理由摘要 |
 |---|---|---|---|---|---|---|
@@ -83,7 +83,8 @@
 | S02-259 | T7 | D11 | answered | supported | partial | 时间顺序与任职答对，缺 MLIS 全称释义 |
 
 - 其中 5 题为模型 `insufficient_evidence` 诚实拒答但参考答案存在（042/067/113/179/232）：主要对应图表/公式/表格行在现有语料中缺失或残缺（旧语料无公式节点、无图块、部分表格行截断），属检索语料能力边界，非 JSON/链路故障。
-- S02-123/222 为推理/推导内容错误；S02-259 为缺术语释义的 partial。
+- S02-123/222 为推理/推导内容错误（incorrect 2）；S02-259 为缺术语释义的 partial（1）。
+- 计数更正：非 correct 共 **8 题** = 拒答 5 + 内容错 2 + partial 1（原写「9 题」为笔误；8 = 30 − 22，且与 1 partial + 7 incorrect 一致）。
 
 ## 5. 限制与说明
 
