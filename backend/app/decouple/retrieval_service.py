@@ -380,6 +380,11 @@ def result_to_legacy_ask(result: RetrievalResult) -> dict[str, Any]:
         "source_block_ids": [
             hit.legacy_block_id or hit.chunk_key for hit in hits if hit.legacy_block_id
         ],
+        # weknora-agent-v2 追加键（契约 §7 / §15.4；旧键形状不变）
+        "generation": result.generation,
+        "chunker_version": result.chunker_version,
+        "embedding_cache": dict(result.embedding_cache or {}),
+        "context_expanded": int(result.context_expanded or 0),
     }
 
 

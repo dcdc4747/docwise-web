@@ -486,3 +486,50 @@ def test_facade_optional_admin_methods_delegate_or_raise() -> None:
     )
     assert seen["edit"] == (3, False, "g2")
     assert new.list_chunks(user_id=1, document_id=1, limit=10).generation == "g2"
+
+
+def test_result_to_legacy_ask_adds_v2_keys() -> None:
+    from app.decouple.contracts import RetrievalHit, RetrievalResult
+    from app.decouple.retrieval_service import result_to_legacy_ask
+
+    result = RetrievalResult(
+        requested="auto",
+        used="chunk_hybrid_rerank",
+        generation="g2",
+        chunker_version="weknora-chunker-2.0.0",
+        embedding_cache={
+            "persisted": True,
+            "query_embed_calls": 1,
+            "candidate_total": 3,
+            "cache_hits": 3,
+            "cache_misses": 0,
+            "embedded_texts": 0,
+        },
+        context_expanded=2,
+        items=[
+            RetrievalHit(
+                chunk_key="chk2:1:g2:paragraph:1:1:aaaa",
+                document_id=1,
+                text="x",
+                legacy_block_id="p1_b1",
+            )
+        ],
+    )
+    legacy = result_to_legacy_ask(result)
+    # 旧键不变
+    assert legacy["mode"] == "hybrid"
+    assert legacy["retrieval"]["used"] == "chunk_hybrid_rerank"
+    assert legacy["source_block_ids"] == ["p1_b1"]
+    # v2 追加键
+    assert legacy["generation"] == "g2"
+    assert legacy["chunker_version"] == "weknora-chunker-2.0.0"
+    assert legacy["embedding_cache"]["query_embed_calls"] == 1
+    assert legacy["context_expanded"] == 2
+    # 默认/legacy 形状：追加键存在且为空值，旧键不受影响
+    plain = result_to_legacy_ask(
+        RetrievalResult(requested="auto", used="legacy_fts")
+    )
+    assert plain["generation"] is None
+    assert plain["chunker_version"] is None
+    assert plain["embedding_cache"] == {}
+    assert plain["context_expanded"] == 0
