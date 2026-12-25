@@ -265,6 +265,77 @@
           </ol>
         </section>
 
+        <section class="ask-diag-sec" aria-label="W4.7 拒答与证据诊断" data-role="diag-w47">
+          <h5 class="ask-diag-h">W4.7 拒答原因 / 证据等级 / 有效 claims / unresolved / 补召回</h5>
+          <dl class="ask-diag-grid">
+            <div>
+              <dt>拒答原因（现有字段推导）</dt>
+              <dd data-role="diag-refusal-reason">{{ view.w47.refusal.label }}</dd>
+            </div>
+            <div>
+              <dt>证据状态分布（evidence_status）</dt>
+              <dd data-role="diag-evidence-grades">
+                <template v-if="view.w47.evidenceGrades.present">
+                  <span
+                    v-for="entry in view.w47.evidenceGrades.entries"
+                    :key="entry.status"
+                    class="ask-diag-chip"
+                    :data-status="entry.status"
+                  >{{ entry.label }} × {{ entry.count }}</span>
+                </template>
+                <span v-else class="ask-diag-muted">未返回</span>
+              </dd>
+            </div>
+            <div>
+              <dt>有效 claims（support=supported）</dt>
+              <dd data-role="diag-valid-claims">{{ view.w47.validClaims.summaryText }}</dd>
+            </div>
+            <div>
+              <dt>unresolved（未覆盖查询要素 / 子问题）</dt>
+              <dd data-role="diag-unresolved">{{ view.w47.unresolved.text }}</dd>
+            </div>
+            <div>
+              <dt>补召回前后差异</dt>
+              <dd data-role="diag-supplemental-recall">{{ view.w47.supplementalRecall.text }}</dd>
+            </div>
+          </dl>
+          <p class="ask-diag-muted" data-role="diag-refusal-detail">{{ view.w47.refusal.detail }}</p>
+          <p class="ask-diag-muted" data-role="diag-evidence-grade-note">{{ view.w47.evidenceGrades.note }}</p>
+          <template v-if="view.w47.validClaims.present">
+            <p
+              v-if="view.w47.validClaims.sourceIds.length"
+              class="ask-diag-meta"
+              data-role="diag-valid-claim-sources"
+            >
+              <span>有效 claim 引用来源：</span>
+              <span
+                v-for="id in view.w47.validClaims.sourceIds"
+                :key="'vc' + id"
+                class="ask-diag-chip"
+              >{{ id }}</span>
+              <span v-if="view.w47.validClaims.unknownSourceIds.length" class="ask-diag-muted">
+                其中不在候选列表：{{ view.w47.validClaims.unknownSourceIds.join('、') }}
+              </span>
+            </p>
+            <p v-if="!view.w47.validClaims.items.length" class="ask-diag-muted" data-role="diag-valid-claims-empty">
+              没有 support=supported 的 claim（有效 claims 为 0）。
+            </p>
+            <ol v-else class="ask-diag-claims">
+              <li
+                v-for="(claim, idx) in view.w47.validClaims.items"
+                :key="'valid-' + (claim.claimId || idx)"
+                class="ask-diag-claim"
+                data-role="diag-valid-claim"
+              >
+                <p class="ask-diag-claim-text">
+                  {{ claim.claimId || `claim ${idx + 1}` }}：{{ claim.text || '未返回 claim 文本' }}
+                </p>
+              </li>
+            </ol>
+          </template>
+          <p class="ask-diag-muted" data-role="diag-w47-note">{{ view.w47.note }}</p>
+        </section>
+
         <section class="ask-diag-sec" aria-label="JSON 与结构化状态" data-role="diag-json">
           <h5 class="ask-diag-h">JSON / 结构化状态</h5>
           <dl class="ask-diag-grid">

@@ -73,6 +73,112 @@ export const JSON_STATUS_LABELS = {
   failed: 'JSON 解析/修复失败',
 }
 
+/** W4.7 拒答原因（前端按现有字段推导；权威细分原因待 A 冻结 refusal_reason）。 */
+export const REFUSAL_REASON_LABELS = {
+  not_refusal: '非拒答',
+  no_hit: '无命中（未调用模型）',
+  structured_error: '结构化错误（JSON 失败 / 空答案）',
+  no_valid_claim: '证据不足：无有效 claim',
+  claims_unsupported: '证据不足：claims 均不被支持',
+  model_insufficient: '证据不足：模型声明证据不足或校验判定',
+  partial: '部分回答（未拒答）',
+  unknown: '未返回 answer_status，无法判断',
+}
+
+/**
+ * 按现有字段推导拒答原因（**推导值，不是后端权威枚举**）：
+ * - `no_hit` / `error` / `insufficient_evidence` / `partial` / `answered`；
+ * - `insufficient_evidence` 再按 claims 细分：无 claims、全 unsupported、其余归模型/校验判定。
+ * 缺 `answer_status` 时返回 `unknown`，不猜测。
+ */
+export function deriveRefusalReason(input) {
+  const src = input && typeof input === 'object' ? input : {}
+  const status = String(src.answerStatus || '')
+  const claims = Array.isArray(src.claims) ? src.claims : null
+  const jsonStatus = String(src.jsonStatus || '')
+  const requestCount =
+    typeof src.requestCount === 'number' && Number.isFinite(src.requestCount)
+      ? src.requestCount
+      : null
+  const retrieval = src.retrieval && typeof src.retrieval === 'object' ? src.retrieval : null
+  const retrievalBits = []
+  if (retrieval) {
+    if (retrieval.degraded) {
+      retrievalBits.push(`检索降级（${retrieval.fallback_reason || '未给原因'}）`)
+    }
+    if (retrieval.error) retrievalBits.push(`检索错误：${retrieval.error}`)
+  }
+  const suffix = retrievalBits.length ? `；${retrievalBits.join('；')}` : ''
+  const base = (code, detail) => ({
+    code,
+    label: REFUSAL_REASON_LABELS[code] || REFUSAL_REASON_LABELS.unknown,
+    detail: `${detail}${suffix}`,
+    derived: true,
+  })
+
+  if (!status) {
+    return base(
+      'unknown',
+      '响应未返回 answer_status（旧响应，或 Agent 链路尚未透出结构化字段）；拒答原因需后端 refusal_reason 字段',
+    )
+  }
+  if (status === 'no_hit') {
+    return base(
+      'no_hit',
+      requestCount === 0
+        ? 'answer_status=no_hit 且 request_count=0：上下文无 direct 证据，未调用模型'
+        : 'answer_status=no_hit：上下文无 direct 证据',
+    )
+  }
+  if (status === 'error' || jsonStatus === 'failed') {
+    return base(
+      'structured_error',
+      `answer_status=${status}${jsonStatus ? ` / json_status=${jsonStatus}` : ''}：模型输出未通过结构化解析或为空`,
+    )
+  }
+  if (status === 'insufficient_evidence') {
+    if (claims === null) {
+      return base(
+        'model_insufficient',
+        'answer_status=insufficient_evidence；claims 未返回，无法进一步细分（模型声明证据不足或校验判定）',
+      )
+    }
+    if (!claims.length) {
+      return base('no_valid_claim', 'answer_status=insufficient_evidence 且 claims 为空：无有效 claim')
+    }
+    const unsupported = claims.filter((item) => item && item.support === 'unsupported').length
+    if (unsupported === claims.length) {
+      return base(
+        'claims_unsupported',
+        `answer_status=insufficient_evidence 且 ${claims.length} 条 claims 全部 unsupported`,
+      )
+    }
+    return base(
+      'model_insufficient',
+      `answer_status=insufficient_evidence（claims ${claims.length} 条，其中 unsupported ${unsupported} 条）：模型声明证据不足或校验判定`,
+    )
+  }
+  if (status === 'partial') {
+    const weak = claims ? claims.filter((item) => item && item.support === 'weak').length : 0
+    const unsupported = claims
+      ? claims.filter((item) => item && item.support === 'unsupported').length
+      : 0
+    return base(
+      'partial',
+      `answer_status=partial：部分回答${claims ? `（弱支持 ${weak} 条 / 不支持 ${unsupported} 条）` : ''}`,
+    )
+  }
+  if (status === 'answered') {
+    return base('not_refusal', 'answer_status=answered：已回答，非拒答')
+  }
+  return {
+    code: 'unknown',
+    label: `未识别的 answer_status：${status}`,
+    detail: `后端返回了未识别的 answer_status=${status}`,
+    derived: true,
+  }
+}
+
 export function answerStatusLabel(status) {
   const key = String(status || '')
   if (!key) return '未返回'
@@ -522,6 +628,51 @@ export function normalizeDiagnostics(turn) {
       ? Number(retrieval.context_expanded)
       : null
 
+  const refusal = deriveRefusalReason({
+    answerStatus: answerStatusRaw,
+    claims,
+    citationCheck,
+    jsonStatus: jsonStatusString,
+    requestCount,
+    retrieval,
+  })
+
+  const evidenceGradeCounts = new Map()
+  let evidenceGradeMissing = 0
+  for (const cand of candidates) {
+    if (!cand.evidenceStatus) {
+      evidenceGradeMissing += 1
+      continue
+    }
+    evidenceGradeCounts.set(
+      cand.evidenceStatus,
+      (evidenceGradeCounts.get(cand.evidenceStatus) || 0) + 1,
+    )
+  }
+  const evidenceGradeEntries = [...evidenceGradeCounts.entries()].map(([status, count]) => ({
+    status,
+    label: evidenceStatusLabel(status) || `未识别的证据状态：${status}`,
+    count,
+  }))
+
+  const claimItems = claims || []
+  const validClaimItems = claimItems.filter((item) => item.support === 'supported')
+  const weakClaimItems = claimItems.filter((item) => item.support === 'weak')
+  const unsupportedClaimItems = claimItems.filter((item) => item.support === 'unsupported')
+  const validClaimSourceIds = uniqueStrings(
+    validClaimItems.flatMap((item) => item.sourceBlockIds),
+  )
+  const validClaimSourcesKnown = candidateSourceIds.length
+    ? validClaimSourceIds.filter((id) => candidateSourceIds.includes(id))
+    : []
+  const validClaimSourcesUnknown = candidateSourceIds.length
+    ? validClaimSourceIds.filter((id) => !candidateSourceIds.includes(id))
+    : []
+  const validClaimsSummaryText =
+    claims === null
+      ? '未返回 claims[]'
+      : `有效 ${validClaimItems.length} 条 · 弱支持 ${weakClaimItems.length} 条 · 不支持 ${unsupportedClaimItems.length} 条（共 ${claimItems.length} 条）`
+
   const hasAny = Boolean(
     retrieval ||
       chunks.length ||
@@ -667,6 +818,43 @@ export function normalizeDiagnostics(turn) {
         '旧 verification 形状不变；新增 answer_status / claims / citation_check / json_status / request_count / qa_trace_id 缺失时显示"未返回"；qa_trace 全文不在产品界面展示',
     },
     errors,
+    w47: {
+      refusal,
+      evidenceGrades: {
+        entries: evidenceGradeEntries,
+        missingCount: evidenceGradeMissing,
+        present: evidenceGradeEntries.length > 0,
+        summaryText: evidenceGradeEntries.length
+          ? evidenceGradeEntries.map((entry) => `${entry.label} × ${entry.count}`).join('；')
+          : '未返回',
+        note: '以上为现有 evidence_status 分布（文字核验/视觉/OCR 等），不是 W4.7 上下文角色分级；direct/relation/parent/neighbor 角色等级与证据分级字段未返回（待 A 冻结 proposal P2）',
+      },
+      validClaims: {
+        present: claims !== null,
+        items: validClaimItems,
+        weak: weakClaimItems,
+        unsupported: unsupportedClaimItems,
+        counts: {
+          valid: validClaimItems.length,
+          weak: weakClaimItems.length,
+          unsupported: unsupportedClaimItems.length,
+        },
+        summaryText: validClaimsSummaryText,
+        sourceIds: validClaimSourceIds,
+        knownSourceIds: validClaimSourcesKnown,
+        unknownSourceIds: validClaimSourcesUnknown,
+      },
+      unresolved: {
+        present: false,
+        items: [],
+        text: '未返回（需后端 unresolved 字段：查询要素/子问题未覆盖项；见 D_W4_7_proposal.md P4）',
+      },
+      supplementalRecall: {
+        present: false,
+        text: '未返回（需后端补召回前后字段：触发条件、前后命中/新增来源；见 D_W4_7_proposal.md P5）',
+      },
+      note: 'W4.7 五项诊断中：拒答原因由现有字段推导（非权威枚举）；有效 claims 来自 claims[].support；证据等级仅现有 evidence_status 分布；unresolved 与补召回前后差异待 A 冻结新字段后接入。',
+    },
     raw: {
       retrieval,
       chunks,
