@@ -450,6 +450,9 @@ def _node_text(block: dict[str, Any], node_type: str, markdown: str) -> str:
         if latex:
             return str(latex).strip()
         return _one_line(text)
+    if node_type == "list_item" and markdown.strip():
+        # 列表标记（- / 1.）保留在节点 text 里，下游用 text 出块不丢标记
+        return _one_line(markdown)
     if text.strip():
         return _one_line(text)
     return _one_line(markdown)
@@ -538,7 +541,9 @@ def build_markdown_v2(
                     "heading_path": heading_path,
                     "parent_node_id": parent_node_id,
                     "table_key": (
-                        block.get("table_key") if node_type == "table" else None
+                        block.get("table_key")
+                        if node_type in ("table", "caption")
+                        else None
                     ),
                     "evidence_key": block.get("evidence_key") or None,
                     "protected_kinds": [],

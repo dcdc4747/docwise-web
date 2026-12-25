@@ -1,0 +1,446 @@
+{
+  "document_id": 2007,
+  "parser": "pymupdf",
+  "parser_version": "pymupdf-parser-1.0.0",
+  "version": 1,
+  "is_current": true,
+  "parent_artifact_id": null,
+  "parse_artifact_id": 20071,
+  "schema_version": "parse_artifact.v2",
+  "mode": "text-layer",
+  "status": "ok",
+  "page_count": 1,
+  "source_sha256": null,
+  "markdown": "<a id=\"n:2007:p1:1\"></a>\n# 双栏排版示例 Two-Column Layout\n\n<a id=\"n:2007:p1:2\"></a>\n## 1 引言 Introduction\n\n<a id=\"n:2007:p1:3\"></a>\n左栏正文：本文提出一种保留证据边界的切块方法。\n\n<a id=\"n:2007:p1:4\"></a>\n## 2 方法 Methods\n\n<a id=\"n:2007:p1:5\"></a>\nRight column: we keep protected regions intact.\n\n<a id=\"n:2007:p1:6\"></a>\n图 1 双栏示例 Two-column example",
+  "pages": [
+    {
+      "page": 1,
+      "width": null,
+      "height": null,
+      "markdown": "<a id=\"n:2007:p1:1\"></a>\n# 双栏排版示例 Two-Column Layout\n\n<a id=\"n:2007:p1:2\"></a>\n## 1 引言 Introduction\n\n<a id=\"n:2007:p1:3\"></a>\n左栏正文：本文提出一种保留证据边界的切块方法。\n\n<a id=\"n:2007:p1:4\"></a>\n## 2 方法 Methods\n\n<a id=\"n:2007:p1:5\"></a>\nRight column: we keep protected regions intact.\n\n<a id=\"n:2007:p1:6\"></a>\n图 1 双栏示例 Two-column example",
+      "blocks": [
+        {
+          "block_id": "p0_b1",
+          "block_type": "title",
+          "text": "双栏排版示例 Two-Column Layout",
+          "markdown": "# 双栏排版示例 Two-Column Layout",
+          "level": null,
+          "bbox": [
+            40.0,
+            40.0,
+            555.0,
+            70.0
+          ],
+          "table_key": null,
+          "source_channel": "text-layer"
+        },
+        {
+          "block_id": "p0_b2",
+          "block_type": "heading",
+          "text": "1 引言 Introduction",
+          "markdown": "## 1 引言 Introduction",
+          "level": null,
+          "bbox": [
+            40.0,
+            90.0,
+            285.0,
+            110.0
+          ],
+          "table_key": null,
+          "source_channel": "text-layer"
+        },
+        {
+          "block_id": "p0_b3",
+          "block_type": "paragraph",
+          "text": "左栏正文：本文提出一种保留证据边界的切块方法。",
+          "markdown": "左栏正文：本文提出一种保留证据边界的切块方法。",
+          "level": null,
+          "bbox": [
+            40.0,
+            115.0,
+            285.0,
+            200.0
+          ],
+          "table_key": null,
+          "source_channel": "text-layer"
+        },
+        {
+          "block_id": "p0_b4",
+          "block_type": "heading",
+          "text": "2 方法 Methods",
+          "markdown": "## 2 方法 Methods",
+          "level": null,
+          "bbox": [
+            310.0,
+            90.0,
+            555.0,
+            110.0
+          ],
+          "table_key": null,
+          "source_channel": "text-layer"
+        },
+        {
+          "block_id": "p0_b5",
+          "block_type": "paragraph",
+          "text": "Right column: we keep protected regions intact.",
+          "markdown": "Right column: we keep protected regions intact.",
+          "level": null,
+          "bbox": [
+            310.0,
+            115.0,
+            555.0,
+            200.0
+          ],
+          "table_key": null,
+          "source_channel": "text-layer"
+        },
+        {
+          "block_id": "p0_b6",
+          "block_type": "caption",
+          "text": "图 1 双栏示例 Two-column example",
+          "markdown": "图 1 双栏示例 Two-column example",
+          "level": null,
+          "bbox": [
+            310.0,
+            210.0,
+            555.0,
+            230.0
+          ],
+          "table_key": null,
+          "source_channel": "text-layer"
+        }
+      ],
+      "tables": [],
+      "formulas": [],
+      "headings": [
+        {
+          "block_id": "p0_b1",
+          "level": 1,
+          "text": "双栏排版示例 Two-Column Layout"
+        },
+        {
+          "block_id": "p0_b2",
+          "level": 2,
+          "text": "1 引言 Introduction"
+        },
+        {
+          "block_id": "p0_b4",
+          "level": 2,
+          "text": "2 方法 Methods"
+        }
+      ]
+    }
+  ],
+  "structure": {
+    "headings": [
+      {
+        "block_id": "p0_b1",
+        "level": 1,
+        "text": "双栏排版示例 Two-Column Layout"
+      },
+      {
+        "block_id": "p0_b2",
+        "level": 2,
+        "text": "1 引言 Introduction"
+      },
+      {
+        "block_id": "p0_b4",
+        "level": 2,
+        "text": "2 方法 Methods"
+      }
+    ],
+    "references": null,
+    "tables": [],
+    "images": [],
+    "nodes": [
+      {
+        "node_id": "n:2007:p1:1",
+        "node_type": "title",
+        "level": 1,
+        "text": "双栏排版示例 Two-Column Layout",
+        "markdown": "# 双栏排版示例 Two-Column Layout",
+        "page": 1,
+        "bbox": [
+          40.0,
+          40.0,
+          555.0,
+          70.0
+        ],
+        "anchor": "n:2007:p1:1",
+        "heading_path": [],
+        "parent_node_id": null,
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 25,
+        "char_end": 51
+      },
+      {
+        "node_id": "n:2007:p1:2",
+        "node_type": "heading",
+        "level": 2,
+        "text": "1 引言 Introduction",
+        "markdown": "## 1 引言 Introduction",
+        "page": 1,
+        "bbox": [
+          40.0,
+          90.0,
+          285.0,
+          110.0
+        ],
+        "anchor": "n:2007:p1:2",
+        "heading_path": [
+          "1 引言 Introduction"
+        ],
+        "parent_node_id": null,
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 78,
+        "char_end": 98
+      },
+      {
+        "node_id": "n:2007:p1:3",
+        "node_type": "paragraph",
+        "level": 0,
+        "text": "左栏正文：本文提出一种保留证据边界的切块方法。",
+        "markdown": "左栏正文：本文提出一种保留证据边界的切块方法。",
+        "page": 1,
+        "bbox": [
+          40.0,
+          115.0,
+          285.0,
+          200.0
+        ],
+        "anchor": "n:2007:p1:3",
+        "heading_path": [
+          "1 引言 Introduction"
+        ],
+        "parent_node_id": "n:2007:p1:2",
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 125,
+        "char_end": 148
+      },
+      {
+        "node_id": "n:2007:p1:4",
+        "node_type": "heading",
+        "level": 2,
+        "text": "2 方法 Methods",
+        "markdown": "## 2 方法 Methods",
+        "page": 1,
+        "bbox": [
+          310.0,
+          90.0,
+          555.0,
+          110.0
+        ],
+        "anchor": "n:2007:p1:4",
+        "heading_path": [
+          "2 方法 Methods"
+        ],
+        "parent_node_id": null,
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 175,
+        "char_end": 190
+      },
+      {
+        "node_id": "n:2007:p1:5",
+        "node_type": "paragraph",
+        "level": 0,
+        "text": "Right column: we keep protected regions intact.",
+        "markdown": "Right column: we keep protected regions intact.",
+        "page": 1,
+        "bbox": [
+          310.0,
+          115.0,
+          555.0,
+          200.0
+        ],
+        "anchor": "n:2007:p1:5",
+        "heading_path": [
+          "2 方法 Methods"
+        ],
+        "parent_node_id": "n:2007:p1:4",
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 217,
+        "char_end": 264
+      },
+      {
+        "node_id": "n:2007:p1:6",
+        "node_type": "caption",
+        "level": 0,
+        "text": "图 1 双栏示例 Two-column example",
+        "markdown": "图 1 双栏示例 Two-column example",
+        "page": 1,
+        "bbox": [
+          310.0,
+          210.0,
+          555.0,
+          230.0
+        ],
+        "anchor": "n:2007:p1:6",
+        "heading_path": [
+          "2 方法 Methods"
+        ],
+        "parent_node_id": "n:2007:p1:4",
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 291,
+        "char_end": 318
+      }
+    ],
+    "outline": [
+      {
+        "node_id": "n:2007:p1:1",
+        "level": 1,
+        "text": "双栏排版示例 Two-Column Layout",
+        "children": []
+      },
+      {
+        "node_id": "n:2007:p1:2",
+        "level": 2,
+        "text": "1 引言 Introduction",
+        "children": [
+          {
+            "node_id": "n:2007:p1:3",
+            "level": 0,
+            "text": "左栏正文：本文提出一种保留证据边界的切块方法。",
+            "children": []
+          }
+        ]
+      },
+      {
+        "node_id": "n:2007:p1:4",
+        "level": 2,
+        "text": "2 方法 Methods",
+        "children": [
+          {
+            "node_id": "n:2007:p1:5",
+            "level": 0,
+            "text": "Right column: we keep protected regions intact.",
+            "children": []
+          },
+          {
+            "node_id": "n:2007:p1:6",
+            "level": 0,
+            "text": "图 1 双栏示例 Two-column example",
+            "children": []
+          }
+        ]
+      }
+    ],
+    "markdown_doc": {
+      "schema_version": "markdown.v2",
+      "markdown": "<a id=\"n:2007:p1:1\"></a>\n# 双栏排版示例 Two-Column Layout\n\n<a id=\"n:2007:p1:2\"></a>\n## 1 引言 Introduction\n\n<a id=\"n:2007:p1:3\"></a>\n左栏正文：本文提出一种保留证据边界的切块方法。\n\n<a id=\"n:2007:p1:4\"></a>\n## 2 方法 Methods\n\n<a id=\"n:2007:p1:5\"></a>\nRight column: we keep protected regions intact.\n\n<a id=\"n:2007:p1:6\"></a>\n图 1 双栏示例 Two-column example",
+      "anchors": [
+        {
+          "anchor": "n:2007:p1:1",
+          "node_id": "n:2007:p1:1",
+          "page": 1,
+          "char_start": 25,
+          "char_end": 51
+        },
+        {
+          "anchor": "n:2007:p1:2",
+          "node_id": "n:2007:p1:2",
+          "page": 1,
+          "char_start": 78,
+          "char_end": 98
+        },
+        {
+          "anchor": "n:2007:p1:3",
+          "node_id": "n:2007:p1:3",
+          "page": 1,
+          "char_start": 125,
+          "char_end": 148
+        },
+        {
+          "anchor": "n:2007:p1:4",
+          "node_id": "n:2007:p1:4",
+          "page": 1,
+          "char_start": 175,
+          "char_end": 190
+        },
+        {
+          "anchor": "n:2007:p1:5",
+          "node_id": "n:2007:p1:5",
+          "page": 1,
+          "char_start": 217,
+          "char_end": 264
+        },
+        {
+          "anchor": "n:2007:p1:6",
+          "node_id": "n:2007:p1:6",
+          "page": 1,
+          "char_start": 291,
+          "char_end": 318
+        }
+      ],
+      "protected_regions": [],
+      "node_count": 6
+    }
+  },
+  "warnings": [],
+  "created_at": "2026-12-26T00:00:00+00:00",
+  "superseded_at": null,
+  "markdown_doc": {
+    "schema_version": "markdown.v2",
+    "markdown": "<a id=\"n:2007:p1:1\"></a>\n# 双栏排版示例 Two-Column Layout\n\n<a id=\"n:2007:p1:2\"></a>\n## 1 引言 Introduction\n\n<a id=\"n:2007:p1:3\"></a>\n左栏正文：本文提出一种保留证据边界的切块方法。\n\n<a id=\"n:2007:p1:4\"></a>\n## 2 方法 Methods\n\n<a id=\"n:2007:p1:5\"></a>\nRight column: we keep protected regions intact.\n\n<a id=\"n:2007:p1:6\"></a>\n图 1 双栏示例 Two-column example",
+    "anchors": [
+      {
+        "anchor": "n:2007:p1:1",
+        "node_id": "n:2007:p1:1",
+        "page": 1,
+        "char_start": 25,
+        "char_end": 51
+      },
+      {
+        "anchor": "n:2007:p1:2",
+        "node_id": "n:2007:p1:2",
+        "page": 1,
+        "char_start": 78,
+        "char_end": 98
+      },
+      {
+        "anchor": "n:2007:p1:3",
+        "node_id": "n:2007:p1:3",
+        "page": 1,
+        "char_start": 125,
+        "char_end": 148
+      },
+      {
+        "anchor": "n:2007:p1:4",
+        "node_id": "n:2007:p1:4",
+        "page": 1,
+        "char_start": 175,
+        "char_end": 190
+      },
+      {
+        "anchor": "n:2007:p1:5",
+        "node_id": "n:2007:p1:5",
+        "page": 1,
+        "char_start": 217,
+        "char_end": 264
+      },
+      {
+        "anchor": "n:2007:p1:6",
+        "node_id": "n:2007:p1:6",
+        "page": 1,
+        "char_start": 291,
+        "char_end": 318
+      }
+    ],
+    "protected_regions": [],
+    "node_count": 6
+  },
+  "parser_supports": [
+    "markdown_v2"
+  ]
+}

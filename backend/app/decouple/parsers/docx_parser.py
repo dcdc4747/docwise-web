@@ -21,6 +21,7 @@ from __future__ import annotations
 import hashlib
 import io
 import re
+import unicodedata
 import zipfile
 from pathlib import Path
 from typing import Any
@@ -76,8 +77,6 @@ _SKIP_WALK_TAGS = {
     "proofErr",
     "lastRenderedPageBreak",
     "fldChar",
-    "footnoteReference",
-    "endnoteReference",
     "pPr",
     "rPr",
     "sectPr",
@@ -265,6 +264,62 @@ def _run_fonts(p: ET.Element) -> list[str]:
     return fonts
 
 
+_FIGURE_CAPTION_RE = re.compile(
+    r"^\s*(?:figure|fig\.?|图)\s*([A-Za-z]?\.?\d+(?:\.\d+)?)(?![A-Za-z0-9.])",
+    re.IGNORECASE,
+)
+_CAPTION_SEP_CHARS = ".．:：,，、)]）】-—–(（"
+
+
+def _looks_like_caption_text(text: str | None) -> bool:
+    """无 Caption 样式时的保守题注识别（表题走 table_extractor；图注仅形状明确）。"""
+    raw = unicodedata.normalize("NFKC", str(text or "")).strip()
+    if not raw or len(raw) > 300:
+        return False
+    if table_extractor.parse_table_caption_info(raw):
+        return True
+    match = _FIGURE_CAPTION_RE.match(raw)
+    if not match:
+        return False
+    rest = raw[match.end():].lstrip()
+    if not rest:
+        return True
+    first = rest[0]
+    if first in _CAPTION_SEP_CHARS:
+        return True
+    if not first.isascii():
+        return True
+    return first.isupper()
+
+
+def _parse_footnotes(
+    zf: zipfile.ZipFile, styles: dict[str, dict[str, Any]]
+) -> dict[str, dict[str, str]]:
+    """读取 `word/footnotes.xml`：id → {text, markdown}（跳过 -1/0 分隔符）。"""
+    if "word/footnotes.xml" not in zf.namelist():
+        return {}
+    try:
+        root = ET.fromstring(zf.read("word/footnotes.xml"))
+    except ET.ParseError:
+        return {}
+    out: dict[str, dict[str, str]] = {}
+    for fn in root.findall(_w("footnote")):
+        fid = fn.get(_w("id")) or ""
+        if not fid.lstrip("-").isdigit() or int(fid) <= 0:
+            continue
+        texts: list[str] = []
+        mds: list[str] = []
+        for p in fn.findall(_w("p")):
+            info = analyze_paragraph(p, styles, warnings=[])
+            text = _one_line(info["plain"])
+            if text:
+                texts.append(text)
+                mds.append(info["md"].strip() or text)
+        if texts:
+            out[fid] = {"text": " ".join(texts), "markdown": " ".join(mds)}
+    return out
+
+
 def analyze_paragraph(
     p: ET.Element,
     styles: dict[str, dict[str, Any]],
@@ -304,11 +359,19 @@ def analyze_paragraph(
     outside_math: list[str] = []
     display_latex: list[str] = []
     images: list[str] = []
+    footnote_refs: list[str] = []
     state = {"page_break_after": False, "math_failed": False, "inline_math": False}
 
     def walk(node: ET.Element) -> None:
         tag = node.tag
         local = _local(tag)
+        if tag in (_w("footnoteReference"), _w("endnoteReference")):
+            fid = node.get(_w("id"))
+            if fid and fid.lstrip("-").isdigit() and int(fid) > 0:
+                footnote_refs.append(fid)
+                md_parts.append(f"[^{fid}]")
+                plain_parts.append(f"[{fid}]")
+            return
         if local in _SKIP_WALK_TAGS and tag.startswith(f"{{{W_NS}}}"):
             return
         if tag == _w("pPr") or tag == _w("rPr"):
@@ -393,6 +456,7 @@ def analyze_paragraph(
         "math_failed": state["math_failed"],
         "has_text": has_text,
         "fonts": _run_fonts(p),
+        "footnotes": footnote_refs,
     }
 
 
@@ -705,6 +769,7 @@ def parse_docx_bytes(
         styles = _parse_styles(zf)
         numbering = _parse_numbering(zf)
         rels = _parse_rels(zf)
+        footnotes = _parse_footnotes(zf, styles)
         body = root.find(_w("body"))
         if body is None:
             return failure_artifact(
@@ -722,6 +787,7 @@ def parse_docx_bytes(
             rels=rels,
             warnings=warns,
             sha=sha,
+            footnotes=footnotes,
         )
 
 
@@ -734,6 +800,7 @@ def _build_docx_artifact(
     rels: dict[str, dict[str, str]],
     warnings: list[str],
     sha: str | None,
+    footnotes: dict[str, dict[str, str]] | None = None,
 ) -> ParseArtifact:
     page = 1
     pages_blocks: dict[int, list[dict[str, Any]]] = {}
@@ -743,6 +810,9 @@ def _build_docx_artifact(
     table_counters: dict[int, int] = {}
     pending_code: dict[str, Any] | None = None
     pending_caption: dict[str, Any] | None = None
+    last_table: dict[str, Any] | None = None
+    page_footnotes: dict[int, list[str]] = {}
+    footnotes = footnotes or {}
 
     def emit(page_no: int, block: dict[str, Any]) -> dict[str, Any]:
         n = block_counters.get(page_no, 0) + 1
@@ -794,13 +864,16 @@ def _build_docx_artifact(
             seq = table_counters.get(page_no, 0) + 1
             table_counters[page_no] = seq
             caption_info = None
-            if pending_caption is not None:
+            bound_caption = None
+            if pending_caption is not None and pending_caption.get("table_number"):
                 caption_info = {
                     "caption": pending_caption["text"],
                     "table_number": pending_caption.get("table_number"),
                     "table_label": pending_caption.get("table_label"),
                     "caption_block_id": pending_caption.get("block_id"),
                 }
+                bound_caption = pending_caption.get("block")
+            pending_caption = None
             draft = parse_docx_table(
                 el,
                 document_id=document.document_id,
@@ -811,12 +884,12 @@ def _build_docx_artifact(
                 numbering=numbering,
                 warnings=warnings,
             )
-            pending_caption = None
             if draft is None:
                 warnings.append(f"docx_empty_table: 第 {page_no} 页存在空表格，已跳过")
+                last_table = None
                 continue
             table_drafts.append(draft)
-            emit(
+            table_block = emit(
                 page_no,
                 {
                     "block_type": "table",
@@ -837,6 +910,9 @@ def _build_docx_artifact(
                     "parent_table_key": None,
                 },
             )
+            if bound_caption is not None:
+                bound_caption["table_key"] = draft["table_key"]
+            last_table = {"draft": draft, "block": table_block, "page": page_no}
             total_blocks += 1
             continue
 
@@ -895,6 +971,14 @@ def _build_docx_artifact(
         elif kind == "caption" and md_text:
             block_type = "caption"
             block_md = text
+        elif (
+            kind == "paragraph"
+            and md_text
+            and info["list"] is None
+            and _looks_like_caption_text(text)
+        ):
+            block_type = "caption"
+            block_md = text
         elif kind == "code" and md_text:
             block_type = "code"
         elif (
@@ -923,19 +1007,41 @@ def _build_docx_artifact(
 
         if block_type != "code":
             flush_code()
+        parsed_caption = (
+            table_extractor.parse_table_caption_info(text)
+            if block_type == "caption"
+            else None
+        )
+        bind_below = bool(
+            block_type == "caption"
+            and parsed_caption
+            and last_table is not None
+            and last_table["page"] == page_no
+            and not last_table["draft"].get("caption_block_id")
+        )
         if block_type == "caption":
-            parsed = table_extractor.parse_table_caption_info(text)
-            pending_caption = {
-                "text": text,
-                "table_number": parsed.get("table_id") if parsed else None,
-                "table_label": parsed.get("label") if parsed else None,
-                "block_id": None,
-            }
-            if pending_caption["table_number"] is None and not parsed:
-                # 图注/普通题注不绑定表格
-                pass
+            # 只有表题才挂到待绑定表；图注不绑定表格（避免把图注误当表题）；
+            # 紧跟在表后的表题走「表下方表题」绑定，不挂给下一个表
+            pending_caption = (
+                None
+                if bind_below
+                else (
+                    {
+                        "text": text,
+                        "table_number": parsed_caption.get("table_id"),
+                        "table_label": parsed_caption.get("label"),
+                        "block_id": None,
+                        "block": None,
+                    }
+                    if parsed_caption
+                    else None
+                )
+            )
+            if not bind_below and not parsed_caption:
+                last_table = None
         elif block_type != "table":
             pending_caption = None
+            last_table = None
 
         # 段落中原样保留 markdown（含行内公式 $...$ / 列表标记等）
         block = {
@@ -949,13 +1055,71 @@ def _build_docx_artifact(
         emitted = emit(page_no, block)
         if block_type == "caption" and pending_caption is not None:
             pending_caption["block_id"] = emitted["block_id"]
+            pending_caption["block"] = emitted
+        elif bind_below and last_table is not None:
+            # 表题在表下方：绑定到紧邻的上一个表并回填表号/表键/题注
+            draft = last_table["draft"]
+            table_block = last_table["block"]
+            seq = table_counters.get(page_no, 1)
+            number = parsed_caption.get("table_id")
+            label = parsed_caption.get("label")
+            old_key = draft.get("table_key")
+            new_key = table_extractor.table_key_for(
+                document.document_id, page_no, seq, number
+            )
+            if new_key and new_key != old_key:
+                draft["table_key"] = new_key
+                table_block["table_key"] = new_key
+            draft["table_number"] = number
+            draft["table_label"] = label
+            draft["caption"] = text
+            draft["caption_text"] = text
+            draft["caption_block_id"] = emitted["block_id"]
+            table_block["table_number"] = number
+            table_block["table_label"] = label
+            table_block["caption"] = text
+            table_block["caption_block_id"] = emitted["block_id"]
+            table_block["caption_text"] = text
+            emitted["table_key"] = draft["table_key"]
+            last_table = None
+        if block_type == "footnote":
+            pass
+        if info.get("footnotes"):
+            page_footnotes.setdefault(page_no, []).extend(info["footnotes"])
         total_blocks += 1
         if info["page_break_after"]:
             flush_code()
             page += 1
             pending_caption = None
+            last_table = None
 
     flush_code()
+
+    # 页脚注：按引用页追加到页末（node_type=footnote；不改正文顺序）
+    for page_no in sorted(page_footnotes):
+        seen_refs: set[str] = set()
+        for fid in page_footnotes[page_no]:
+            if fid in seen_refs:
+                continue
+            seen_refs.add(fid)
+            fn = footnotes.get(fid)
+            if not fn:
+                warnings.append(
+                    f"docx_footnote_missing: 第 {page_no} 页引用脚注 {fid} 未找到内容"
+                )
+                continue
+            emit(
+                page_no,
+                {
+                    "block_type": "footnote",
+                    "text": f"[{fid}] {fn['text']}",
+                    "markdown": f"[^{fid}]: {fn['markdown']}",
+                    "level": None,
+                    "bbox": None,
+                    "table_key": None,
+                },
+            )
+            total_blocks += 1
 
     if total_blocks == 0 and not table_drafts:
         return failure_artifact(

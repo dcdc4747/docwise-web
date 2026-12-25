@@ -31,7 +31,21 @@ _STAGE1_STATUS_MAP = {
     "unsupported": ParseStatus.UNAVAILABLE.value,
     "error": ParseStatus.ERROR.value,
 }
-_ALLOWED_BLOCK_TYPES = ("title", "heading", "caption", "body")
+_ALLOWED_BLOCK_TYPES = (
+    "title",
+    "heading",
+    "caption",
+    "body",
+    "paragraph",
+    "list",
+    "list_item",
+    "code",
+    "formula",
+    "figure",
+    "footnote",
+    "reference",
+    "other",
+)
 
 
 def iso_now() -> str:
@@ -255,17 +269,19 @@ def build_artifact_from_stage1(
             block_type = rb.get("block_type") or "body"
             if block_type not in _ALLOWED_BLOCK_TYPES:
                 block_type = "body"
-            blocks.append(
-                {
-                    "block_id": rb.get("block_id") or "",
-                    "text": rb.get("text") or "",
-                    "bbox": rb.get("bbox"),
-                    "block_type": block_type,
-                    "source_channel": channel,
-                    "table_key": None,
-                    "heading_path": [],
-                }
-            )
+            block_entry = {
+                "block_id": rb.get("block_id") or "",
+                "text": rb.get("text") or "",
+                "bbox": rb.get("bbox"),
+                "block_type": block_type,
+                "source_channel": channel,
+                "table_key": rb.get("table_key"),
+                "heading_path": [],
+            }
+            for extra_key in ("level", "markdown", "latex"):
+                if rb.get(extra_key) is not None:
+                    block_entry[extra_key] = rb.get(extra_key)
+            blocks.append(block_entry)
         caption_blocks = [b for b in blocks if b["block_type"] == "caption"]
         table_drafts = _build_table_drafts(
             document_id=document.document_id,
@@ -275,6 +291,17 @@ def build_artifact_from_stage1(
             channel=channel,
             v2=table_v2_enabled,
         )
+        # 表题块回填 table_key（供结构节点/下游把题注关联到表）
+        caption_keys = {
+            str(d.get("caption_block_id")): d.get("table_key")
+            for d in table_drafts
+            if d.get("caption_block_id") and d.get("table_key")
+        }
+        for block in blocks:
+            if block["block_type"] == "caption" and not block.get("table_key"):
+                mapped = caption_keys.get(str(block["block_id"]))
+                if mapped:
+                    block["table_key"] = mapped
         all_tables.extend(table_drafts)
         page_entries.append(
             {

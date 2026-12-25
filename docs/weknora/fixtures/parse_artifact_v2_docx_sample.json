@@ -1,0 +1,838 @@
+{
+  "document_id": 2005,
+  "parser": "docx",
+  "parser_version": "docx-parser-1.0.0",
+  "version": 1,
+  "is_current": true,
+  "parent_artifact_id": null,
+  "parse_artifact_id": 20051,
+  "schema_version": "parse_artifact.v2",
+  "mode": "docx",
+  "status": "ok",
+  "page_count": 2,
+  "source_sha256": "2aef467090e0a263d456754ee59eb1150eda209f0c321591d1860b6fe763d580",
+  "markdown": "<a id=\"n:2005:p1:1\"></a>\n# 通用文档解析样例 General Document\n\n<a id=\"n:2005:p1:2\"></a>\n# 1 引言 Introduction\n\n<a id=\"n:2005:p1:3\"></a>\n本文包含行内公式 $E=mc^2$ 与链接 [DocWise](https://example.org/docwise)。\n\n<a id=\"n:2005:p1:4\"></a>\n- 第一条：保留列表标记\n\n<a id=\"n:2005:p1:5\"></a>\n```\ndef greet(name):\n    return name\n```\n\n<a id=\"n:2005:p1:6\"></a>\n$$x^2+y^2=1$$\n\n<a id=\"n:2005:p1:7\"></a>\n## 2 结果 Results\n\n<a id=\"n:2005:p1:8\"></a>\nTable 1: 实验结果 Evaluation results\n\n<a id=\"n:2005:p1:9\"></a>\n| Method | Score |\n| --- | --- |\n| A | 0.91 |\n\n<a id=\"n:2005:p2:1\"></a>\nFigure 1: 流程示意 Flow overview\n\n<a id=\"n:2005:p2:2\"></a>\n跨页后的正文段落 after page break.",
+  "pages": [
+    {
+      "page": 1,
+      "width": null,
+      "height": null,
+      "markdown": "<a id=\"n:2005:p1:1\"></a>\n# 通用文档解析样例 General Document\n\n<a id=\"n:2005:p1:2\"></a>\n# 1 引言 Introduction\n\n<a id=\"n:2005:p1:3\"></a>\n本文包含行内公式 $E=mc^2$ 与链接 [DocWise](https://example.org/docwise)。\n\n<a id=\"n:2005:p1:4\"></a>\n- 第一条：保留列表标记\n\n<a id=\"n:2005:p1:5\"></a>\n```\ndef greet(name):\n    return name\n```\n\n<a id=\"n:2005:p1:6\"></a>\n$$x^2+y^2=1$$\n\n<a id=\"n:2005:p1:7\"></a>\n## 2 结果 Results\n\n<a id=\"n:2005:p1:8\"></a>\nTable 1: 实验结果 Evaluation results\n\n<a id=\"n:2005:p1:9\"></a>\n| Method | Score |\n| --- | --- |\n| A | 0.91 |",
+      "blocks": [
+        {
+          "block_type": "title",
+          "text": "通用文档解析样例 General Document",
+          "markdown": "# 通用文档解析样例 General Document",
+          "level": 1,
+          "bbox": null,
+          "table_key": null,
+          "block_id": "docx_p1_b1",
+          "source_channel": "docx"
+        },
+        {
+          "block_type": "heading",
+          "text": "1 引言 Introduction",
+          "markdown": "# 1 引言 Introduction",
+          "level": 1,
+          "bbox": null,
+          "table_key": null,
+          "block_id": "docx_p1_b2",
+          "source_channel": "docx"
+        },
+        {
+          "block_type": "paragraph",
+          "text": "本文包含行内公式 $E=mc^2$ 与链接 [DocWise](https://example.org/docwise)。",
+          "markdown": "本文包含行内公式 $E=mc^2$ 与链接 [DocWise](https://example.org/docwise)。",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "block_id": "docx_p1_b3",
+          "source_channel": "docx"
+        },
+        {
+          "block_type": "list_item",
+          "text": "第一条：保留列表标记",
+          "markdown": "- 第一条：保留列表标记",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "block_id": "docx_p1_b4",
+          "source_channel": "docx"
+        },
+        {
+          "block_type": "code",
+          "text": "def greet(name):\n    return name",
+          "markdown": "```\ndef greet(name):\n    return name\n```",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "block_id": "docx_p1_b5",
+          "source_channel": "docx"
+        },
+        {
+          "block_type": "formula",
+          "text": "x^2+y^2=1",
+          "markdown": "$$x^2+y^2=1$$",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "block_id": "docx_p1_b6",
+          "source_channel": "docx"
+        },
+        {
+          "block_type": "heading",
+          "text": "2 结果 Results",
+          "markdown": "## 2 结果 Results",
+          "level": 2,
+          "bbox": null,
+          "table_key": null,
+          "block_id": "docx_p1_b7",
+          "source_channel": "docx"
+        },
+        {
+          "block_type": "caption",
+          "text": "Table 1: 实验结果 Evaluation results",
+          "markdown": "Table 1: 实验结果 Evaluation results",
+          "level": null,
+          "bbox": null,
+          "table_key": "tbl:2005:1",
+          "block_id": "docx_p1_b8",
+          "source_channel": "docx"
+        },
+        {
+          "block_type": "table",
+          "text": "| Method | Score |\n| --- | --- |\n| A | 0.91 |",
+          "markdown": "| Method | Score |\n| --- | --- |\n| A | 0.91 |",
+          "level": null,
+          "bbox": null,
+          "table_key": "tbl:2005:1",
+          "table_number": "1",
+          "table_label": "Table 1",
+          "caption": "Table 1: 实验结果 Evaluation results",
+          "caption_block_id": "docx_p1_b8",
+          "header_rows": [
+            [
+              "Method",
+              "Score"
+            ]
+          ],
+          "rows": [
+            [
+              "A",
+              "0.91"
+            ]
+          ],
+          "n_rows": 1,
+          "n_cols": 2,
+          "quality": {
+            "trust": "structured_unverified",
+            "issues": []
+          },
+          "parent_table_key": null,
+          "block_id": "docx_p1_b9",
+          "source_channel": "docx"
+        }
+      ],
+      "tables": [
+        "tbl:2005:1",
+        "tbl:2005:1"
+      ],
+      "formulas": [],
+      "headings": [
+        {
+          "block_id": "docx_p1_b1",
+          "level": 1,
+          "text": "通用文档解析样例 General Document"
+        },
+        {
+          "block_id": "docx_p1_b2",
+          "level": 1,
+          "text": "1 引言 Introduction"
+        },
+        {
+          "block_id": "docx_p1_b7",
+          "level": 2,
+          "text": "2 结果 Results"
+        }
+      ]
+    },
+    {
+      "page": 2,
+      "width": null,
+      "height": null,
+      "markdown": "<a id=\"n:2005:p2:1\"></a>\nFigure 1: 流程示意 Flow overview\n\n<a id=\"n:2005:p2:2\"></a>\n跨页后的正文段落 after page break.",
+      "blocks": [
+        {
+          "block_type": "caption",
+          "text": "Figure 1: 流程示意 Flow overview",
+          "markdown": "Figure 1: 流程示意 Flow overview",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "block_id": "docx_p2_b1",
+          "source_channel": "docx"
+        },
+        {
+          "block_type": "paragraph",
+          "text": "跨页后的正文段落 after page break.",
+          "markdown": "跨页后的正文段落 after page break.",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "block_id": "docx_p2_b2",
+          "source_channel": "docx"
+        }
+      ],
+      "tables": [],
+      "formulas": [],
+      "headings": []
+    }
+  ],
+  "structure": {
+    "headings": [
+      {
+        "block_id": "docx_p1_b1",
+        "level": 1,
+        "text": "通用文档解析样例 General Document"
+      },
+      {
+        "block_id": "docx_p1_b2",
+        "level": 1,
+        "text": "1 引言 Introduction"
+      },
+      {
+        "block_id": "docx_p1_b7",
+        "level": 2,
+        "text": "2 结果 Results"
+      }
+    ],
+    "references": null,
+    "tables": [
+      {
+        "table_id": "docx_p1_t1",
+        "table_key": "tbl:2005:1",
+        "page": 1,
+        "table_number": "1",
+        "table_label": "Table 1",
+        "caption": "Table 1: 实验结果 Evaluation results",
+        "caption_block_id": "docx_p1_b8",
+        "bbox": null,
+        "header_rows": [
+          [
+            "Method",
+            "Score"
+          ]
+        ],
+        "rows": [
+          [
+            "A",
+            "0.91"
+          ]
+        ],
+        "raw_text": null,
+        "markdown": "| Method | Score |\n| --- | --- |\n| A | 0.91 |",
+        "n_rows": 1,
+        "n_cols": 2,
+        "source_channel": "docx",
+        "evidence_status": "unverified",
+        "quality": {
+          "trust": "structured_unverified",
+          "issues": []
+        },
+        "parent_table_key": null,
+        "has_spans": false,
+        "render_format": "gfm",
+        "gfm_markdown": "| Method | Score |\n| --- | --- |\n| A | 0.91 |",
+        "html_markdown": "<table>\n<thead>\n<tr>\n<th scope=\"col\">Method</th>\n<th scope=\"col\">Score</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>A</td>\n<td>0.91</td>\n</tr>\n</tbody>\n</table>",
+        "cell_spans": [],
+        "header_row_count": 1,
+        "caption_text": "Table 1: 实验结果 Evaluation results",
+        "v2_warnings": []
+      }
+    ],
+    "images": [],
+    "nodes": [
+      {
+        "node_id": "n:2005:p1:1",
+        "node_type": "title",
+        "level": 1,
+        "text": "通用文档解析样例 General Document",
+        "markdown": "# 通用文档解析样例 General Document",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:2005:p1:1",
+        "heading_path": [],
+        "parent_node_id": null,
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 25,
+        "char_end": 52
+      },
+      {
+        "node_id": "n:2005:p1:2",
+        "node_type": "heading",
+        "level": 1,
+        "text": "1 引言 Introduction",
+        "markdown": "# 1 引言 Introduction",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:2005:p1:2",
+        "heading_path": [
+          "1 引言 Introduction"
+        ],
+        "parent_node_id": null,
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 79,
+        "char_end": 98
+      },
+      {
+        "node_id": "n:2005:p1:3",
+        "node_type": "paragraph",
+        "level": 0,
+        "text": "本文包含行内公式 $E=mc^2$ 与链接 [DocWise](https://example.org/docwise)。",
+        "markdown": "本文包含行内公式 $E=mc^2$ 与链接 [DocWise](https://example.org/docwise)。",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:2005:p1:3",
+        "heading_path": [
+          "1 引言 Introduction"
+        ],
+        "parent_node_id": "n:2005:p1:2",
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [
+          "formula",
+          "link"
+        ],
+        "char_start": 125,
+        "char_end": 186
+      },
+      {
+        "node_id": "n:2005:p1:4",
+        "node_type": "list_item",
+        "level": 0,
+        "text": "- 第一条：保留列表标记",
+        "markdown": "- 第一条：保留列表标记",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:2005:p1:4",
+        "heading_path": [
+          "1 引言 Introduction"
+        ],
+        "parent_node_id": "n:2005:p1:2",
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 213,
+        "char_end": 225
+      },
+      {
+        "node_id": "n:2005:p1:5",
+        "node_type": "code",
+        "level": 0,
+        "text": "def greet(name):\n    return name",
+        "markdown": "```\ndef greet(name):\n    return name\n```",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:2005:p1:5",
+        "heading_path": [
+          "1 引言 Introduction"
+        ],
+        "parent_node_id": "n:2005:p1:2",
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [
+          "code"
+        ],
+        "char_start": 252,
+        "char_end": 292
+      },
+      {
+        "node_id": "n:2005:p1:6",
+        "node_type": "formula",
+        "level": 0,
+        "text": "x^2+y^2=1",
+        "markdown": "$$x^2+y^2=1$$",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:2005:p1:6",
+        "heading_path": [
+          "1 引言 Introduction"
+        ],
+        "parent_node_id": "n:2005:p1:2",
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [
+          "formula"
+        ],
+        "char_start": 319,
+        "char_end": 332
+      },
+      {
+        "node_id": "n:2005:p1:7",
+        "node_type": "heading",
+        "level": 2,
+        "text": "2 结果 Results",
+        "markdown": "## 2 结果 Results",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:2005:p1:7",
+        "heading_path": [
+          "1 引言 Introduction",
+          "2 结果 Results"
+        ],
+        "parent_node_id": "n:2005:p1:2",
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 359,
+        "char_end": 374
+      },
+      {
+        "node_id": "n:2005:p1:8",
+        "node_type": "caption",
+        "level": 0,
+        "text": "Table 1: 实验结果 Evaluation results",
+        "markdown": "Table 1: 实验结果 Evaluation results",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:2005:p1:8",
+        "heading_path": [
+          "1 引言 Introduction",
+          "2 结果 Results"
+        ],
+        "parent_node_id": "n:2005:p1:7",
+        "table_key": "tbl:2005:1",
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 401,
+        "char_end": 433
+      },
+      {
+        "node_id": "n:2005:p1:9",
+        "node_type": "table",
+        "level": 0,
+        "text": "| Method | Score | | --- | --- | | A | 0.91 |",
+        "markdown": "| Method | Score |\n| --- | --- |\n| A | 0.91 |",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:2005:p1:9",
+        "heading_path": [
+          "1 引言 Introduction",
+          "2 结果 Results"
+        ],
+        "parent_node_id": "n:2005:p1:7",
+        "table_key": "tbl:2005:1",
+        "evidence_key": null,
+        "protected_kinds": [
+          "table"
+        ],
+        "char_start": 460,
+        "char_end": 505
+      },
+      {
+        "node_id": "n:2005:p2:1",
+        "node_type": "caption",
+        "level": 0,
+        "text": "Figure 1: 流程示意 Flow overview",
+        "markdown": "Figure 1: 流程示意 Flow overview",
+        "page": 2,
+        "bbox": null,
+        "anchor": "n:2005:p2:1",
+        "heading_path": [
+          "1 引言 Introduction",
+          "2 结果 Results"
+        ],
+        "parent_node_id": "n:2005:p1:7",
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 532,
+        "char_end": 560
+      },
+      {
+        "node_id": "n:2005:p2:2",
+        "node_type": "paragraph",
+        "level": 0,
+        "text": "跨页后的正文段落 after page break.",
+        "markdown": "跨页后的正文段落 after page break.",
+        "page": 2,
+        "bbox": null,
+        "anchor": "n:2005:p2:2",
+        "heading_path": [
+          "1 引言 Introduction",
+          "2 结果 Results"
+        ],
+        "parent_node_id": "n:2005:p1:7",
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 587,
+        "char_end": 613
+      }
+    ],
+    "outline": [
+      {
+        "node_id": "n:2005:p1:1",
+        "level": 1,
+        "text": "通用文档解析样例 General Document",
+        "children": []
+      },
+      {
+        "node_id": "n:2005:p1:2",
+        "level": 1,
+        "text": "1 引言 Introduction",
+        "children": [
+          {
+            "node_id": "n:2005:p1:3",
+            "level": 0,
+            "text": "本文包含行内公式 $E=mc^2$ 与链接 [DocWise](https://example.org/docwise)。",
+            "children": []
+          },
+          {
+            "node_id": "n:2005:p1:4",
+            "level": 0,
+            "text": "- 第一条：保留列表标记",
+            "children": []
+          },
+          {
+            "node_id": "n:2005:p1:5",
+            "level": 0,
+            "text": "def greet(name):\n    return name",
+            "children": []
+          },
+          {
+            "node_id": "n:2005:p1:6",
+            "level": 0,
+            "text": "x^2+y^2=1",
+            "children": []
+          },
+          {
+            "node_id": "n:2005:p1:7",
+            "level": 2,
+            "text": "2 结果 Results",
+            "children": [
+              {
+                "node_id": "n:2005:p1:8",
+                "level": 0,
+                "text": "Table 1: 实验结果 Evaluation results",
+                "children": []
+              },
+              {
+                "node_id": "n:2005:p1:9",
+                "level": 0,
+                "text": "| Method | Score | | --- | --- | | A | 0.91 |",
+                "children": []
+              },
+              {
+                "node_id": "n:2005:p2:1",
+                "level": 0,
+                "text": "Figure 1: 流程示意 Flow overview",
+                "children": []
+              },
+              {
+                "node_id": "n:2005:p2:2",
+                "level": 0,
+                "text": "跨页后的正文段落 after page break.",
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "markdown_doc": {
+      "schema_version": "markdown.v2",
+      "markdown": "<a id=\"n:2005:p1:1\"></a>\n# 通用文档解析样例 General Document\n\n<a id=\"n:2005:p1:2\"></a>\n# 1 引言 Introduction\n\n<a id=\"n:2005:p1:3\"></a>\n本文包含行内公式 $E=mc^2$ 与链接 [DocWise](https://example.org/docwise)。\n\n<a id=\"n:2005:p1:4\"></a>\n- 第一条：保留列表标记\n\n<a id=\"n:2005:p1:5\"></a>\n```\ndef greet(name):\n    return name\n```\n\n<a id=\"n:2005:p1:6\"></a>\n$$x^2+y^2=1$$\n\n<a id=\"n:2005:p1:7\"></a>\n## 2 结果 Results\n\n<a id=\"n:2005:p1:8\"></a>\nTable 1: 实验结果 Evaluation results\n\n<a id=\"n:2005:p1:9\"></a>\n| Method | Score |\n| --- | --- |\n| A | 0.91 |\n\n<a id=\"n:2005:p2:1\"></a>\nFigure 1: 流程示意 Flow overview\n\n<a id=\"n:2005:p2:2\"></a>\n跨页后的正文段落 after page break.",
+      "anchors": [
+        {
+          "anchor": "n:2005:p1:1",
+          "node_id": "n:2005:p1:1",
+          "page": 1,
+          "char_start": 25,
+          "char_end": 52
+        },
+        {
+          "anchor": "n:2005:p1:2",
+          "node_id": "n:2005:p1:2",
+          "page": 1,
+          "char_start": 79,
+          "char_end": 98
+        },
+        {
+          "anchor": "n:2005:p1:3",
+          "node_id": "n:2005:p1:3",
+          "page": 1,
+          "char_start": 125,
+          "char_end": 186
+        },
+        {
+          "anchor": "n:2005:p1:4",
+          "node_id": "n:2005:p1:4",
+          "page": 1,
+          "char_start": 213,
+          "char_end": 225
+        },
+        {
+          "anchor": "n:2005:p1:5",
+          "node_id": "n:2005:p1:5",
+          "page": 1,
+          "char_start": 252,
+          "char_end": 292
+        },
+        {
+          "anchor": "n:2005:p1:6",
+          "node_id": "n:2005:p1:6",
+          "page": 1,
+          "char_start": 319,
+          "char_end": 332
+        },
+        {
+          "anchor": "n:2005:p1:7",
+          "node_id": "n:2005:p1:7",
+          "page": 1,
+          "char_start": 359,
+          "char_end": 374
+        },
+        {
+          "anchor": "n:2005:p1:8",
+          "node_id": "n:2005:p1:8",
+          "page": 1,
+          "char_start": 401,
+          "char_end": 433
+        },
+        {
+          "anchor": "n:2005:p1:9",
+          "node_id": "n:2005:p1:9",
+          "page": 1,
+          "char_start": 460,
+          "char_end": 505
+        },
+        {
+          "anchor": "n:2005:p2:1",
+          "node_id": "n:2005:p2:1",
+          "page": 2,
+          "char_start": 532,
+          "char_end": 560
+        },
+        {
+          "anchor": "n:2005:p2:2",
+          "node_id": "n:2005:p2:2",
+          "page": 2,
+          "char_start": 587,
+          "char_end": 613
+        }
+      ],
+      "protected_regions": [
+        {
+          "kind": "formula",
+          "region_id": "pr:n:2005:p1:3:1",
+          "node_id": "n:2005:p1:3",
+          "start": 134,
+          "end": 142,
+          "page": 1,
+          "table_key": null,
+          "text": "$E=mc^2$",
+          "inline": true
+        },
+        {
+          "kind": "link",
+          "region_id": "pr:n:2005:p1:3:2",
+          "node_id": "n:2005:p1:3",
+          "start": 147,
+          "end": 185,
+          "page": 1,
+          "table_key": null,
+          "text": "[DocWise](https://example.org/docwise)",
+          "inline": true
+        },
+        {
+          "kind": "code",
+          "region_id": "pr:n:2005:p1:5:1",
+          "node_id": "n:2005:p1:5",
+          "start": 252,
+          "end": 292,
+          "page": 1,
+          "table_key": null,
+          "text": "```\ndef greet(name):\n    return name\n```",
+          "inline": false
+        },
+        {
+          "kind": "formula",
+          "region_id": "pr:n:2005:p1:6:1",
+          "node_id": "n:2005:p1:6",
+          "start": 319,
+          "end": 332,
+          "page": 1,
+          "table_key": null,
+          "text": "$$x^2+y^2=1$$",
+          "inline": false
+        },
+        {
+          "kind": "table",
+          "region_id": "pr:n:2005:p1:9:1",
+          "node_id": "n:2005:p1:9",
+          "start": 460,
+          "end": 505,
+          "page": 1,
+          "table_key": "tbl:2005:1",
+          "text": "| Method | Score |\n| --- | --- |\n| A | 0.91 |",
+          "inline": false
+        }
+      ],
+      "node_count": 11
+    }
+  },
+  "warnings": [],
+  "created_at": "2026-12-26T00:00:00+00:00",
+  "superseded_at": null,
+  "markdown_doc": {
+    "schema_version": "markdown.v2",
+    "markdown": "<a id=\"n:2005:p1:1\"></a>\n# 通用文档解析样例 General Document\n\n<a id=\"n:2005:p1:2\"></a>\n# 1 引言 Introduction\n\n<a id=\"n:2005:p1:3\"></a>\n本文包含行内公式 $E=mc^2$ 与链接 [DocWise](https://example.org/docwise)。\n\n<a id=\"n:2005:p1:4\"></a>\n- 第一条：保留列表标记\n\n<a id=\"n:2005:p1:5\"></a>\n```\ndef greet(name):\n    return name\n```\n\n<a id=\"n:2005:p1:6\"></a>\n$$x^2+y^2=1$$\n\n<a id=\"n:2005:p1:7\"></a>\n## 2 结果 Results\n\n<a id=\"n:2005:p1:8\"></a>\nTable 1: 实验结果 Evaluation results\n\n<a id=\"n:2005:p1:9\"></a>\n| Method | Score |\n| --- | --- |\n| A | 0.91 |\n\n<a id=\"n:2005:p2:1\"></a>\nFigure 1: 流程示意 Flow overview\n\n<a id=\"n:2005:p2:2\"></a>\n跨页后的正文段落 after page break.",
+    "anchors": [
+      {
+        "anchor": "n:2005:p1:1",
+        "node_id": "n:2005:p1:1",
+        "page": 1,
+        "char_start": 25,
+        "char_end": 52
+      },
+      {
+        "anchor": "n:2005:p1:2",
+        "node_id": "n:2005:p1:2",
+        "page": 1,
+        "char_start": 79,
+        "char_end": 98
+      },
+      {
+        "anchor": "n:2005:p1:3",
+        "node_id": "n:2005:p1:3",
+        "page": 1,
+        "char_start": 125,
+        "char_end": 186
+      },
+      {
+        "anchor": "n:2005:p1:4",
+        "node_id": "n:2005:p1:4",
+        "page": 1,
+        "char_start": 213,
+        "char_end": 225
+      },
+      {
+        "anchor": "n:2005:p1:5",
+        "node_id": "n:2005:p1:5",
+        "page": 1,
+        "char_start": 252,
+        "char_end": 292
+      },
+      {
+        "anchor": "n:2005:p1:6",
+        "node_id": "n:2005:p1:6",
+        "page": 1,
+        "char_start": 319,
+        "char_end": 332
+      },
+      {
+        "anchor": "n:2005:p1:7",
+        "node_id": "n:2005:p1:7",
+        "page": 1,
+        "char_start": 359,
+        "char_end": 374
+      },
+      {
+        "anchor": "n:2005:p1:8",
+        "node_id": "n:2005:p1:8",
+        "page": 1,
+        "char_start": 401,
+        "char_end": 433
+      },
+      {
+        "anchor": "n:2005:p1:9",
+        "node_id": "n:2005:p1:9",
+        "page": 1,
+        "char_start": 460,
+        "char_end": 505
+      },
+      {
+        "anchor": "n:2005:p2:1",
+        "node_id": "n:2005:p2:1",
+        "page": 2,
+        "char_start": 532,
+        "char_end": 560
+      },
+      {
+        "anchor": "n:2005:p2:2",
+        "node_id": "n:2005:p2:2",
+        "page": 2,
+        "char_start": 587,
+        "char_end": 613
+      }
+    ],
+    "protected_regions": [
+      {
+        "kind": "formula",
+        "region_id": "pr:n:2005:p1:3:1",
+        "node_id": "n:2005:p1:3",
+        "start": 134,
+        "end": 142,
+        "page": 1,
+        "table_key": null,
+        "text": "$E=mc^2$",
+        "inline": true
+      },
+      {
+        "kind": "link",
+        "region_id": "pr:n:2005:p1:3:2",
+        "node_id": "n:2005:p1:3",
+        "start": 147,
+        "end": 185,
+        "page": 1,
+        "table_key": null,
+        "text": "[DocWise](https://example.org/docwise)",
+        "inline": true
+      },
+      {
+        "kind": "code",
+        "region_id": "pr:n:2005:p1:5:1",
+        "node_id": "n:2005:p1:5",
+        "start": 252,
+        "end": 292,
+        "page": 1,
+        "table_key": null,
+        "text": "```\ndef greet(name):\n    return name\n```",
+        "inline": false
+      },
+      {
+        "kind": "formula",
+        "region_id": "pr:n:2005:p1:6:1",
+        "node_id": "n:2005:p1:6",
+        "start": 319,
+        "end": 332,
+        "page": 1,
+        "table_key": null,
+        "text": "$$x^2+y^2=1$$",
+        "inline": false
+      },
+      {
+        "kind": "table",
+        "region_id": "pr:n:2005:p1:9:1",
+        "node_id": "n:2005:p1:9",
+        "start": 460,
+        "end": 505,
+        "page": 1,
+        "table_key": "tbl:2005:1",
+        "text": "| Method | Score |\n| --- | --- |\n| A | 0.91 |",
+        "inline": false
+      }
+    ],
+    "node_count": 11
+  },
+  "parser_supports": [
+    "markdown_v2",
+    "table_v2",
+    "docx"
+  ]
+}

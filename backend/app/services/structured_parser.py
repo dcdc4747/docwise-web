@@ -22,6 +22,7 @@ import hashlib
 import json
 import os
 import re
+import statistics
 import subprocess
 import tempfile
 import time
@@ -30,10 +31,25 @@ from pathlib import Path
 from ..blocktypes import classify_blocks
 from ..config import settings
 from ..engine.paths import engine_python
+from .evidence_coverage import filter_source_blocks
 
 SCHEMA_VERSION = "stage1.parse.v1"
 SUPPORTED_ENGINES = ("pymupdf", "docling", "mineru")
-_BLOCK_TYPES = ("title", "heading", "caption", "body")
+_BLOCK_TYPES = (
+    "title",
+    "heading",
+    "caption",
+    "body",
+    "paragraph",
+    "list",
+    "list_item",
+    "code",
+    "formula",
+    "figure",
+    "footnote",
+    "reference",
+    "other",
+)
 _STRUCTURED_TIMEOUT_SECONDS = 240.0
 _PYMUPDF_TIMEOUT_SECONDS = 600.0
 
@@ -475,9 +491,11 @@ def flatten(content, inline):
             parts.append(flatten(inner, inline) if inner is not None else "")
     return "".join(parts)
 
-KIND_MAP = {"paragraph_title": "heading", "title": "title", "header": "text", "footer": "text",
-            "page_number": "text", "figure": "figure", "image": "figure", "caption": "caption",
-            "list": "text", "table_caption": "caption", "figure_caption": "caption",
+KIND_MAP = {"paragraph_title": "heading", "title": "title", "header": "header", "footer": "footer",
+            "page_number": "page_number", "figure": "figure", "image": "figure", "caption": "caption",
+            "list": "list", "list_item": "list_item", "table_caption": "caption",
+            "figure_caption": "caption", "footnote": "footnote", "endnote": "footnote",
+            "code": "code", "code_block": "code",
             "equation": "formula", "formula": "formula", "table": "table"}
 
 def parse_page(parser, pdf_path, page_no):
@@ -842,19 +860,41 @@ def _check_bbox(bbox, width, height) -> list[str]:
     return issues
 
 
-def _map_block_type(label: str | None, kind: str | None) -> str:
-    label = (label or "").lower()
-    kind = (kind or "").lower()
+_DROPPED_LABELS = {
+    "header",
+    "footer",
+    "page_header",
+    "page_footer",
+    "page_number",
+    "page-number",
+}
+_FOOTNOTE_LABELS = {"footnote", "endnote"}
+_FIGURE_LABELS = {"figure", "picture", "image"}
+_LIST_LABELS = {"list", "list_item", "list-item"}
+_CODE_LABELS = {"code", "code_block", "codeblock"}
+
+
+def _map_block_type(label: str | None, kind: str | None) -> str | None:
+    """结构化引擎块类型映射；返回 None 表示页眉/页脚/页码（不进入正文）。"""
+    label = (label or "").strip().lower()
+    kind = (kind or "").strip().lower()
+    if label in _DROPPED_LABELS or kind in ("header", "footer", "page_number"):
+        return None
+    if label in _FOOTNOTE_LABELS or kind == "footnote":
+        return "footnote"
     if kind == "title" or label == "title":
         return "title"
     if kind == "heading" or label in ("section_header", "paragraph_title"):
         return "heading"
-    if kind == "caption" or label in (
-        "caption",
-        "footnote",
-        "table_caption",
-        "figure_caption",
-    ):
+    if label in ("table_caption", "figure_caption", "caption"):
+        return "caption"
+    if label in _FIGURE_LABELS or kind == "figure":
+        return "figure"
+    if label in _LIST_LABELS or kind in ("list", "list_item"):
+        return "list_item"
+    if label in _CODE_LABELS or kind == "code":
+        return "code"
+    if kind == "caption":
         return "caption"
     return "body"
 
@@ -1252,6 +1292,113 @@ def _normalize_pymupdf_tables(
     return tables, warnings
 
 
+_LIST_BULLET_RE = re.compile(r"^\s*(?:[-*•·▪◦]\s+)")
+_LIST_NUMBER_RE = re.compile(r"^\s*(?:\d{1,2}[.)、]\s+|[（(]\d{1,2}[）)]\s*)")
+_FOOTNOTE_START_RE = re.compile(
+    r"^\s*(?:\[\d{1,3}\]|\d{1,2}[.)]\s+|[¹²³⁴⁵⁶⁷⁸⁹⁰*†‡§])\s*\S"
+)
+_FOOTNOTE_SKIP_PREFIXES = ("参考文献", "references", "bibliography")
+
+
+def _looks_like_list_text(text: str | None) -> bool:
+    lines = [ln.strip() for ln in str(text or "").splitlines() if ln.strip()]
+    if not lines:
+        return False
+    if len(lines) >= 2 and all(
+        _LIST_BULLET_RE.match(line) or _LIST_NUMBER_RE.match(line)
+        for line in lines
+    ):
+        return True
+    return len(lines) == 1 and bool(_LIST_BULLET_RE.match(lines[0]))
+
+
+def _looks_like_footnote_text(
+    text: str | None, layout: dict | None, body_unit_h: float | None
+) -> bool:
+    raw = str(text or "").strip()
+    if not raw or len(raw) > 350:
+        return False
+    if raw.lower().startswith(_FOOTNOTE_SKIP_PREFIXES):
+        return False
+    if not _FOOTNOTE_START_RE.match(raw):
+        return False
+    if not isinstance(layout, dict):
+        return False
+    try:
+        y0 = float(layout.get("y0"))
+        page_h = float(layout.get("page_h") or 0)
+        unit_h = float(layout.get("unit_h") or 0)
+    except (TypeError, ValueError):
+        return False
+    if page_h <= 0 or y0 < 0.80 * page_h:
+        return False
+    if body_unit_h and unit_h and unit_h > body_unit_h * 0.95:
+        return False
+    return True
+
+
+def _reorder_two_column_items(
+    items: list[dict], width: float | None, *, is_ocr: bool
+) -> list[dict]:
+    """双栏页阅读顺序重排：左栏自上而下 → 右栏自上而下；通栏块作为分带边界。
+
+    只在版面信号明确（左右各 ≥2 块且纵向有重叠）时重排，否则原样返回。
+    """
+    if is_ocr or not width or width <= 0 or len(items) < 4:
+        return items
+    width = float(width)
+    mid = width / 2.0
+    tol = max(6.0, 0.03 * width)
+    coords: list[tuple[dict, float, float, float, float, int]] = []
+    for idx, item in enumerate(items):
+        layout = item.get("layout")
+        if not isinstance(layout, dict):
+            return items
+        try:
+            x0 = float(layout.get("x0"))
+            y0 = float(layout.get("y0"))
+            x1 = float(layout.get("x1"))
+            y1 = float(layout.get("y1"))
+        except (TypeError, ValueError):
+            return items
+        coords.append((item, x0, y0, x1, y1, idx))
+    left = [c for c in coords if c[3] <= mid + tol and not (c[1] < mid - tol and c[3] > mid + tol)]
+    right = [c for c in coords if c[1] >= mid - tol and c not in left]
+    full = [c for c in coords if c[1] < mid - tol and c[3] > mid + tol]
+    if len(left) < 2 or len(right) < 2:
+        return items
+    left_y0 = min(c[2] for c in left)
+    left_y1 = max(c[4] for c in left)
+    right_y0 = min(c[2] for c in right)
+    right_y1 = max(c[4] for c in right)
+    if min(left_y1, right_y1) - max(left_y0, right_y0) <= 0:
+        return items
+    full_sorted = sorted(full, key=lambda c: (c[2], c[1], c[5]))
+    bands: list[list[tuple]] = [[] for _ in range(len(full_sorted) + 1)]
+    for c in left + right:
+        center_y = (c[2] + c[4]) / 2.0
+        band = sum(1 for f in full_sorted if (f[2] + f[4]) / 2.0 <= center_y)
+        bands[band].append(c)
+    out: list[dict] = []
+    for k in range(len(full_sorted) + 1):
+        seg = bands[k]
+        if seg:
+            seg_left = sorted(
+                [c for c in seg if c in left], key=lambda c: (c[2], c[1], c[5])
+            )
+            seg_right = sorted(
+                [c for c in seg if c in right], key=lambda c: (c[2], c[1], c[5])
+            )
+            if seg_left and seg_right:
+                out.extend(c[0] for c in seg_left)
+                out.extend(c[0] for c in seg_right)
+            else:
+                out.extend(c[0] for c in sorted(seg, key=lambda c: (c[2], c[1], c[5])))
+        if k < len(full_sorted):
+            out.append(full_sorted[k][0])
+    return out
+
+
 def _normalize_pymupdf(
     payload: dict, selected: list[int] | None, extract_tables: bool = False
 ):
@@ -1271,6 +1418,36 @@ def _normalize_pymupdf(
                     "layout": rb.get("layout"),
                 }
             )
+    warnings: list[str] = []
+    if flat:
+        # 页眉/页脚/页码过滤（复用证据覆盖模块的边界区规则；主库/翻译线不改）
+        source = [
+            {
+                "page_index": int(item["_page"]) - 1,
+                "text": item["text"],
+                "layout": item["layout"] if isinstance(item["layout"], dict) else {},
+            }
+            for item in flat
+        ]
+        try:
+            kept, filtered = filter_source_blocks(source)
+        except Exception:  # noqa: BLE001 - 过滤失败退回原始块，不丢正文
+            kept, filtered = source, 0
+        if filtered:
+            kept_iter = iter(kept)
+            next_kept = next(kept_iter, None)
+            retained: list[dict] = []
+            for item in flat:
+                if next_kept is None:
+                    break
+                if (
+                    next_kept["page_index"] == int(item["_page"]) - 1
+                    and next_kept["text"] == item["text"]
+                ):
+                    retained.append(item)
+                    next_kept = next(kept_iter, None)
+            flat = retained
+            warnings.append(f"已过滤 {filtered} 个页眉/页脚/页码/无内容块（不进入正文）")
     if flat:
         try:
             classify_blocks(flat)
@@ -1281,7 +1458,6 @@ def _normalize_pymupdf(
     for item in flat:
         grouped.setdefault(item["_page"], []).append(item)
     pages: list[dict] = []
-    warnings: list[str] = []
     for rp in raw_pages:
         page_no = int(rp.get("page") or rp.get("page_no") or 1)
         if selected and page_no not in selected:
@@ -1294,8 +1470,29 @@ def _normalize_pymupdf(
             )
             warnings.extend(table_warnings)
             table_boxes = [t["bbox"] for t in tables if t.get("bbox")]
+        page_items = list(grouped.get(page_no, []))
+        body_units = [
+            float((it.get("layout") or {}).get("unit_h"))
+            for it in page_items
+            if isinstance(it.get("layout"), dict)
+            and (it.get("type") or "body") == "body"
+            and (it.get("layout") or {}).get("unit_h")
+        ]
+        body_unit_h = statistics.median(body_units) if body_units else None
+        for item in page_items:
+            block_type = item.get("type") or "body"
+            if block_type != "body":
+                continue
+            text = item.get("text") or ""
+            if _looks_like_list_text(text):
+                item["type"] = "list_item"
+            elif _looks_like_footnote_text(text, item.get("layout"), body_unit_h):
+                item["type"] = "footnote"
+        page_items = _reorder_two_column_items(
+            page_items, rp.get("width"), is_ocr=is_ocr
+        )
         blocks: list[dict] = []
-        for order, item in enumerate(grouped.get(page_no, [])):
+        for order, item in enumerate(page_items):
             layout = item.get("layout") or {}
             bbox = (
                 [layout.get("x0"), layout.get("y0"), layout.get("x1"), layout.get("y1")]
@@ -1376,6 +1573,7 @@ def _normalize_structured(
         blocks: list[dict] = []
         tables: list[dict] = []
         formulas: list[dict] = []
+        dropped_margin = 0
         for idx, rb in enumerate(rp.get("blocks") or []):
             kind = rb.get("kind") or "text"
             label = rb.get("label")
@@ -1448,13 +1646,21 @@ def _normalize_structured(
             text = (rb.get("text") or "").strip()
             if not text:
                 continue
+            mapped_type = _map_block_type(label, kind)
+            if mapped_type is None:
+                dropped_margin += 1
+                continue
             blocks.append(
                 {
                     "block_id": f"p{page_no - 1}_b{idx}",
                     "text": text,
                     "bbox": bbox,
-                    "block_type": _map_block_type(label, kind),
+                    "block_type": mapped_type,
                 }
+            )
+        if dropped_margin:
+            warnings.append(
+                f"{engine} 第 {page_no} 页已忽略 {dropped_margin} 个页眉/页脚/页码块（不进入正文）"
             )
         pages.append(
             {

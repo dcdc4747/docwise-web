@@ -33,6 +33,7 @@ from .contracts import (
     SourceLocator,
     Table,
 )
+from .parsers.markdown_builder import detect_heading_level
 from .parsers.table_extractor import resolve_header_rows
 
 BUILDER_NAME = "evidence-builder"
@@ -100,6 +101,7 @@ def _default_channel(artifact: Any) -> str:
         "mineru": SourceChannel.MINERU.value,
         "vision": SourceChannel.VISION.value,
         "docx": SourceChannel.DOCX.value,
+        "markdown": SourceChannel.TEXT_LAYER.value,
         "legacy-task-blocks": SourceChannel.LEGACY_TASK_BLOCKS.value,
     }
     if parser in mapping:
@@ -233,20 +235,11 @@ def looks_like_table_caption(text: str | None) -> bool:
 
 
 def _heading_level(text: str, explicit: Any) -> int | None:
+    """标题层级：显式 level 优先；否则与 markdown_builder 同口径（判不出返回 None）。"""
     level = _as_int(explicit)
     if level is not None and level >= 1:
         return level
-    raw = (text or "").strip()
-    match = _HEADING_NUM_RE.match(raw)
-    if match:
-        return match.group(1).count(".") + 1
-    if _CJK_PAREN_RE.match(raw):
-        return 2
-    if _CJK_NUM_RE.match(raw):
-        return 1
-    if _HEADING_LETTER_RE.match(raw):
-        return 1
-    return None
+    return detect_heading_level(text)
 
 
 def _to_table(
@@ -435,6 +428,52 @@ def _inherited_table_number(
     return None
 
 
+def _align_nodes(
+    artifact: Any, blocks: list[dict[str, Any]]
+) -> dict[str, dict[str, Any]]:
+    """把 `structure.nodes` 对齐到证据块（按页 + 归一化文本顺序匹配，容错少量跳块）。"""
+    structure = _get(artifact, "structure")
+    if not isinstance(structure, dict):
+        return {}
+    nodes = structure.get("nodes")
+    if not isinstance(nodes, list) or not nodes:
+        return {}
+
+    def _norm(value: Any) -> str:
+        return " ".join(str(value or "").split())
+
+    by_page: dict[int, list[dict[str, Any]]] = {}
+    for node in nodes:
+        if not isinstance(node, dict):
+            continue
+        page = _as_int(node.get("page"))
+        if page is None:
+            continue
+        by_page.setdefault(page, []).append(node)
+    aligned: dict[str, dict[str, Any]] = {}
+    for page, page_nodes in by_page.items():
+        page_blocks = [it for it in blocks if int(it["page"]) == page]
+        if not page_blocks:
+            continue
+        cursor = 0
+        for node in page_nodes:
+            if cursor >= len(page_blocks):
+                break
+            ntext = _norm(node.get("text"))
+            nmd = _norm(node.get("markdown"))
+            found: int | None = None
+            for j in range(cursor, min(len(page_blocks), cursor + 4)):
+                btext = _norm(page_blocks[j]["text"])
+                if btext and (btext == ntext or btext == nmd):
+                    found = j
+                    break
+            if found is None:
+                continue
+            aligned[page_blocks[found]["evidence_key"]] = node
+            cursor = found + 1
+    return aligned
+
+
 class EvidenceBuilder:
     """ParseArtifact + Table → Evidence[]（契约 §10 EvidenceBuilder 协议）。"""
 
@@ -517,6 +556,12 @@ class EvidenceBuilder:
 
         block_by_id = {
             item["block_id"]: item for item in blocks if item["block_id"]
+        }
+        aligned_nodes = _align_nodes(artifact, blocks)
+        node_ev_keys = {
+            str(node.get("node_id")): ev_key
+            for ev_key, node in aligned_nodes.items()
+            if node.get("node_id")
         }
 
         # 结构标题表（structure.headings 优先于页级 headings）
@@ -776,7 +821,13 @@ class EvidenceBuilder:
             block_id = item["block_id"]
             block_type = str(_get(block, "block_type") or "body")
             entry = structure_entries.get(block_id) if block_id else None
-            is_heading = block_type in ("title", "heading") or entry is not None
+            node = aligned_nodes.get(item["evidence_key"])
+            node_type = str(_get(node or {}, "node_type") or "")
+            is_heading = (
+                block_type in ("title", "heading")
+                or entry is not None
+                or node_type in ("title", "heading")
+            )
             page = item["page"]
             channel = (
                 _norm_channel(_get(block, "source_channel")) or default_channel
@@ -790,24 +841,29 @@ class EvidenceBuilder:
             if is_heading:
                 heading_text = (
                     str(_get(entry or {}, "text") or "").strip()
+                    or str(_get(node or {}, "text") or "").strip()
                     or item["text"].strip()
                 )
                 level = _heading_level(
                     heading_text,
                     _get(entry or {}, "level", None)
-                    or _get(block, "level", None),
+                    or _get(block, "level", None)
+                    or _get(node or {}, "level", None),
                 )
                 if level is None:
                     level = heading_stack[-1]["level"] if heading_stack else 1
-                if block_type == "title":
+                if block_type == "title" or node_type == "title":
                     level = 0
                 while heading_stack and heading_stack[-1]["level"] >= level:
                     heading_stack.pop()
                 struct_path = _get(entry or {}, "heading_path")
+                node_path = _get(node or {}, "heading_path")
                 if isinstance(struct_path, (list, tuple)) and struct_path:
                     heading_path = [str(x) for x in struct_path]
+                elif isinstance(node_path, (list, tuple)):
+                    heading_path = [str(x) for x in node_path if str(x).strip()]
                 elif not heading_path:
-                    if block_type == "title":
+                    if block_type == "title" or node_type == "title":
                         heading_path = []
                     else:
                         heading_path = [
@@ -818,6 +874,9 @@ class EvidenceBuilder:
                 parent_key = (
                     heading_stack[-1]["evidence_key"] if heading_stack else None
                 )
+                node_parent = _get(node or {}, "parent_node_id")
+                if node_parent and str(node_parent) in node_ev_keys:
+                    parent_key = node_ev_keys[str(node_parent)]
                 heading_stack.append(
                     {
                         "level": level,
@@ -826,7 +885,10 @@ class EvidenceBuilder:
                     }
                 )
             else:
-                if not heading_path:
+                node_path = _get(node or {}, "heading_path")
+                if isinstance(node_path, (list, tuple)) and node_path:
+                    heading_path = [str(x) for x in node_path if str(x).strip()]
+                elif not heading_path:
                     heading_path = [
                         str(entry_["text"])
                         for entry_ in heading_stack
@@ -835,6 +897,9 @@ class EvidenceBuilder:
                 parent_key = (
                     heading_stack[-1]["evidence_key"] if heading_stack else None
                 )
+                node_parent = _get(node or {}, "parent_node_id")
+                if node_parent and str(node_parent) in node_ev_keys:
+                    parent_key = node_ev_keys[str(node_parent)]
 
             pair = block_table.get(item["evidence_key"])
             table = pair[0] if pair else None
