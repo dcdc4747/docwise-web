@@ -372,6 +372,7 @@ def build_artifact_from_stage1(
                 continue
             fid = rf.get("block_id") or f"p{page_no - 1}_f{fidx}"
             latex = rf.get("latex")
+            raw_text = rf.get("text") or latex or ""
             formulas.append(
                 {
                     "block_id": fid,
@@ -383,7 +384,7 @@ def build_artifact_from_stage1(
             extras.append(
                 {
                     "block_id": fid,
-                    "text": latex or "",
+                    "text": raw_text,
                     "bbox": rf.get("bbox"),
                     "block_type": "formula",
                     "source_channel": channel,

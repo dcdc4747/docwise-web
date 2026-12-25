@@ -162,7 +162,7 @@ def page_tables(pg, page_no):
     try:
         finder = pg.find_tables()
     except Exception:
-        return out
+        finder = None
     for raw in getattr(finder, "tables", []) or []:
         try:
             rows = [[_cell_text(c) for c in row] for row in (raw.extract() or [])]
@@ -187,6 +187,38 @@ def page_tables(pg, page_no):
         out.append({"table_id": f"p{page_no - 1}_t{len(out)}", "bbox": bbox,
                     "raw_rows": rows, "header_names": header_names,
                     "header_external": header_external})
+    return out
+
+def block_spans(pg):
+    """逐块保留 span 级字体/字号/基线信息（与 extract_blocks._page_blocks 同序）。"""
+    out = []
+    for block in pg.get_text("dict")["blocks"]:
+        if block.get("type") != 0:
+            continue
+        lines = []
+        spans = []
+        for line in block["lines"]:
+            line_text = "".join(span["text"] for span in line["spans"])
+            if line_text.strip():
+                lines.append(line_text)
+            spans.extend(span for span in line["spans"] if span["text"].strip())
+        if not lines or not spans:
+            continue
+        text = extract_blocks._join_lines([ln.strip() for ln in lines if ln.strip()])
+        if not text:
+            continue
+        items = []
+        for span in spans:
+            origin = span.get("origin") or [0.0, 0.0]
+            items.append({
+                "text": span.get("text") or "",
+                "font": span.get("font") or "",
+                "size": round(float(span.get("size") or 0.0), 2),
+                "flags": int(span.get("flags") or 0),
+                "bbox": [round(float(v), 1) for v in (span.get("bbox") or [])],
+                "origin_y": round(float(origin[1]), 2),
+            })
+        out.append(items)
     return out
 
 def main():
@@ -214,17 +246,26 @@ def main():
             for p in sel:
                 pg = doc.load_page(p - 1)
                 blocks = []
-                for raw in extract_blocks._page_blocks(pg, p - 1):
+                raw_blocks = extract_blocks._page_blocks(pg, p - 1)
+                span_lists = block_spans(pg)
+                if len(span_lists) != len(raw_blocks):
+                    span_lists = [None] * len(raw_blocks)
+                for raw, spans in zip(raw_blocks, span_lists):
                     lay = raw.get("layout") or {}
                     bbox = [lay.get("x0"), lay.get("y0"), lay.get("x1"), lay.get("y1")] \
                         if all(k in lay for k in ("x0", "y0", "x1", "y1")) else None
                     blocks.append({"block_id": raw["block_id"], "text": raw["text"],
-                                   "layout": lay or None, "bbox": bbox})
+                                   "layout": lay or None, "bbox": bbox, "spans": spans})
                 if blocks:
                     any_text = True
                 entry = {"page": p, "width": rects[p][0], "height": rects[p][1], "blocks": blocks}
                 if want_tables:
                     entry["tables"] = page_tables(pg, p)
+                    entry["words"] = [
+                        [round(float(w[0]), 1), round(float(w[1]), 1),
+                         round(float(w[2]), 1), round(float(w[3]), 1), str(w[4])]
+                        for w in pg.get_text("words")
+                    ]
                 raw_pages.append(entry)
             if not any_text:
                 out["mode"] = "ocr"
@@ -1076,16 +1117,11 @@ def detect_table_header_rows(rows) -> tuple[list[list[str]], list[list[str]]]:
         return [], grid
     if len(grid) < 2 or not _row_header_like(first):
         return [], grid
-    if not _row_has_numeric(grid[1]):
-        return [], grid
     header_count = 1
-    while header_count < len(grid) - 1 and _row_header_like(grid[header_count]):
-        nxt = header_count + 1
-        while nxt < len(grid) and _row_header_like(grid[nxt]):
-            nxt += 1
-        if nxt < len(grid) and _row_has_numeric(grid[nxt]):
-            header_count = nxt
-        break
+    while header_count < len(grid) and _row_header_like(grid[header_count]):
+        header_count += 1
+    if header_count >= len(grid) or not _row_has_numeric(grid[header_count]):
+        return [], grid
     return grid[:header_count], grid[header_count:]
 
 
@@ -1188,11 +1224,12 @@ def normalize_table_grid(
         and non_empty
         and numeric * 2 < len(non_empty)
         and _row_header_like(first)
-        and _row_has_numeric(grid[1])
     ):
-        header_rows = [first]
-        header_source = "heuristic"
-        rows = grid[1:]
+        hr, rr = detect_table_header_rows(grid)
+        if hr:
+            header_rows = hr
+            header_source = "heuristic"
+            rows = rr
 
     # 多行表头扩展（仅当表头已成立且不是外部表头；后续必须存在数字数据行）
     if header_rows and header_source != "external":
@@ -1406,6 +1443,479 @@ def _reorder_two_column_items(
     return out
 
 
+
+# ---------------------------------------------------------------------------
+# W4.7：公式保真（span 级字体/上下标 → LaTeX）与无框线文字表格重建
+# ---------------------------------------------------------------------------
+
+_MATH_FONT_RE = re.compile(
+    r"(CMMI|CMSY|CMEX|MSBM|MSAM|MTMI|MTSY|MTEX|STIX|Euclid|Symbol|CambriaMath|"
+    r"LatinModernMath|LMMath|XITS|Asana|DejaVuMath)",
+    re.IGNORECASE,
+)
+_GREEK_LATEX = {
+    "α": r"\alpha", "β": r"\beta", "γ": r"\gamma", "δ": r"\delta",
+    "ε": r"\epsilon", "ϵ": r"\epsilon", "ζ": r"\zeta", "η": r"\eta",
+    "θ": r"\theta", "ϑ": r"\vartheta", "ι": r"\iota", "κ": r"\kappa",
+    "λ": r"\lambda", "μ": r"\mu", "ν": r"\nu", "ξ": r"\xi",
+    "π": r"\pi", "ρ": r"\rho", "σ": r"\sigma", "ς": r"\varsigma",
+    "τ": r"\tau", "υ": r"\upsilon", "φ": r"\phi", "ϕ": r"\phi",
+    "χ": r"\chi", "ψ": r"\psi", "ω": r"\omega",
+    "Γ": r"\Gamma", "Δ": r"\Delta", "Θ": r"\Theta", "Λ": r"\Lambda",
+    "Ξ": r"\Xi", "Π": r"\Pi", "Σ": r"\Sigma", "Υ": r"\Upsilon",
+    "Φ": r"\Phi", "Ψ": r"\Psi", "Ω": r"\Omega",
+}
+_MATH_OP_LATEX = {
+    "−": "-", "–": "-", "×": r"\times", "·": r"\cdot", "⋅": r"\cdot",
+    "≤": r"\le", "≥": r"\ge", "≠": r"\ne", "≡": r"\equiv", "≈": r"\approx",
+    "∈": r"\in", "∉": r"\notin", "∋": r"\ni", "⊂": r"\subset", "⊆": r"\subseteq",
+    "∑": r"\sum", "∏": r"\prod", "∫": r"\int", "√": r"\sqrt", "∥": r"\|",
+    "∞": r"\infty", "→": r"\to", "←": r"\leftarrow", "↔": r"\leftrightarrow",
+    "±": r"\pm", "∓": r"\mp", "∼": r"\sim", "∂": r"\partial", "∇": r"\nabla",
+    "⟨": r"\langle", "⟩": r"\rangle", "ℏ": r"\hbar", "ℓ": r"\ell",
+    "…": r"\ldots", "′": "'", "″": "''", "°": r"^{\circ}",
+}
+_SUPERSCRIPTS = {
+    "⁰": "0", "¹": "1", "²": "2", "³": "3", "⁴": "4", "⁵": "5",
+    "⁶": "6", "⁷": "7", "⁸": "8", "⁹": "9", "⁺": "+", "⁻": "-",
+    "⁼": "=", "⁽": "(", "⁾": ")", "ⁿ": "n", "ⁱ": "i",
+}
+_SUBSCRIPTS = {
+    "₀": "0", "₁": "1", "₂": "2", "₃": "3", "₄": "4", "₅": "5",
+    "₆": "6", "₇": "7", "₈": "8", "₉": "9", "₊": "+", "₋": "-",
+    "₌": "=", "₍": "(", "₎": ")", "ₐ": "a", "ₑ": "e", "ₒ": "o",
+    "ₓ": "x", "ₕ": "h", "ₖ": "k", "ₗ": "l", "ₘ": "m", "ₙ": "n",
+    "ₚ": "p", "ₛ": "s", "ₜ": "t",
+}
+_MATH_CHARS = set(_GREEK_LATEX) | set(_MATH_OP_LATEX) | set(_SUPERSCRIPTS) | set(_SUBSCRIPTS)
+
+
+def _math_text(raw: str) -> str:
+    """把 span 原文转成 LaTeX 片段：数学字母归一、希腊字母/运算符/上下标字符映射。"""
+    import unicodedata
+
+    source = re.sub(r"[\x00-\x08\x0b-\x1f\x7f]", "", str(raw or ""))
+    # 先处理 Unicode 上下标字符（NFKC 会把 ² 变成普通 2），其余再 NFKC 归一
+    out: list[str] = []
+    buf: list[str] = []
+
+    def _flush() -> None:
+        if not buf:
+            return
+        text = unicodedata.normalize("NFKC", "".join(buf))
+        buf.clear()
+        for ch in text:
+            if ch in _GREEK_LATEX:
+                out.append(_GREEK_LATEX[ch])
+            elif ch in _MATH_OP_LATEX:
+                out.append(_MATH_OP_LATEX[ch])
+            else:
+                out.append(ch)
+
+    i = 0
+    while i < len(source):
+        ch = source[i]
+        if ch in _SUPERSCRIPTS or ch in _SUBSCRIPTS:
+            _flush()
+            table = _SUPERSCRIPTS if ch in _SUPERSCRIPTS else _SUBSCRIPTS
+            marker = "^" if ch in _SUPERSCRIPTS else "_"
+            j = i
+            chars = []
+            while j < len(source) and source[j] in table:
+                chars.append(table[source[j]])
+                j += 1
+            out.append(marker + "{" + "".join(chars) + "}")
+            i = j
+            continue
+        buf.append(ch)
+        i += 1
+    _flush()
+    return "".join(out)
+
+
+def _latex_join(left: str, right: str) -> str:
+    if not left:
+        return right
+    if not right:
+        return left
+    if left.endswith("\\") or (left and left[-1].isalpha() and "\\" in left):
+        # 命令名后紧接字母时需要空格（\tau t 而非 \taut）
+        tail = left.rsplit("\\", 1)[-1]
+        if tail.isalpha() and right[0].isalpha():
+            return left + " " + right
+    return left + right
+
+
+def _span_is_math(span: dict) -> bool:
+    font = str(span.get("font") or "")
+    if _MATH_FONT_RE.search(font):
+        return True
+    text = str(span.get("text") or "")
+    return any(ch in _MATH_CHARS for ch in text)
+
+
+def _spans_math_ratio(spans: list[dict] | None) -> float:
+    if not spans:
+        return 0.0
+    total = 0
+    math_chars = 0
+    for span in spans:
+        text = str(span.get("text") or "")
+        n = len(text.strip())
+        if not n:
+            continue
+        total += n
+        if _span_is_math(span):
+            math_chars += n
+    return (math_chars / total) if total else 0.0
+
+
+def _spans_to_latex(spans: list[dict] | None) -> str:
+    """span 序列 → LaTeX（按字号/基线还原上下标；保留希腊字母与负号）。"""
+    spans = [sp for sp in (spans or []) if str(sp.get("text") or "").strip()]
+    if not spans:
+        return ""
+    sizes: list[float] = []
+    for sp in spans:
+        text = str(sp.get("text") or "").strip()
+        size = float(sp.get("size") or 0.0)
+        if size > 0:
+            sizes.extend([size] * max(1, len(text)))
+    base_size = statistics.median(sizes) if sizes else 10.0
+    base_y_values = [
+        float(sp.get("origin_y"))
+        for sp in spans
+        if sp.get("origin_y") is not None
+        and float(sp.get("size") or 0.0) >= 0.85 * base_size
+    ]
+    base_y = statistics.median(base_y_values) if base_y_values else None
+    parts: list[tuple[str, str]] = []
+    for sp in spans:
+        text = str(sp.get("text") or "")
+        if not text.strip():
+            continue
+        size = float(sp.get("size") or 0.0)
+        flags = int(sp.get("flags") or 0)
+        origin_y = sp.get("origin_y")
+        position = "inline"
+        if size > 0 and size <= 0.85 * base_size:
+            if flags & 1:
+                position = "sup"
+            elif base_y is not None and origin_y is not None:
+                if float(origin_y) > base_y + 0.15 * base_size:
+                    position = "sub"
+                elif float(origin_y) < base_y - 0.15 * base_size:
+                    position = "sup"
+        elif flags & 1:
+            position = "sup"
+        parts.append((position, _math_text(text)))
+    out = ""
+    i = 0
+    while i < len(parts):
+        pos, text = parts[i]
+        if pos == "inline":
+            out = _latex_join(out, text)
+            i += 1
+            continue
+        buf = [text]
+        j = i + 1
+        while j < len(parts) and parts[j][0] == pos:
+            buf.append(parts[j][1])
+            j += 1
+        body = "".join(buf)
+        if pos == "sup":
+            out = _latex_join(out, "^{" + body + "}")
+        else:
+            out = _latex_join(out, "_{" + body + "}")
+        i = j
+    return re.sub(r"\s+", " ", out).strip()
+
+
+def _detect_formula_item(item: dict) -> str | None:
+    """块级公式判定：数学字体占比高、长度短；正文段落（少量行内公式）不转。"""
+    spans = item.get("spans")
+    if not isinstance(spans, list) or not spans:
+        return None
+    text = str(item.get("text") or "").strip()
+    if not text or len(text) < 4 or len(text) > 400:
+        return None
+    ratio = _spans_math_ratio(spans)
+    math_chars = sum(1 for ch in text if ch in _MATH_CHARS)
+    if ratio < 0.70:
+        if not (ratio >= 0.55 and "=" in text and len(text) >= 8):
+            return None
+    if ratio < 0.85 and math_chars < 2 and "=" not in text:
+        return None
+    latex = _spans_to_latex(spans)
+    return latex or None
+
+
+_GRID_NUM_RE = re.compile(
+    r"^[-−–—]?\d+(?:[.,]\d+)?%?$|^[-−–—]$|^\d+(?:\.\d+)?\(\d+(?:\.\d+)?\)$"
+)
+
+
+def _grid_num_cell(value: str) -> bool:
+    return bool(_GRID_NUM_RE.fullmatch(str(value or "").strip()))
+
+
+def _raw_table_usable(rt: dict) -> bool:
+    """lines 策略结果是否可用：至少 2 行、非空单元占比 ≥ 0.5 且含 ≥2 个数值单元。"""
+    if not isinstance(rt, dict):
+        return False
+    if "raw_rows" in rt or "header_names" in rt:
+        rows = rt.get("raw_rows") or []
+    else:
+        # 旧归一化形状（header_rows/rows 直接给出）保持原样通过
+        return True
+    if len(rows) < 2:
+        return False
+    width = max(len(row or []) for row in rows)
+    if width > 16:
+        # lines 策略在无框线表上常把整行塞进一列再被合并填充成几十列
+        for row in rows:
+            vals = [str(c).strip() for c in (row or []) if str(c or "").strip()]
+            if len(vals) <= 1:
+                return False
+    cells = [str(c).strip() for row in rows for c in (row or [])]
+    if not cells:
+        return False
+    non_empty = [c for c in cells if c]
+    if len(non_empty) < 2 or len(non_empty) / len(cells) < 0.5:
+        return False
+    numeric = sum(1 for c in non_empty if _grid_num_cell(c))
+    return numeric >= 1
+
+
+def _reconstruct_text_tables(
+    words: list, page_h: float | None, exclude_boxes: list | None = None
+) -> list[dict]:
+    """无框线文字表重建：按 y 聚行、x 间隙切格、按数字单元定表宽并排除邻栏文字。"""
+    rows_in: list[tuple[float, float, float, float, str]] = []
+    for w in words or []:
+        if not isinstance(w, (list, tuple)) or len(w) < 5:
+            continue
+        try:
+            x0, y0, x1, y1 = (float(v) for v in w[:4])
+        except (TypeError, ValueError):
+            continue
+        text = str(w[4] or "").strip()
+        if not text:
+            continue
+        rows_in.append((x0, y0, x1, y1, text))
+    if not rows_in:
+        return []
+    height = float(page_h or 0) or max(y1 for _, _, _, y1, _ in rows_in)
+    rows_in = [w for w in rows_in if w[3] > 0.05 * height and w[1] < 0.95 * height]
+    if not rows_in:
+        return []
+    exclude = [b for b in (exclude_boxes or []) if isinstance(b, (list, tuple)) and len(b) == 4]
+
+    def _in_excluded(w) -> bool:
+        cx = (w[0] + w[2]) / 2.0
+        cy = (w[1] + w[3]) / 2.0
+        return any(b[0] - 2 <= cx <= b[2] + 2 and b[1] - 2 <= cy <= b[3] + 2 for b in exclude)
+
+    rows_in = [w for w in rows_in if not _in_excluded(w)]
+    if not rows_in:
+        return []
+    heights = [w[3] - w[1] for w in rows_in if w[3] > w[1]]
+    med_h = statistics.median(heights) if heights else 8.0
+    gap_thr = max(4.0, 0.9 * med_h)
+
+    def _cells_of(ws):
+        ws = sorted(ws, key=lambda x: x[0])
+        cells = [[ws[0]]]
+        for prev, nxt in zip(ws, ws[1:]):
+            if nxt[0] - prev[2] > gap_thr:
+                cells.append([nxt])
+            else:
+                cells[-1].append(nxt)
+        return [
+            (c[0][0], c[-1][2], " ".join(x[4] for x in c))
+            for c in cells
+        ]
+
+    rows: list[dict] = []
+    for wd in sorted(rows_in, key=lambda x: ((x[1] + x[3]) / 2.0, x[0])):
+        yc = (wd[1] + wd[3]) / 2.0
+        if rows and abs(yc - rows[-1]["yc"]) <= max(2.0, 0.45 * med_h):
+            rows[-1]["words"].append(wd)
+            rows[-1]["yc"] = sum((x[1] + x[3]) / 2.0 for x in rows[-1]["words"]) / len(
+                rows[-1]["words"]
+            )
+        else:
+            rows.append({"yc": yc, "words": [wd]})
+    for r in rows:
+        r["cells"] = _cells_of(r["words"])
+        texts = [c[2] for c in r["cells"]]
+        num = sum(1 for c in texts if _grid_num_cell(c))
+        short = all(len(c) <= 32 for c in texts)
+        r["table_like"] = (
+            len(texts) >= 3 and num >= 2 and short and num / len(texts) >= 0.5
+        )
+        r["header_like"] = (
+            not r["table_like"]
+            and 1 <= len(texts) <= 8
+            and short
+            and not any(ch in " ".join(texts) for ch in "。；，,;")
+            and not any(c.endswith(".") for c in texts)
+        )
+    groups: list[list[dict]] = []
+    cur: list[dict] = []
+    for i, r in enumerate(rows):
+        if r["table_like"]:
+            if cur and r["yc"] - cur[-1]["yc"] <= 2.8 * med_h:
+                cur.append(r)
+            else:
+                if cur:
+                    groups.append(cur)
+                cur = [r]
+            continue
+        nxt_tbl = None
+        for j in range(i + 1, min(len(rows), i + 4)):
+            if rows[j]["table_like"]:
+                nxt_tbl = rows[j]
+                break
+            if not rows[j]["header_like"]:
+                break
+        if (
+            r["header_like"]
+            and nxt_tbl is not None
+            and nxt_tbl["yc"] - r["yc"] <= 3.0 * med_h
+            and all(rows[k]["header_like"] for k in range(i + 1, rows.index(nxt_tbl)))
+        ):
+            if cur and r["yc"] - cur[-1]["yc"] <= 2.8 * med_h:
+                cur.append(r)
+            else:
+                if cur:
+                    groups.append(cur)
+                cur = [r]
+        else:
+            if cur:
+                groups.append(cur)
+            cur = []
+    if cur:
+        groups.append(cur)
+
+    tables: list[dict] = []
+    for g in groups:
+        data_rows = [r for r in g if r["table_like"]]
+        if len(data_rows) < 2:
+            continue
+        num_cells = [
+            c for r in data_rows for c in r["cells"] if _grid_num_cell(c[2])
+        ]
+        if not num_cells:
+            continue
+        # 只信出现在 ≥2 个数据行、x0 对齐的数字列（排除邻栏正文里的孤立数字）
+        cluster_tol = max(12.0, 1.6 * med_h)
+        clusters: list[list[tuple]] = []
+        for c in sorted(num_cells, key=lambda c: c[0]):
+            if clusters and c[0] - clusters[-1][-1][0] <= cluster_tol:
+                clusters[-1].append(c)
+            else:
+                clusters.append([c])
+        stable = [c for cl in clusters if len(cl) >= 2 for c in cl]
+        if len(stable) < 2:
+            continue
+        x_min = min(c[0] for c in stable)
+        x_max = max(c[1] for c in stable)
+
+        def _in_range(cell) -> bool:
+            return cell[1] >= x_min - 260.0 and cell[0] <= x_max + 24.0
+
+        for r in g:
+            r["cells"] = [c for c in r["cells"] if _in_range(c)]
+        # 表头行后挂：紧邻表格上方、过滤邻栏文字后仍是 1-8 个短标签的行
+        start_idx = rows.index(g[0])
+        header_rows_pre: list[dict] = []
+        cursor = start_idx - 1
+        prev_yc = g[0]["yc"]
+        while cursor >= 0 and prev_yc - rows[cursor]["yc"] <= 2.2 * med_h:
+            cand = rows[cursor]
+            cand_cells = [c for c in cand["cells"] if _in_range(c)]
+            texts = [c[2] for c in cand_cells]
+            if (
+                not (1 <= len(texts) <= 16)
+                or any(len(c) > 32 for c in texts)
+                or any(ch in " ".join(texts) for ch in "。；，,;")
+                or any(c.endswith(".") for c in texts)
+            ):
+                break
+            cand["cells"] = cand_cells
+            header_rows_pre.insert(0, cand)
+            prev_yc = cand["yc"]
+            cursor -= 1
+            if len(header_rows_pre) >= 4:
+                break
+        if header_rows_pre:
+            g = header_rows_pre + g
+        data_rows = [r for r in g if r["table_like"]]
+        xs = sorted(c[0] for r in data_rows for c in r["cells"])
+        col_tol = max(8.0, 1.2 * med_h)
+        centers: list[float] = []
+        for x in xs:
+            if centers and x - centers[-1] <= col_tol:
+                centers[-1] = (centers[-1] + x) / 2.0
+            else:
+                centers.append(x)
+        ncol = len(centers)
+        if ncol < 3:
+            continue
+        raw_rows: list[list[str]] = []
+        for r in g:
+            row = [""] * ncol
+            for x0, x1, txt in r["cells"]:
+                idx = min(range(ncol), key=lambda j: abs(centers[j] - x0))
+                row[idx] = (row[idx] + " " + txt).strip() if row[idx] else txt
+            raw_rows.append(row)
+        raw_rows = [row for row in raw_rows if any(c for c in row)]
+        if len(raw_rows) < 2:
+            continue
+        # 稀疏多级表头行（跨列居中）：用最近非空值补齐，便于表头识别/展开
+        first_data = next(
+            (
+                idx
+                for idx, row in enumerate(raw_rows)
+                if sum(1 for c in row if _grid_num_cell(c)) >= 2
+            ),
+            len(raw_rows),
+        )
+        for idx in range(first_data):
+            row = raw_rows[idx]
+            filled: list[str] = []
+            for j, cell in enumerate(row):
+                if cell:
+                    filled.append(cell)
+                    continue
+                left = next((row[k] for k in range(j - 1, -1, -1) if row[k]), "")
+                right = next((row[k] for k in range(j + 1, len(row)) if row[k]), "")
+                filled.append(left or right)
+            raw_rows[idx] = filled
+        words_g = [
+            w for r in g for w in r["words"]
+            if x_min - 260.0 <= (w[0] + w[2]) / 2.0 <= x_max + 24.0
+        ]
+        if not words_g:
+            continue
+        bbox = [
+            round(min(w[0] for w in words_g), 1),
+            round(min(w[1] for w in words_g), 1),
+            round(max(w[2] for w in words_g), 1),
+            round(max(w[3] for w in words_g), 1),
+        ]
+        tables.append(
+            {
+                "bbox": bbox,
+                "raw_rows": raw_rows,
+                "header_names": None,
+                "header_external": False,
+            }
+        )
+    return tables
+
+
 def _normalize_pymupdf(
     payload: dict, selected: list[int] | None, extract_tables: bool = False
 ):
@@ -1423,6 +1933,7 @@ def _normalize_pymupdf(
                     or f"p{page_no - 1}_b{idx}",
                     "text": rb.get("text") or "",
                     "layout": rb.get("layout"),
+                    "spans": rb.get("spans"),
                 }
             )
     warnings: list[str] = []
@@ -1472,8 +1983,19 @@ def _normalize_pymupdf(
         tables: list[dict] = []
         table_boxes: list[list[float]] = []
         if extract_tables:
+            raw_tables = [
+                rt for rt in (rp.get("tables") or []) if _raw_table_usable(rt)
+            ]
+            if rp.get("words"):
+                raw_tables.extend(
+                    _reconstruct_text_tables(
+                        rp.get("words"),
+                        rp.get("height"),
+                        exclude_boxes=[t.get("bbox") for t in raw_tables],
+                    )
+                )
             tables, table_warnings = _normalize_pymupdf_tables(
-                rp.get("tables"), page_no, rp.get("width"), rp.get("height")
+                raw_tables, page_no, rp.get("width"), rp.get("height")
             )
             warnings.extend(table_warnings)
             table_boxes = [t["bbox"] for t in tables if t.get("bbox")]
@@ -1498,7 +2020,16 @@ def _normalize_pymupdf(
         page_items = _reorder_two_column_items(
             page_items, rp.get("width"), is_ocr=is_ocr
         )
+        if not is_ocr:
+            for item in page_items:
+                if (item.get("type") or "body") != "body":
+                    continue
+                latex = _detect_formula_item(item)
+                if latex:
+                    item["type"] = "formula"
+                    item["latex"] = latex
         blocks: list[dict] = []
+        formulas: list[dict] = []
         for order, item in enumerate(page_items):
             layout = item.get("layout") or {}
             bbox = (
@@ -1518,8 +2049,22 @@ def _normalize_pymupdf(
                 block_type = "body"
             for issue in _check_bbox(bbox, rp.get("width"), rp.get("height")):
                 warnings.append(f"第 {page_no} 页第 {order} 块坐标异常：{issue}")
+            block_id = item.get("block_id") or f"p{page_no - 1}_b{order}"
+            if block_type == "formula":
+                latex = str(item.get("latex") or "").strip()
+                if latex:
+                    formulas.append(
+                        {
+                            "block_id": block_id,
+                            "latex": latex,
+                            "text": item.get("text") or "",
+                            "bbox": bbox,
+                            "quality": _check_formula(latex),
+                        }
+                    )
+                continue
             block_entry = {
-                "block_id": item.get("block_id") or f"p{page_no - 1}_b{order}",
+                "block_id": block_id,
                 "text": item.get("text") or "",
                 "bbox": bbox,
                 "block_type": block_type,
@@ -1534,7 +2079,7 @@ def _normalize_pymupdf(
                 "height": rp.get("height"),
                 "blocks": blocks,
                 "tables": tables,
-                "formulas": [],
+                "formulas": formulas,
             }
         )
     return pages, warnings
