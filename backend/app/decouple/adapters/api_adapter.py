@@ -12,6 +12,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from ..contracts import (
@@ -49,9 +50,47 @@ def ask_mode(result: RetrievalResult) -> str:
     return "hybrid" if hybrid else "fts"
 
 
+def _normalize_ws(value: Any) -> str:
+    """父块上下文比较用：折叠所有空白并去首尾（不改原文本）。"""
+    return re.sub(r"\s+", " ", str(value or "")).strip()
+
+
+def compose_hit_context(hit: RetrievalHit) -> str:
+    """契约 §16.2：v2 命中父块上下文组装。
+
+    - `parent_text` 为空 → 返回 `hit.text`（旧/无父块命中语义不变）；
+    - 去空白规范化后 `parent_text` 包含 `hit.text` → 用 `parent_text`；
+    - 否则 `hit.text + "\n" + parent_text`（空文本不拼空行）。
+    """
+    base = str(hit.text or "").strip()
+    parent = str(hit.parent_text or "").strip()
+    if not parent:
+        return base
+    norm_base = _normalize_ws(base)
+    norm_parent = _normalize_ws(parent)
+    if norm_base and norm_base in norm_parent:
+        return parent
+    if not base:
+        return parent
+    return base + "\n" + parent
+
+
+def _has_v2_meta(result: RetrievalResult) -> bool:
+    return bool(
+        result.generation is not None
+        or result.chunker_version is not None
+        or result.embedding_cache
+        or int(result.context_expanded or 0) != 0
+    )
+
+
 def result_to_ask_retrieval(result: RetrievalResult) -> dict[str, Any]:
-    """`RetrievalResult` → 旧 `/ask` 的 `retrieval` 字段（6 个键，形状不变）。"""
-    return {
+    """`RetrievalResult` → 旧 `/ask` 的 `retrieval` 字段。
+
+    旧 6 键名称与语义不变；v2 结果追加可选 4 键（legacy/缺省结果不追加，
+    保持既有 `/ask` 响应形状；有任一 v2 标记时四键齐出，缺省值为 None/空/0）。
+    """
+    info: dict[str, Any] = {
         "requested": result.requested or "auto",
         "used": legacy_used(result.used),
         "degraded": bool(result.degraded),
@@ -59,6 +98,12 @@ def result_to_ask_retrieval(result: RetrievalResult) -> dict[str, Any]:
         "stages": [dict(stage) for stage in (result.stages or [])],
         "error": result.error,
     }
+    if _has_v2_meta(result):
+        info["generation"] = result.generation
+        info["chunker_version"] = result.chunker_version
+        info["embedding_cache"] = dict(result.embedding_cache or {})
+        info["context_expanded"] = int(result.context_expanded or 0)
+    return info
 
 
 def resolve_document_id(db: Any, task_id: int) -> int:
@@ -121,6 +166,14 @@ def hits_to_ask_items(
     items: list[tuple[str, str]] = []
     for hit in result.items or []:
         source_id = source_id_of(hit)
+        if str(hit.parent_text or "").strip():
+            # 契约 §16.2：v2 命中（有 parent_text）走父块上下文组装，不因旧块
+            # 或命中侧旧块别名而跳过；出处 id 仍取原 hit。
+            text = compose_hit_context(hit).strip()
+            if not text:
+                continue
+            items.append((source_id, text))
+            continue
         block = None
         if hit.legacy_block_id and block_by_id:
             block = block_by_id.get(hit.legacy_block_id)
@@ -139,9 +192,30 @@ def hits_to_ask_items(
     return items
 
 
+def _v2_hit_extra(hit: RetrievalHit) -> dict[str, Any]:
+    """可选追加的 v2 字段（v1/legacy 命中不输出，保持旧响应形状不变）。"""
+    extra: dict[str, Any] = {}
+    if hit.generation is not None:
+        extra["generation"] = hit.generation
+    if hit.chunker_version is not None:
+        extra["chunker_version"] = hit.chunker_version
+    if hit.logical_key is not None:
+        extra["logical_key"] = hit.logical_key
+    if hit.node_id is not None:
+        extra["node_id"] = hit.node_id
+    if hit.protected_kinds:
+        extra["protected_kinds"] = list(hit.protected_kinds)
+    if str(hit.parent_text or "").strip():
+        extra["parent_text"] = hit.parent_text
+        extra["parent_heading_path"] = list(hit.parent_heading_path or [])
+        extra["parent_page"] = hit.parent_page
+        extra["parent_truncated"] = bool(hit.parent_truncated)
+    return extra
+
+
 def _evidence_row(hit: RetrievalHit) -> dict[str, Any]:
     source_id = source_id_of(hit)
-    return {
+    row = {
         "block_id": source_id,
         "legacy_block_id": hit.legacy_block_id,
         "chunk_key": hit.chunk_key,
@@ -155,10 +229,12 @@ def _evidence_row(hit: RetrievalHit) -> dict[str, Any]:
         "chunk_type": hit.chunk_type,
         "heading_path": list(hit.heading_path or []),
     }
+    row.update(_v2_hit_extra(hit))
+    return row
 
 
 def _chunk_row(hit: RetrievalHit) -> dict[str, Any]:
-    return {
+    row = {
         "chunk_key": hit.chunk_key,
         "chunk_id": hit.chunk_id,
         "document_id": hit.document_id,
@@ -180,6 +256,8 @@ def _chunk_row(hit: RetrievalHit) -> dict[str, Any]:
         "evidence_status": hit.evidence_status,
         "flags": list(hit.flags or []),
     }
+    row.update(_v2_hit_extra(hit))
+    return row
 
 
 def hits_to_evidence(result: RetrievalResult) -> list[dict[str, Any]]:
@@ -221,6 +299,11 @@ def _hit_from_chunk(chunk: RetrievalChunk) -> RetrievalHit:
         evidence_status=chunk.evidence_status,
         revision=chunk.revision,
         flags=[],
+        generation=(chunk.generation or None),
+        chunker_version=(chunk.chunker_version or None),
+        logical_key=chunk.logical_key,
+        node_id=(chunk.node_ids[0] if chunk.node_ids else None),
+        protected_kinds=list(chunk.protected_kinds or []),
     )
 
 
@@ -312,6 +395,7 @@ __all__ = [
     "ask_append_payload",
     "ask_mode",
     "chunks_to_append",
+    "compose_hit_context",
     "hits_to_ask_items",
     "hits_to_chunks",
     "hits_to_evidence",
