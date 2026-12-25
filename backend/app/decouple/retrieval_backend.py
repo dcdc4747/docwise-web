@@ -81,9 +81,57 @@ _TRANSLATION_KEY_BATCH = 400
 # W4.5 实验开关（默认 True = 生产口径；实验脚本可 monkeypatch 拆因素）
 _EXCLUDE_WINDOW_PARENTS = True
 _DEDUP_CHILD_WINDOWS = True
+# W4.7 候选多样性 / 邻居补块（默认开启；实验脚本可 monkeypatch 拆因素）
+_DEDUP_TEXT_CANDIDATES = True
+_DEDUP_TEXT_MIN_CHARS = 30
+_NEIGHBOR_EXPAND = True
+_NEIGHBOR_WINDOW = 3
+_NEIGHBOR_MAX = 8
+_NEIGHBOR_SEEDS = 4
+_NEIGHBOR_ANCHOR_MAX_CHARS = 160
+# W4.7 最终选择：短锚点后续块 / 表格续块（在 rerank 之后补入 final top-k）
+_FINAL_NEIGHBOR_ENABLED = True
+_FINAL_ANCHOR_MIN_CHARS = 40
+_FINAL_ANCHOR_MAX_CHARS = 160
+_FINAL_ANCHOR_MAX_RANK = 4
+_FINAL_NEIGHBOR_MAX_ADD = 3
+_FINAL_TABLE_MIN_DIGITS = 6
+# W4.7 结构化元数据补充召回（URL/邮箱、期刊页眉页脚、机构；仅进候选走 rerank）
+_META_SUPPLEMENT_ENABLED = True
+_META_SUPPLEMENT_MAX = 2
+_URL_QUERY_RE = re.compile(
+    r"(?:代码|源码|仓库|链接|网址|邮箱|github|gitlab|repo|code|url|e-mail|email)",
+    re.IGNORECASE,
+)
+_URL_TEXT_RE = re.compile(
+    r"https?://|www\.|github\.com|gitlab\.com|[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}"
+)
+_PUB_QUERY_RE = re.compile(
+    r"(?:页码|起始页|期号|期刊|卷期|出版|页脚|页眉|issn|isbn|doi|page|issue|journal)",
+    re.IGNORECASE,
+)
+_PUB_TEXT_RE = re.compile(
+    r"(?:\b\d{1,3}[A-Z]{4,}\b|"
+    r"[A-Z]{3,}(?:/[A-Z]{3,})?\d{4}\s*\|\s*[A-Z]{3,}\d{2,}|"
+    r"\bISSN\b)"
+)
+_AFF_QUERY_RE = re.compile(
+    r"(?:机构|单位|作者|所属|affiliation|university|laboratory|institute)",
+    re.IGNORECASE,
+)
+_AFF_TEXT_RE = re.compile(
+    r"(?:University|Laboratory|Institute|College|Academy|"
+    r"大学|学院|研究所|实验室|State Key Lab)",
+    re.IGNORECASE,
+)
 
 _TABLE_QUERY_RE = re.compile(
     r"(?:\btable\b|\btab\.?\b|表)\s*([A-Za-z]?\.?\d+(?:\.\d+)?)",
+    re.IGNORECASE,
+)
+_PAGE_REF_RE = re.compile(
+    r"(?:第\s*(\d+)(?:\s*[-–~]\s*(\d+))?\s*页|"
+    r"\bpage\s*(\d+)\b|\bp\.?\s*(\d+)(?!\s*_b))",
     re.IGNORECASE,
 )
 
@@ -280,6 +328,433 @@ def _dedup_child_windows(
         if limit is not None and len(out) >= limit:
             break
     return out
+
+
+def _dedup_text_key(chunk: Any) -> str:
+    """候选多样性：跨页重复的长文本归一键（短标题/短句不去重，避免误杀）。"""
+    if not _DEDUP_TEXT_CANDIDATES:
+        return ""
+    raw = str(getattr(chunk, "text", "") or "")
+    if len(raw.strip()) < _DEDUP_TEXT_MIN_CHARS:
+        return ""
+    doc_id = getattr(chunk, "document_id", 0)
+    normalized = re.sub(r"\s+", " ", raw.lower()).strip()
+    return f"{doc_id}:{normalized}"
+
+
+def _diverse_ids(
+    ids: Sequence[int],
+    chunk_map: dict[int, Any],
+    limit: int | None = None,
+    *,
+    seen_texts: set[str] | None = None,
+    seen_parents: set[str] | None = None,
+    skip_ids: set[int] | None = None,
+) -> list[int]:
+    """候选多样性：同父块子窗只留 1 个 + 跨页重复长文本只留 1 个。"""
+    out: list[int] = []
+    seen_texts = seen_texts if seen_texts is not None else set()
+    seen_parents = seen_parents if seen_parents is not None else set()
+    skip_ids = skip_ids or set()
+    for cid in ids:
+        if cid in skip_ids:
+            continue
+        row = chunk_map.get(cid)
+        if row is None:
+            continue
+        text_key = _dedup_text_key(row)
+        if text_key:
+            if text_key in seen_texts:
+                continue
+            seen_texts.add(text_key)
+        if (
+            _DEDUP_CHILD_WINDOWS
+            and row.chunk_level == "child"
+            and row.parent_chunk_key
+        ):
+            parent_key = str(row.parent_chunk_key)
+            if parent_key in seen_parents:
+                continue
+            seen_parents.add(parent_key)
+        out.append(cid)
+        if limit is not None and len(out) >= limit:
+            break
+    return out
+
+
+def _neighbor_candidate_ids(
+    seeds: Sequence[int],
+    chunk_map: dict[int, Any],
+    scoped_chunks: Sequence[Any],
+    exclude_ids: set[int],
+    limit: int,
+) -> list[int]:
+    """邻居补块：按文档 ordinal 相邻（±window）补入种子块的邻块。
+
+    只作为候选进入 union（不直达 top8），仍走 RRF + rerank；
+    跳过切窗父块、重复文本与同父子窗，预算受 union 上限约束。
+    """
+    if (
+        not _NEIGHBOR_EXPAND
+        or limit <= 0
+        or not seeds
+        or not scoped_chunks
+    ):
+        return []
+    parent_keys = {
+        str(c.parent_chunk_key)
+        for c in scoped_chunks
+        if getattr(c, "chunk_level", None) == "child"
+        and getattr(c, "parent_chunk_key", None)
+    }
+    by_doc: dict[int, list[Any]] = {}
+    for c in sorted(
+        scoped_chunks,
+        key=lambda x: (
+            int(x.document_id),
+            int(getattr(x, "ordinal", 0) or 0),
+            int(x.chunk_id),
+        ),
+    ):
+        by_doc.setdefault(int(c.document_id), []).append(c)
+    positions: dict[int, int] = {}
+    for rows in by_doc.values():
+        for idx, c in enumerate(rows):
+            positions[int(c.chunk_id)] = idx
+    seen_ids = set(exclude_ids)
+    seen_texts: set[str] = set()
+    seen_parents: set[str] = set()
+    for cid in exclude_ids:
+        row = chunk_map.get(cid)
+        if row is None:
+            continue
+        text_key = _dedup_text_key(row)
+        if text_key:
+            seen_texts.add(text_key)
+        if (
+            getattr(row, "chunk_level", None) == "child"
+            and getattr(row, "parent_chunk_key", None)
+        ):
+            seen_parents.add(str(row.parent_chunk_key))
+    out: list[int] = []
+    for seed in list(seeds)[: max(1, _NEIGHBOR_SEEDS)]:
+        row = chunk_map.get(seed)
+        if row is None:
+            continue
+        rows = by_doc.get(int(row.document_id)) or []
+        idx = positions.get(int(seed))
+        if idx is None:
+            continue
+        for dist in range(1, max(1, _NEIGHBOR_WINDOW) + 1):
+            for delta in (dist, -dist):
+                j = idx + delta
+                if j < 0 or j >= len(rows):
+                    continue
+                cand = rows[j]
+                cid = int(cand.chunk_id)
+                if cid in seen_ids:
+                    continue
+                if str(getattr(cand, "chunk_key", "")) in parent_keys:
+                    continue
+                text_key = _dedup_text_key(cand)
+                if text_key and text_key in seen_texts:
+                    continue
+                if (
+                    _DEDUP_CHILD_WINDOWS
+                    and getattr(cand, "chunk_level", None) == "child"
+                    and getattr(cand, "parent_chunk_key", None)
+                ):
+                    parent_key = str(cand.parent_chunk_key)
+                    if parent_key in seen_parents:
+                        continue
+                    seen_parents.add(parent_key)
+                if text_key:
+                    seen_texts.add(text_key)
+                seen_ids.add(cid)
+                out.append(cid)
+                if len(out) >= limit:
+                    return out
+    return out
+
+
+def _requested_page_refs(question: str) -> set[int]:
+    """问句显式页码提示（第 8 页 / page 8 / p11；排除 p6_b2 块编号）。"""
+    pages: set[int] = set()
+    for match in _PAGE_REF_RE.finditer(question or ""):
+        groups = match.groups()
+        if groups[0]:
+            start = int(groups[0])
+            end = int(groups[1]) if groups[1] else start
+            if end < start:
+                start, end = end, start
+            if end - start <= 20:
+                pages.update(range(start, end + 1))
+        else:
+            value = groups[2] or groups[3]
+            if value:
+                pages.add(int(value))
+    return pages
+
+
+def _metadata_supplement_ids(
+    query_text: str,
+    scoped_chunks: Sequence[Any],
+    existing_ids: set[int],
+    limit: int,
+) -> list[int]:
+    """结构化元数据补充召回：URL/邮箱、期刊页眉页脚、机构。
+
+    仅当问句有对应元数据意图时触发；只把命中块加入候选（走 rerank），
+    不直达 top8，不改变无意图问句的候选池。
+    """
+    if not _META_SUPPLEMENT_ENABLED or limit <= 0:
+        return []
+    patterns: list[re.Pattern[str]] = []
+    if _URL_QUERY_RE.search(query_text or ""):
+        patterns.append(_URL_TEXT_RE)
+    if _PUB_QUERY_RE.search(query_text or ""):
+        patterns.append(_PUB_TEXT_RE)
+    if _AFF_QUERY_RE.search(query_text or ""):
+        patterns.append(_AFF_TEXT_RE)
+    if not patterns:
+        return []
+    ordered = sorted(
+        scoped_chunks,
+        key=lambda x: (
+            int(x.document_id),
+            int(getattr(x, "ordinal", 0) or 0),
+            int(x.chunk_id),
+        ),
+    )
+    by_id = {int(c.chunk_id): c for c in scoped_chunks}
+    parent_keys = {
+        str(c.parent_chunk_key)
+        for c in scoped_chunks
+        if getattr(c, "chunk_level", None) == "child"
+        and getattr(c, "parent_chunk_key", None)
+    }
+    out: list[int] = []
+    seen_texts: set[str] = set()
+    seen_parents: set[str] = set()
+    for cid in existing_ids:
+        row = by_id.get(int(cid))
+        if row is None:
+            continue
+        key = _dedup_text_key(row)
+        if key:
+            seen_texts.add(key)
+        if (
+            getattr(row, "chunk_level", None) == "child"
+            and getattr(row, "parent_chunk_key", None)
+        ):
+            seen_parents.add(str(row.parent_chunk_key))
+    scored: list[tuple[int, int, int]] = []
+    for order, chunk in enumerate(ordered):
+        cid = int(chunk.chunk_id)
+        if cid in existing_ids:
+            continue
+        if str(getattr(chunk, "chunk_key", "")) in parent_keys:
+            continue
+        text = str(getattr(chunk, "text", "") or "")
+        strength = sum(len(pattern.findall(text)) for pattern in patterns)
+        if strength <= 0:
+            continue
+        scored.append((-strength, order, cid))
+    scored.sort()
+    for _, _, cid in scored:
+        chunk = by_id.get(cid)
+        if chunk is None:
+            continue
+        key = _dedup_text_key(chunk)
+        if key and key in seen_texts:
+            continue
+        if (
+            _DEDUP_CHILD_WINDOWS
+            and getattr(chunk, "chunk_level", None) == "child"
+            and getattr(chunk, "parent_chunk_key", None)
+        ):
+            parent_key = str(chunk.parent_chunk_key)
+            if parent_key in seen_parents:
+                continue
+            seen_parents.add(parent_key)
+        if key:
+            seen_texts.add(key)
+        out.append(cid)
+        if len(out) >= limit:
+            break
+    return out
+
+
+def _is_short_anchor(chunk: Any) -> bool:
+    text = str(getattr(chunk, "text", "") or "").strip()
+    return (
+        _FINAL_ANCHOR_MIN_CHARS
+        <= len(text)
+        <= _FINAL_ANCHOR_MAX_CHARS
+    )
+
+
+def _is_table_like_chunk(chunk: Any) -> bool:
+    if str(getattr(chunk, "chunk_type", "") or "") in ("table", "caption"):
+        return False
+    text = str(getattr(chunk, "text", "") or "")
+    if len(text) < 40:
+        return False
+    nums = re.findall(r"\d+(?:\.\d+)?", text)
+    return len(nums) >= _FINAL_TABLE_MIN_DIGITS
+
+
+def _final_neighbor_fill(
+    final_ids: Sequence[int],
+    chunk_map: dict[int, Any],
+    scoped_chunks: Sequence[Any],
+    top_k: int,
+    *,
+    table_intent: bool = False,
+) -> list[int]:
+    """rerank 之后的最终 top-k 补块：短锚点后续内容块 + 表格数值续块。
+
+    - 短锚点（<=160 字，如标题/姓名/问句）：向后取内容更长的邻块（跳过
+      更短的过渡句/问句），最多 2 块；
+    - 表格样式数值块：向后取 1 个同页续块（表格行跨块）。
+    仅替换最终列表尾部低秩块，不增加 top-k 数量；不改 rerank 候选池。
+    """
+    if (
+        not _FINAL_NEIGHBOR_ENABLED
+        or not final_ids
+        or not scoped_chunks
+    ):
+        return list(final_ids)
+    parent_keys = {
+        str(c.parent_chunk_key)
+        for c in scoped_chunks
+        if getattr(c, "chunk_level", None) == "child"
+        and getattr(c, "parent_chunk_key", None)
+    }
+    by_doc: dict[int, list[Any]] = {}
+    for c in sorted(
+        scoped_chunks,
+        key=lambda x: (
+            int(x.document_id),
+            int(getattr(x, "ordinal", 0) or 0),
+            int(x.chunk_id),
+        ),
+    ):
+        by_doc.setdefault(int(c.document_id), []).append(c)
+    positions: dict[int, int] = {}
+    for rows in by_doc.values():
+        for idx, c in enumerate(rows):
+            positions[int(c.chunk_id)] = idx
+    seen_ids = {int(x) for x in final_ids}
+    seen_texts = {
+        _dedup_text_key(chunk_map[cid])
+        for cid in final_ids
+        if cid in chunk_map and _dedup_text_key(chunk_map[cid])
+    }
+    seen_parents = {
+        str(chunk_map[cid].parent_chunk_key)
+        for cid in final_ids
+        if cid in chunk_map
+        and getattr(chunk_map[cid], "chunk_level", None) == "child"
+        and getattr(chunk_map[cid], "parent_chunk_key", None)
+    }
+    additions_after: dict[int, list[int]] = {}
+    added_total = 0
+    table_added = False
+    final_set = {int(x) for x in final_ids}
+    for rank_index, cid in enumerate(final_ids):
+        if added_total >= _FINAL_NEIGHBOR_MAX_ADD:
+            break
+        if rank_index >= _FINAL_ANCHOR_MAX_RANK:
+            break
+        chunk = chunk_map.get(cid)
+        if chunk is None:
+            continue
+        rows = by_doc.get(int(chunk.document_id)) or []
+        idx = positions.get(int(cid))
+        if idx is None:
+            continue
+        anchor = _is_short_anchor(chunk)
+        table_like = _is_table_like_chunk(chunk) and table_intent
+        if not anchor and not table_like:
+            continue
+        if table_like and not anchor:
+            if table_added:
+                continue
+            adjacent_in_final = False
+            for step in (-1, 1):
+                jj = idx + step
+                if 0 <= jj < len(rows) and int(rows[jj].chunk_id) in final_set:
+                    adjacent_in_final = True
+                    break
+            if adjacent_in_final:
+                continue
+        max_follow = 2 if anchor else 1
+        picked: list[int] = []
+        for step in range(1, max_follow + 1):
+            j = idx + step
+            if j >= len(rows):
+                break
+            cand = rows[j]
+            nid = int(cand.chunk_id)
+            if nid in seen_ids:
+                continue
+            if str(getattr(cand, "chunk_key", "")) in parent_keys:
+                continue
+            cand_text = str(getattr(cand, "text", "") or "").strip()
+            if anchor and not table_like and len(cand_text) <= len(
+                str(getattr(chunk, "text", "") or "").strip()
+            ):
+                continue
+            if table_like and not anchor:
+                if int(getattr(cand, "page", -1) or -1) != int(
+                    getattr(chunk, "page", -2) or -2
+                ):
+                    continue
+                if not re.match(r"^\s*[\d(]", cand_text):
+                    continue
+            key = _dedup_text_key(cand)
+            if key and key in seen_texts:
+                continue
+            if (
+                _DEDUP_CHILD_WINDOWS
+                and getattr(cand, "chunk_level", None) == "child"
+                and getattr(cand, "parent_chunk_key", None)
+            ):
+                parent_key = str(cand.parent_chunk_key)
+                if parent_key in seen_parents:
+                    continue
+                seen_parents.add(parent_key)
+            if key:
+                seen_texts.add(key)
+            seen_ids.add(nid)
+            picked.append(nid)
+            added_total += 1
+            if table_like and not anchor:
+                table_added = True
+            if added_total >= _FINAL_NEIGHBOR_MAX_ADD:
+                break
+        if picked:
+            additions_after[cid] = picked
+    if not additions_after:
+        return list(final_ids)
+    expanded: list[int] = []
+    for cid in final_ids:
+        expanded.append(cid)
+        for nid in additions_after.get(cid, []):
+            expanded.append(nid)
+    if len(expanded) > top_k:
+        protected = set(additions_after)
+        for picked in additions_after.values():
+            protected.update(picked)
+        keep = list(expanded)
+        drop_idx = len(keep) - 1
+        while len(keep) > top_k and drop_idx >= 0:
+            if keep[drop_idx] not in protected:
+                keep.pop(drop_idx)
+            drop_idx -= 1
+        expanded = keep[:top_k]
+    return expanded
 
 
 def _top_n() -> int:
@@ -1428,7 +1903,7 @@ class ChunksRetrievalService:
         top_k = max(1, min(int(query.top_k or DEFAULT_TOP_K), MAX_TOP_K))
         hybrid_active = requested != "fts" and _hybrid_enabled()
         top_n = _top_n()
-        fts_limit = top_k if not hybrid_active else top_n
+        fts_limit = top_k if not hybrid_active else top_n * 2
 
         stages: list[dict] = []
         v2_context = self._v2_scope_exists(db, query)
@@ -1507,6 +1982,10 @@ class ChunksRetrievalService:
                 cid for cid in fts_order if allowed(chunk_map[cid])
             ]
             fts_order = _dedup_ids(matching_table_ids + fts_order)
+        if hybrid_active:
+            fts_order = _diverse_ids(
+                fts_order, chunk_map, limit=top_n
+            )
         allowed_sup_docs: set[int] = set()
         if query.document_ids:
             allowed_sup_docs = {
@@ -1536,6 +2015,8 @@ class ChunksRetrievalService:
                         cid for cid in supplement_ids if allowed(chunk_map[cid])
                     ]
                 fts_order = _dedup_ids(fts_order + supplement_ids)
+                if hybrid_active:
+                    fts_order = _diverse_ids(fts_order, chunk_map)
         if v2_context:
             stages[0]["n_out"] = (
                 len(scoped_chunks) if scoped_chunks is not None else len(fts_order)
@@ -1756,22 +2237,16 @@ class ChunksRetrievalService:
                 )
                 if table_scope_active:
                     scored = [item for item in scored if allowed(item[0])]
-                deduped_scored: list[
-                    tuple[models.RetrievalChunk, float]
-                ] = []
-                seen_window_parents: set[str] = set()
-                for chunk, score in scored:
-                    if (
-                        _DEDUP_CHILD_WINDOWS
-                        and chunk.chunk_level == "child"
-                        and chunk.parent_chunk_key
-                    ):
-                        parent_key = str(chunk.parent_chunk_key)
-                        if parent_key in seen_window_parents:
-                            continue
-                        seen_window_parents.add(parent_key)
-                    deduped_scored.append((chunk, score))
-                top = deduped_scored[:top_n]
+                scored_ids = [chunk.chunk_id for chunk, _ in scored]
+                picked_ids = _diverse_ids(
+                    scored_ids, chunk_map, limit=top_n
+                )
+                picked_set = set(picked_ids)
+                top = [
+                    (chunk, score)
+                    for chunk, score in scored
+                    if chunk.chunk_id in picked_set
+                ]
                 dense_order = [chunk.chunk_id for chunk, _ in top]
                 for rank, (chunk, score) in enumerate(top, start=1):
                     scores_map.setdefault(chunk.chunk_id, {})["dense"] = float(
@@ -1855,6 +2330,26 @@ class ChunksRetrievalService:
                 matching_table_ids
                 + [cid for cid in union_ids if allowed(chunk_map[cid])]
             )
+        union_ids = _diverse_ids(union_ids, chunk_map)
+        meta_ids: list[int] = []
+        if (
+            _META_SUPPLEMENT_ENABLED
+            and scoped_chunks
+            and not table_scope_active
+        ):
+            meta_budget = min(
+                _META_SUPPLEMENT_MAX,
+                max(0, 2 * top_n - len(union_ids)),
+            )
+            meta_ids = _metadata_supplement_ids(
+                query_text,
+                scoped_chunks,
+                set(union_ids),
+                meta_budget,
+            )
+            if meta_ids:
+                union_ids = union_ids + meta_ids
+        base_union_n = len(union_ids)
         rrf_order = sorted(
             union_ids,
             key=lambda cid: (
@@ -1868,6 +2363,44 @@ class ChunksRetrievalService:
                 matching_table_ids
                 + [cid for cid in rrf_order if cid not in matching_table_ids]
             )
+        if (
+            _NEIGHBOR_EXPAND
+            and scoped_chunks
+            and union_ids
+            and not table_scope_active
+        ):
+            seed_pool = rrf_order[: max(1, _NEIGHBOR_SEEDS)]
+            seed_order = {
+                cid: idx for idx, cid in enumerate(rrf_order)
+            }
+            ordered_seeds = sorted(
+                seed_pool,
+                key=lambda cid: (
+                    0
+                    if len(
+                        str(
+                            getattr(
+                                chunk_map.get(cid), "text", ""
+                            )
+                            or ""
+                        ).strip()
+                    )
+                    <= _NEIGHBOR_ANCHOR_MAX_CHARS
+                    else 1,
+                    seed_order.get(cid, 0),
+                ),
+            )
+            budget = max(0, 2 * top_n - len(union_ids))
+            neighbor_ids = _neighbor_candidate_ids(
+                ordered_seeds,
+                chunk_map,
+                scoped_chunks,
+                set(union_ids),
+                min(_NEIGHBOR_MAX, budget),
+            )
+            if neighbor_ids:
+                union_ids = union_ids + neighbor_ids
+                rrf_order = rrf_order + neighbor_ids
         for rank, chunk_id in enumerate(rrf_order, start=1):
             scores_map.setdefault(chunk_id, {})["rrf"] = float(
                 fusion.get(chunk_id, 0.0)
@@ -1877,7 +2410,7 @@ class ChunksRetrievalService:
             _stage(
                 "rrf",
                 ok=True,
-                n_in=len(union_ids),
+                n_in=base_union_n,
                 n_out=min(top_k, len(rrf_order)),
                 started=t0,
             )
@@ -1930,21 +2463,62 @@ class ChunksRetrievalService:
                     )
                     ranks_map.setdefault(chunk_id, {})["rerank"] = rank
                 if table_scope_active:
-                    final_ids = _dedup_ids(
+                    base_final = _dedup_ids(
                         matching_table_ids
                         + [
                             cid
                             for cid in rerank_order
                             if cid not in matching_table_ids
                         ]
-                    )[:top_k]
+                    )
                 else:
-                    final_ids = list(rerank_order)
-
-        if final_ids:
-            final_ids = _dedup_child_windows(
-                final_ids, chunk_map, limit=top_k
-            )
+                    base_final = list(rerank_order)
+                final_ids = _diverse_ids(
+                    base_final, chunk_map, limit=top_k
+                )
+                if (
+                    final_ids
+                    and scoped_chunks
+                    and not table_scope_active
+                ):
+                    table_intent = bool(
+                        _requested_table_ids(query_text)
+                    ) or bool(
+                        re.search(r"\btable\b|表", query_text, re.I)
+                    )
+                    final_ids = _final_neighbor_fill(
+                        final_ids,
+                        chunk_map,
+                        scoped_chunks,
+                        top_k,
+                        table_intent=table_intent,
+                    )
+                    for meta_id in meta_ids:
+                        if meta_id in final_ids:
+                            continue
+                        meta_rank = int(
+                            ranks_map.get(meta_id, {}).get("rerank", 0)
+                            or 0
+                        )
+                        if (
+                            meta_rank > 0
+                            and meta_rank <= top_k + 4
+                            and len(final_ids) >= top_k
+                        ):
+                            final_ids = (
+                                list(final_ids[: top_k - 1]) + [meta_id]
+                            )
+                            break
+                    page_refs = _requested_page_refs(query_text)
+                    if page_refs and final_ids:
+                        final_ids = sorted(
+                            final_ids,
+                            key=lambda cid: (
+                                0
+                                if chunk_map[cid].page in page_refs
+                                else 1
+                            ),
+                        )
 
         if union_ids and not rerank_ok:
             reason = rerank_reason or "rerank_unavailable"
@@ -1960,7 +2534,7 @@ class ChunksRetrievalService:
             items, ctx_count, parent_v2 = self._materialize_items(
                 db,
                 query,
-                _dedup_child_windows(rrf_order, chunk_map, limit=top_k),
+                _diverse_ids(rrf_order, chunk_map, limit=top_k),
                 chunk_map,
                 scores_map,
                 ranks_map,
