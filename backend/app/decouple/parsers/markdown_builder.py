@@ -41,11 +41,11 @@ def _one_line(text: Any) -> str:
     return " ".join(str(text or "").split())
 
 
-def heading_level(text: str | None, block_type: str | None) -> int:
-    """推断标题层级（1 起）；推不出时给保守值，不编造更深层级。"""
-    if block_type == "title":
-        return 1
+def detect_heading_level(text: str | None) -> int | None:
+    """按编号形态判标题层级（1 起）；判不出来返回 None（不编造）。"""
     raw = _one_line(text)
+    if not raw:
+        return None
     match = _NUM_HEADING_RE.match(raw)
     if match:
         depth = match.group(1).count(".") + 1
@@ -62,7 +62,15 @@ def heading_level(text: str | None, block_type: str | None) -> int:
         return min(2, _MAX_LEVEL)
     if _LETTER_HEADING_RE.match(raw):
         return min(2, _MAX_LEVEL)
-    return 2
+    return None
+
+
+def heading_level(text: str | None, block_type: str | None) -> int:
+    """推断标题层级（1 起）；推不出时给保守值，不编造更深层级。"""
+    if block_type == "title":
+        return 1
+    detected = detect_heading_level(text)
+    return detected if detected is not None else 2
 
 
 def assign_heading_paths(pages: list[dict[str, Any]]) -> list[dict[str, Any]]:

@@ -1,0 +1,471 @@
+{
+  "document_id": 2006,
+  "parser": "markdown",
+  "parser_version": "markdown-1.0.0",
+  "version": 1,
+  "is_current": true,
+  "parent_artifact_id": null,
+  "parse_artifact_id": 20061,
+  "schema_version": "parse_artifact.v2",
+  "mode": "text-layer",
+  "status": "ok",
+  "page_count": 1,
+  "source_sha256": null,
+  "markdown": "<a id=\"n:2006:p1:1\"></a>\n# Markdown 通用文档样例\n\n<a id=\"n:2006:p1:2\"></a>\n## 1 概述 Overview\n\n<a id=\"n:2006:p1:3\"></a>\n支持行内公式 $E=mc^2$ 与 [链接](https://example.org/md) 以及 `inline code`。\n\n<a id=\"n:2006:p1:4\"></a>\n- 第一条：保留列表标记\n\n<a id=\"n:2006:p1:5\"></a>\n```\nprint('hello')\nprint('world')\n```\n\n<a id=\"n:2006:p1:6\"></a>\n结语：中英混合 Conclusion.",
+  "pages": [
+    {
+      "page": 1,
+      "width": null,
+      "height": null,
+      "markdown": "<a id=\"n:2006:p1:1\"></a>\n# Markdown 通用文档样例\n\n<a id=\"n:2006:p1:2\"></a>\n## 1 概述 Overview\n\n<a id=\"n:2006:p1:3\"></a>\n支持行内公式 $E=mc^2$ 与 [链接](https://example.org/md) 以及 `inline code`。\n\n<a id=\"n:2006:p1:4\"></a>\n- 第一条：保留列表标记\n\n<a id=\"n:2006:p1:5\"></a>\n```\nprint('hello')\nprint('world')\n```\n\n<a id=\"n:2006:p1:6\"></a>\n结语：中英混合 Conclusion.",
+      "blocks": [
+        {
+          "block_id": "md_p1_b1",
+          "block_type": "title",
+          "text": "Markdown 通用文档样例",
+          "markdown": "# Markdown 通用文档样例",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "source_channel": "text-layer"
+        },
+        {
+          "block_id": "md_p1_b2",
+          "block_type": "heading",
+          "text": "1 概述 Overview",
+          "markdown": "## 1 概述 Overview",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "source_channel": "text-layer"
+        },
+        {
+          "block_id": "md_p1_b3",
+          "block_type": "paragraph",
+          "text": "支持行内公式 E=mc^2 与链接 以及 inline code。",
+          "markdown": "支持行内公式 $E=mc^2$ 与 [链接](https://example.org/md) 以及 `inline code`。",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "source_channel": "text-layer"
+        },
+        {
+          "block_id": "md_p1_b4",
+          "block_type": "list_item",
+          "text": "第一条：保留列表标记",
+          "markdown": "- 第一条：保留列表标记",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "source_channel": "text-layer"
+        },
+        {
+          "block_id": "md_p1_b5",
+          "block_type": "code",
+          "text": "print('hello')\nprint('world')",
+          "markdown": "```\nprint('hello')\nprint('world')\n```",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "source_channel": "text-layer"
+        },
+        {
+          "block_id": "md_p1_b6",
+          "block_type": "paragraph",
+          "text": "结语：中英混合 Conclusion.",
+          "markdown": "结语：中英混合 Conclusion.",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "source_channel": "text-layer"
+        }
+      ],
+      "tables": [],
+      "formulas": [],
+      "headings": [
+        {
+          "block_id": "md_p1_b1",
+          "level": 1,
+          "text": "Markdown 通用文档样例"
+        },
+        {
+          "block_id": "md_p1_b2",
+          "level": 2,
+          "text": "1 概述 Overview"
+        }
+      ]
+    }
+  ],
+  "structure": {
+    "headings": [
+      {
+        "block_id": "md_p1_b1",
+        "level": 1,
+        "text": "Markdown 通用文档样例"
+      },
+      {
+        "block_id": "md_p1_b2",
+        "level": 2,
+        "text": "1 概述 Overview"
+      }
+    ],
+    "references": null,
+    "tables": [],
+    "images": [],
+    "nodes": [
+      {
+        "node_id": "n:2006:p1:1",
+        "node_type": "title",
+        "level": 1,
+        "text": "Markdown 通用文档样例",
+        "markdown": "# Markdown 通用文档样例",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:2006:p1:1",
+        "heading_path": [],
+        "parent_node_id": null,
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 25,
+        "char_end": 42
+      },
+      {
+        "node_id": "n:2006:p1:2",
+        "node_type": "heading",
+        "level": 2,
+        "text": "1 概述 Overview",
+        "markdown": "## 1 概述 Overview",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:2006:p1:2",
+        "heading_path": [
+          "1 概述 Overview"
+        ],
+        "parent_node_id": null,
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 69,
+        "char_end": 85
+      },
+      {
+        "node_id": "n:2006:p1:3",
+        "node_type": "paragraph",
+        "level": 0,
+        "text": "支持行内公式 E=mc^2 与链接 以及 inline code。",
+        "markdown": "支持行内公式 $E=mc^2$ 与 [链接](https://example.org/md) 以及 `inline code`。",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:2006:p1:3",
+        "heading_path": [
+          "1 概述 Overview"
+        ],
+        "parent_node_id": "n:2006:p1:2",
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [
+          "formula",
+          "link",
+          "code"
+        ],
+        "char_start": 112,
+        "char_end": 176
+      },
+      {
+        "node_id": "n:2006:p1:4",
+        "node_type": "list_item",
+        "level": 0,
+        "text": "- 第一条：保留列表标记",
+        "markdown": "- 第一条：保留列表标记",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:2006:p1:4",
+        "heading_path": [
+          "1 概述 Overview"
+        ],
+        "parent_node_id": "n:2006:p1:2",
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 203,
+        "char_end": 215
+      },
+      {
+        "node_id": "n:2006:p1:5",
+        "node_type": "code",
+        "level": 0,
+        "text": "print('hello')\nprint('world')",
+        "markdown": "```\nprint('hello')\nprint('world')\n```",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:2006:p1:5",
+        "heading_path": [
+          "1 概述 Overview"
+        ],
+        "parent_node_id": "n:2006:p1:2",
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [
+          "code"
+        ],
+        "char_start": 242,
+        "char_end": 279
+      },
+      {
+        "node_id": "n:2006:p1:6",
+        "node_type": "paragraph",
+        "level": 0,
+        "text": "结语：中英混合 Conclusion.",
+        "markdown": "结语：中英混合 Conclusion.",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:2006:p1:6",
+        "heading_path": [
+          "1 概述 Overview"
+        ],
+        "parent_node_id": "n:2006:p1:2",
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 306,
+        "char_end": 325
+      }
+    ],
+    "outline": [
+      {
+        "node_id": "n:2006:p1:1",
+        "level": 1,
+        "text": "Markdown 通用文档样例",
+        "children": []
+      },
+      {
+        "node_id": "n:2006:p1:2",
+        "level": 2,
+        "text": "1 概述 Overview",
+        "children": [
+          {
+            "node_id": "n:2006:p1:3",
+            "level": 0,
+            "text": "支持行内公式 E=mc^2 与链接 以及 inline code。",
+            "children": []
+          },
+          {
+            "node_id": "n:2006:p1:4",
+            "level": 0,
+            "text": "- 第一条：保留列表标记",
+            "children": []
+          },
+          {
+            "node_id": "n:2006:p1:5",
+            "level": 0,
+            "text": "print('hello')\nprint('world')",
+            "children": []
+          },
+          {
+            "node_id": "n:2006:p1:6",
+            "level": 0,
+            "text": "结语：中英混合 Conclusion.",
+            "children": []
+          }
+        ]
+      }
+    ],
+    "markdown_doc": {
+      "schema_version": "markdown.v2",
+      "markdown": "<a id=\"n:2006:p1:1\"></a>\n# Markdown 通用文档样例\n\n<a id=\"n:2006:p1:2\"></a>\n## 1 概述 Overview\n\n<a id=\"n:2006:p1:3\"></a>\n支持行内公式 $E=mc^2$ 与 [链接](https://example.org/md) 以及 `inline code`。\n\n<a id=\"n:2006:p1:4\"></a>\n- 第一条：保留列表标记\n\n<a id=\"n:2006:p1:5\"></a>\n```\nprint('hello')\nprint('world')\n```\n\n<a id=\"n:2006:p1:6\"></a>\n结语：中英混合 Conclusion.",
+      "anchors": [
+        {
+          "anchor": "n:2006:p1:1",
+          "node_id": "n:2006:p1:1",
+          "page": 1,
+          "char_start": 25,
+          "char_end": 42
+        },
+        {
+          "anchor": "n:2006:p1:2",
+          "node_id": "n:2006:p1:2",
+          "page": 1,
+          "char_start": 69,
+          "char_end": 85
+        },
+        {
+          "anchor": "n:2006:p1:3",
+          "node_id": "n:2006:p1:3",
+          "page": 1,
+          "char_start": 112,
+          "char_end": 176
+        },
+        {
+          "anchor": "n:2006:p1:4",
+          "node_id": "n:2006:p1:4",
+          "page": 1,
+          "char_start": 203,
+          "char_end": 215
+        },
+        {
+          "anchor": "n:2006:p1:5",
+          "node_id": "n:2006:p1:5",
+          "page": 1,
+          "char_start": 242,
+          "char_end": 279
+        },
+        {
+          "anchor": "n:2006:p1:6",
+          "node_id": "n:2006:p1:6",
+          "page": 1,
+          "char_start": 306,
+          "char_end": 325
+        }
+      ],
+      "protected_regions": [
+        {
+          "kind": "formula",
+          "region_id": "pr:n:2006:p1:3:1",
+          "node_id": "n:2006:p1:3",
+          "start": 119,
+          "end": 127,
+          "page": 1,
+          "table_key": null,
+          "text": "$E=mc^2$",
+          "inline": true
+        },
+        {
+          "kind": "link",
+          "region_id": "pr:n:2006:p1:3:2",
+          "node_id": "n:2006:p1:3",
+          "start": 130,
+          "end": 158,
+          "page": 1,
+          "table_key": null,
+          "text": "[链接](https://example.org/md)",
+          "inline": true
+        },
+        {
+          "kind": "code",
+          "region_id": "pr:n:2006:p1:3:3",
+          "node_id": "n:2006:p1:3",
+          "start": 162,
+          "end": 175,
+          "page": 1,
+          "table_key": null,
+          "text": "`inline code`",
+          "inline": true
+        },
+        {
+          "kind": "code",
+          "region_id": "pr:n:2006:p1:5:1",
+          "node_id": "n:2006:p1:5",
+          "start": 242,
+          "end": 279,
+          "page": 1,
+          "table_key": null,
+          "text": "```\nprint('hello')\nprint('world')\n```",
+          "inline": false
+        }
+      ],
+      "node_count": 6
+    }
+  },
+  "warnings": [],
+  "created_at": "2026-12-26T00:00:00+00:00",
+  "superseded_at": null,
+  "markdown_doc": {
+    "schema_version": "markdown.v2",
+    "markdown": "<a id=\"n:2006:p1:1\"></a>\n# Markdown 通用文档样例\n\n<a id=\"n:2006:p1:2\"></a>\n## 1 概述 Overview\n\n<a id=\"n:2006:p1:3\"></a>\n支持行内公式 $E=mc^2$ 与 [链接](https://example.org/md) 以及 `inline code`。\n\n<a id=\"n:2006:p1:4\"></a>\n- 第一条：保留列表标记\n\n<a id=\"n:2006:p1:5\"></a>\n```\nprint('hello')\nprint('world')\n```\n\n<a id=\"n:2006:p1:6\"></a>\n结语：中英混合 Conclusion.",
+    "anchors": [
+      {
+        "anchor": "n:2006:p1:1",
+        "node_id": "n:2006:p1:1",
+        "page": 1,
+        "char_start": 25,
+        "char_end": 42
+      },
+      {
+        "anchor": "n:2006:p1:2",
+        "node_id": "n:2006:p1:2",
+        "page": 1,
+        "char_start": 69,
+        "char_end": 85
+      },
+      {
+        "anchor": "n:2006:p1:3",
+        "node_id": "n:2006:p1:3",
+        "page": 1,
+        "char_start": 112,
+        "char_end": 176
+      },
+      {
+        "anchor": "n:2006:p1:4",
+        "node_id": "n:2006:p1:4",
+        "page": 1,
+        "char_start": 203,
+        "char_end": 215
+      },
+      {
+        "anchor": "n:2006:p1:5",
+        "node_id": "n:2006:p1:5",
+        "page": 1,
+        "char_start": 242,
+        "char_end": 279
+      },
+      {
+        "anchor": "n:2006:p1:6",
+        "node_id": "n:2006:p1:6",
+        "page": 1,
+        "char_start": 306,
+        "char_end": 325
+      }
+    ],
+    "protected_regions": [
+      {
+        "kind": "formula",
+        "region_id": "pr:n:2006:p1:3:1",
+        "node_id": "n:2006:p1:3",
+        "start": 119,
+        "end": 127,
+        "page": 1,
+        "table_key": null,
+        "text": "$E=mc^2$",
+        "inline": true
+      },
+      {
+        "kind": "link",
+        "region_id": "pr:n:2006:p1:3:2",
+        "node_id": "n:2006:p1:3",
+        "start": 130,
+        "end": 158,
+        "page": 1,
+        "table_key": null,
+        "text": "[链接](https://example.org/md)",
+        "inline": true
+      },
+      {
+        "kind": "code",
+        "region_id": "pr:n:2006:p1:3:3",
+        "node_id": "n:2006:p1:3",
+        "start": 162,
+        "end": 175,
+        "page": 1,
+        "table_key": null,
+        "text": "`inline code`",
+        "inline": true
+      },
+      {
+        "kind": "code",
+        "region_id": "pr:n:2006:p1:5:1",
+        "node_id": "n:2006:p1:5",
+        "start": 242,
+        "end": 279,
+        "page": 1,
+        "table_key": null,
+        "text": "```\nprint('hello')\nprint('world')\n```",
+        "inline": false
+      }
+    ],
+    "node_count": 6
+  },
+  "parser_supports": [
+    "markdown_v2"
+  ]
+}

@@ -1,0 +1,533 @@
+{
+  "document_id": 2003,
+  "parser": "pymupdf",
+  "parser_version": "pymupdf-parser-1.0.0",
+  "version": 1,
+  "is_current": true,
+  "parent_artifact_id": null,
+  "parse_artifact_id": 20031,
+  "schema_version": "parse_artifact.v2",
+  "mode": "text-layer",
+  "status": "ok",
+  "page_count": 1,
+  "source_sha256": null,
+  "markdown": "<a id=\"n:2003:p1:1\"></a>\n用户访谈记录 Interview Transcript\n\n<a id=\"n:2003:p1:2\"></a>\n受访者 A / Interviewee A\n\n<a id=\"n:2003:p1:3\"></a>\n问：您平时如何整理文献资料？\n\n<a id=\"n:2003:p1:4\"></a>\n答：我主要用笔记软件做摘录，再按主题归档。\n\n<a id=\"n:2003:p1:5\"></a>\nQ: How do you keep track of citations?\n\n<a id=\"n:2003:p1:6\"></a>\nA: I use a reference manager and tag papers by project.\n\n<a id=\"n:2003:p1:7\"></a>\n受访者 B / Interviewee B\n\n<a id=\"n:2003:p1:8\"></a>\n问：您最看重工具的什么能力？\n\n<a id=\"n:2003:p1:9\"></a>\n答：出处可追溯，能点回原文。",
+  "pages": [
+    {
+      "page": 1,
+      "width": null,
+      "height": null,
+      "markdown": "<a id=\"n:2003:p1:1\"></a>\n用户访谈记录 Interview Transcript\n\n<a id=\"n:2003:p1:2\"></a>\n受访者 A / Interviewee A\n\n<a id=\"n:2003:p1:3\"></a>\n问：您平时如何整理文献资料？\n\n<a id=\"n:2003:p1:4\"></a>\n答：我主要用笔记软件做摘录，再按主题归档。\n\n<a id=\"n:2003:p1:5\"></a>\nQ: How do you keep track of citations?\n\n<a id=\"n:2003:p1:6\"></a>\nA: I use a reference manager and tag papers by project.\n\n<a id=\"n:2003:p1:7\"></a>\n受访者 B / Interviewee B\n\n<a id=\"n:2003:p1:8\"></a>\n问：您最看重工具的什么能力？\n\n<a id=\"n:2003:p1:9\"></a>\n答：出处可追溯，能点回原文。",
+      "blocks": [
+        {
+          "block_id": "p0_b1",
+          "block_type": "title",
+          "text": "用户访谈记录 Interview Transcript",
+          "markdown": "用户访谈记录 Interview Transcript",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "source_channel": "text-layer"
+        },
+        {
+          "block_id": "p0_b2",
+          "block_type": "heading",
+          "text": "受访者 A / Interviewee A",
+          "markdown": "受访者 A / Interviewee A",
+          "level": 2,
+          "bbox": null,
+          "table_key": null,
+          "source_channel": "text-layer"
+        },
+        {
+          "block_id": "p0_b3",
+          "block_type": "paragraph",
+          "text": "问：您平时如何整理文献资料？",
+          "markdown": "问：您平时如何整理文献资料？",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "source_channel": "text-layer"
+        },
+        {
+          "block_id": "p0_b4",
+          "block_type": "paragraph",
+          "text": "答：我主要用笔记软件做摘录，再按主题归档。",
+          "markdown": "答：我主要用笔记软件做摘录，再按主题归档。",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "source_channel": "text-layer"
+        },
+        {
+          "block_id": "p0_b5",
+          "block_type": "paragraph",
+          "text": "Q: How do you keep track of citations?",
+          "markdown": "Q: How do you keep track of citations?",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "source_channel": "text-layer"
+        },
+        {
+          "block_id": "p0_b6",
+          "block_type": "paragraph",
+          "text": "A: I use a reference manager and tag papers by project.",
+          "markdown": "A: I use a reference manager and tag papers by project.",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "source_channel": "text-layer"
+        },
+        {
+          "block_id": "p0_b7",
+          "block_type": "heading",
+          "text": "受访者 B / Interviewee B",
+          "markdown": "受访者 B / Interviewee B",
+          "level": 2,
+          "bbox": null,
+          "table_key": null,
+          "source_channel": "text-layer"
+        },
+        {
+          "block_id": "p0_b8",
+          "block_type": "paragraph",
+          "text": "问：您最看重工具的什么能力？",
+          "markdown": "问：您最看重工具的什么能力？",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "source_channel": "text-layer"
+        },
+        {
+          "block_id": "p0_b9",
+          "block_type": "paragraph",
+          "text": "答：出处可追溯，能点回原文。",
+          "markdown": "答：出处可追溯，能点回原文。",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "source_channel": "text-layer"
+        }
+      ],
+      "tables": [],
+      "formulas": [],
+      "headings": [
+        {
+          "block_id": "p0_b1",
+          "level": 1,
+          "text": "用户访谈记录 Interview Transcript"
+        },
+        {
+          "block_id": "p0_b2",
+          "level": 2,
+          "text": "受访者 A / Interviewee A"
+        },
+        {
+          "block_id": "p0_b7",
+          "level": 2,
+          "text": "受访者 B / Interviewee B"
+        }
+      ]
+    }
+  ],
+  "structure": {
+    "headings": [
+      {
+        "block_id": "p0_b1",
+        "level": 1,
+        "text": "用户访谈记录 Interview Transcript"
+      },
+      {
+        "block_id": "p0_b2",
+        "level": 2,
+        "text": "受访者 A / Interviewee A"
+      },
+      {
+        "block_id": "p0_b7",
+        "level": 2,
+        "text": "受访者 B / Interviewee B"
+      }
+    ],
+    "references": null,
+    "tables": [],
+    "images": [],
+    "nodes": [
+      {
+        "node_id": "n:2003:p1:1",
+        "node_type": "title",
+        "level": 1,
+        "text": "用户访谈记录 Interview Transcript",
+        "markdown": "用户访谈记录 Interview Transcript",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:2003:p1:1",
+        "heading_path": [],
+        "parent_node_id": null,
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 25,
+        "char_end": 52
+      },
+      {
+        "node_id": "n:2003:p1:2",
+        "node_type": "heading",
+        "level": 2,
+        "text": "受访者 A / Interviewee A",
+        "markdown": "受访者 A / Interviewee A",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:2003:p1:2",
+        "heading_path": [
+          "受访者 A / Interviewee A"
+        ],
+        "parent_node_id": null,
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 79,
+        "char_end": 100
+      },
+      {
+        "node_id": "n:2003:p1:3",
+        "node_type": "paragraph",
+        "level": 0,
+        "text": "问：您平时如何整理文献资料？",
+        "markdown": "问：您平时如何整理文献资料？",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:2003:p1:3",
+        "heading_path": [
+          "受访者 A / Interviewee A"
+        ],
+        "parent_node_id": "n:2003:p1:2",
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 127,
+        "char_end": 141
+      },
+      {
+        "node_id": "n:2003:p1:4",
+        "node_type": "paragraph",
+        "level": 0,
+        "text": "答：我主要用笔记软件做摘录，再按主题归档。",
+        "markdown": "答：我主要用笔记软件做摘录，再按主题归档。",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:2003:p1:4",
+        "heading_path": [
+          "受访者 A / Interviewee A"
+        ],
+        "parent_node_id": "n:2003:p1:2",
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 168,
+        "char_end": 189
+      },
+      {
+        "node_id": "n:2003:p1:5",
+        "node_type": "paragraph",
+        "level": 0,
+        "text": "Q: How do you keep track of citations?",
+        "markdown": "Q: How do you keep track of citations?",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:2003:p1:5",
+        "heading_path": [
+          "受访者 A / Interviewee A"
+        ],
+        "parent_node_id": "n:2003:p1:2",
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 216,
+        "char_end": 254
+      },
+      {
+        "node_id": "n:2003:p1:6",
+        "node_type": "paragraph",
+        "level": 0,
+        "text": "A: I use a reference manager and tag papers by project.",
+        "markdown": "A: I use a reference manager and tag papers by project.",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:2003:p1:6",
+        "heading_path": [
+          "受访者 A / Interviewee A"
+        ],
+        "parent_node_id": "n:2003:p1:2",
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 281,
+        "char_end": 336
+      },
+      {
+        "node_id": "n:2003:p1:7",
+        "node_type": "heading",
+        "level": 2,
+        "text": "受访者 B / Interviewee B",
+        "markdown": "受访者 B / Interviewee B",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:2003:p1:7",
+        "heading_path": [
+          "受访者 B / Interviewee B"
+        ],
+        "parent_node_id": null,
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 363,
+        "char_end": 384
+      },
+      {
+        "node_id": "n:2003:p1:8",
+        "node_type": "paragraph",
+        "level": 0,
+        "text": "问：您最看重工具的什么能力？",
+        "markdown": "问：您最看重工具的什么能力？",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:2003:p1:8",
+        "heading_path": [
+          "受访者 B / Interviewee B"
+        ],
+        "parent_node_id": "n:2003:p1:7",
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 411,
+        "char_end": 425
+      },
+      {
+        "node_id": "n:2003:p1:9",
+        "node_type": "paragraph",
+        "level": 0,
+        "text": "答：出处可追溯，能点回原文。",
+        "markdown": "答：出处可追溯，能点回原文。",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:2003:p1:9",
+        "heading_path": [
+          "受访者 B / Interviewee B"
+        ],
+        "parent_node_id": "n:2003:p1:7",
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 452,
+        "char_end": 466
+      }
+    ],
+    "outline": [
+      {
+        "node_id": "n:2003:p1:1",
+        "level": 1,
+        "text": "用户访谈记录 Interview Transcript",
+        "children": []
+      },
+      {
+        "node_id": "n:2003:p1:2",
+        "level": 2,
+        "text": "受访者 A / Interviewee A",
+        "children": [
+          {
+            "node_id": "n:2003:p1:3",
+            "level": 0,
+            "text": "问：您平时如何整理文献资料？",
+            "children": []
+          },
+          {
+            "node_id": "n:2003:p1:4",
+            "level": 0,
+            "text": "答：我主要用笔记软件做摘录，再按主题归档。",
+            "children": []
+          },
+          {
+            "node_id": "n:2003:p1:5",
+            "level": 0,
+            "text": "Q: How do you keep track of citations?",
+            "children": []
+          },
+          {
+            "node_id": "n:2003:p1:6",
+            "level": 0,
+            "text": "A: I use a reference manager and tag papers by project.",
+            "children": []
+          }
+        ]
+      },
+      {
+        "node_id": "n:2003:p1:7",
+        "level": 2,
+        "text": "受访者 B / Interviewee B",
+        "children": [
+          {
+            "node_id": "n:2003:p1:8",
+            "level": 0,
+            "text": "问：您最看重工具的什么能力？",
+            "children": []
+          },
+          {
+            "node_id": "n:2003:p1:9",
+            "level": 0,
+            "text": "答：出处可追溯，能点回原文。",
+            "children": []
+          }
+        ]
+      }
+    ],
+    "markdown_doc": {
+      "schema_version": "markdown.v2",
+      "markdown": "<a id=\"n:2003:p1:1\"></a>\n用户访谈记录 Interview Transcript\n\n<a id=\"n:2003:p1:2\"></a>\n受访者 A / Interviewee A\n\n<a id=\"n:2003:p1:3\"></a>\n问：您平时如何整理文献资料？\n\n<a id=\"n:2003:p1:4\"></a>\n答：我主要用笔记软件做摘录，再按主题归档。\n\n<a id=\"n:2003:p1:5\"></a>\nQ: How do you keep track of citations?\n\n<a id=\"n:2003:p1:6\"></a>\nA: I use a reference manager and tag papers by project.\n\n<a id=\"n:2003:p1:7\"></a>\n受访者 B / Interviewee B\n\n<a id=\"n:2003:p1:8\"></a>\n问：您最看重工具的什么能力？\n\n<a id=\"n:2003:p1:9\"></a>\n答：出处可追溯，能点回原文。",
+      "anchors": [
+        {
+          "anchor": "n:2003:p1:1",
+          "node_id": "n:2003:p1:1",
+          "page": 1,
+          "char_start": 25,
+          "char_end": 52
+        },
+        {
+          "anchor": "n:2003:p1:2",
+          "node_id": "n:2003:p1:2",
+          "page": 1,
+          "char_start": 79,
+          "char_end": 100
+        },
+        {
+          "anchor": "n:2003:p1:3",
+          "node_id": "n:2003:p1:3",
+          "page": 1,
+          "char_start": 127,
+          "char_end": 141
+        },
+        {
+          "anchor": "n:2003:p1:4",
+          "node_id": "n:2003:p1:4",
+          "page": 1,
+          "char_start": 168,
+          "char_end": 189
+        },
+        {
+          "anchor": "n:2003:p1:5",
+          "node_id": "n:2003:p1:5",
+          "page": 1,
+          "char_start": 216,
+          "char_end": 254
+        },
+        {
+          "anchor": "n:2003:p1:6",
+          "node_id": "n:2003:p1:6",
+          "page": 1,
+          "char_start": 281,
+          "char_end": 336
+        },
+        {
+          "anchor": "n:2003:p1:7",
+          "node_id": "n:2003:p1:7",
+          "page": 1,
+          "char_start": 363,
+          "char_end": 384
+        },
+        {
+          "anchor": "n:2003:p1:8",
+          "node_id": "n:2003:p1:8",
+          "page": 1,
+          "char_start": 411,
+          "char_end": 425
+        },
+        {
+          "anchor": "n:2003:p1:9",
+          "node_id": "n:2003:p1:9",
+          "page": 1,
+          "char_start": 452,
+          "char_end": 466
+        }
+      ],
+      "protected_regions": [],
+      "node_count": 9
+    }
+  },
+  "warnings": [],
+  "created_at": "2026-12-26T00:00:00+00:00",
+  "superseded_at": null,
+  "markdown_doc": {
+    "schema_version": "markdown.v2",
+    "markdown": "<a id=\"n:2003:p1:1\"></a>\n用户访谈记录 Interview Transcript\n\n<a id=\"n:2003:p1:2\"></a>\n受访者 A / Interviewee A\n\n<a id=\"n:2003:p1:3\"></a>\n问：您平时如何整理文献资料？\n\n<a id=\"n:2003:p1:4\"></a>\n答：我主要用笔记软件做摘录，再按主题归档。\n\n<a id=\"n:2003:p1:5\"></a>\nQ: How do you keep track of citations?\n\n<a id=\"n:2003:p1:6\"></a>\nA: I use a reference manager and tag papers by project.\n\n<a id=\"n:2003:p1:7\"></a>\n受访者 B / Interviewee B\n\n<a id=\"n:2003:p1:8\"></a>\n问：您最看重工具的什么能力？\n\n<a id=\"n:2003:p1:9\"></a>\n答：出处可追溯，能点回原文。",
+    "anchors": [
+      {
+        "anchor": "n:2003:p1:1",
+        "node_id": "n:2003:p1:1",
+        "page": 1,
+        "char_start": 25,
+        "char_end": 52
+      },
+      {
+        "anchor": "n:2003:p1:2",
+        "node_id": "n:2003:p1:2",
+        "page": 1,
+        "char_start": 79,
+        "char_end": 100
+      },
+      {
+        "anchor": "n:2003:p1:3",
+        "node_id": "n:2003:p1:3",
+        "page": 1,
+        "char_start": 127,
+        "char_end": 141
+      },
+      {
+        "anchor": "n:2003:p1:4",
+        "node_id": "n:2003:p1:4",
+        "page": 1,
+        "char_start": 168,
+        "char_end": 189
+      },
+      {
+        "anchor": "n:2003:p1:5",
+        "node_id": "n:2003:p1:5",
+        "page": 1,
+        "char_start": 216,
+        "char_end": 254
+      },
+      {
+        "anchor": "n:2003:p1:6",
+        "node_id": "n:2003:p1:6",
+        "page": 1,
+        "char_start": 281,
+        "char_end": 336
+      },
+      {
+        "anchor": "n:2003:p1:7",
+        "node_id": "n:2003:p1:7",
+        "page": 1,
+        "char_start": 363,
+        "char_end": 384
+      },
+      {
+        "anchor": "n:2003:p1:8",
+        "node_id": "n:2003:p1:8",
+        "page": 1,
+        "char_start": 411,
+        "char_end": 425
+      },
+      {
+        "anchor": "n:2003:p1:9",
+        "node_id": "n:2003:p1:9",
+        "page": 1,
+        "char_start": 452,
+        "char_end": 466
+      }
+    ],
+    "protected_regions": [],
+    "node_count": 9
+  },
+  "parser_supports": [
+    "markdown_v2"
+  ]
+}

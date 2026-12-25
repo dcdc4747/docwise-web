@@ -1,0 +1,356 @@
+{
+  "document_id": 2002,
+  "parser": "docx",
+  "parser_version": "docx-parser-1.0.0",
+  "version": 1,
+  "is_current": true,
+  "parent_artifact_id": null,
+  "parse_artifact_id": 20021,
+  "schema_version": "parse_artifact.v2",
+  "mode": "docx",
+  "status": "ok",
+  "page_count": 1,
+  "source_sha256": "753acca10e4887070f0c75b20049188f9c8102dc80411049260d4b5ff5e2752e",
+  "markdown": "<a id=\"n:2002:p1:1\"></a>\n# 脚注示例 Footnotes\n\n<a id=\"n:2002:p1:2\"></a>\n正文引用第一条脚注[^1]，随后继续论述。\n\n<a id=\"n:2002:p1:3\"></a>\n第二段引用第二条脚注[^2]。\n\n<a id=\"n:2002:p1:4\"></a>\nBody cites footnote[^1] and keeps reading.\n\n<a id=\"n:2002:p1:5\"></a>\n[^1]: 这是第一条脚注 This is the first footnote.\n\n<a id=\"n:2002:p1:6\"></a>\n[^2]: 第二条脚注：见参考文献。",
+  "pages": [
+    {
+      "page": 1,
+      "width": null,
+      "height": null,
+      "markdown": "<a id=\"n:2002:p1:1\"></a>\n# 脚注示例 Footnotes\n\n<a id=\"n:2002:p1:2\"></a>\n正文引用第一条脚注[^1]，随后继续论述。\n\n<a id=\"n:2002:p1:3\"></a>\n第二段引用第二条脚注[^2]。\n\n<a id=\"n:2002:p1:4\"></a>\nBody cites footnote[^1] and keeps reading.\n\n<a id=\"n:2002:p1:5\"></a>\n[^1]: 这是第一条脚注 This is the first footnote.\n\n<a id=\"n:2002:p1:6\"></a>\n[^2]: 第二条脚注：见参考文献。",
+      "blocks": [
+        {
+          "block_type": "title",
+          "text": "脚注示例 Footnotes",
+          "markdown": "# 脚注示例 Footnotes",
+          "level": 1,
+          "bbox": null,
+          "table_key": null,
+          "block_id": "docx_p1_b1",
+          "source_channel": "docx"
+        },
+        {
+          "block_type": "paragraph",
+          "text": "正文引用第一条脚注[1]，随后继续论述。",
+          "markdown": "正文引用第一条脚注[^1]，随后继续论述。",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "block_id": "docx_p1_b2",
+          "source_channel": "docx"
+        },
+        {
+          "block_type": "paragraph",
+          "text": "第二段引用第二条脚注[2]。",
+          "markdown": "第二段引用第二条脚注[^2]。",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "block_id": "docx_p1_b3",
+          "source_channel": "docx"
+        },
+        {
+          "block_type": "paragraph",
+          "text": "Body cites footnote[^1] and keeps reading.",
+          "markdown": "Body cites footnote[^1] and keeps reading.",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "block_id": "docx_p1_b4",
+          "source_channel": "docx"
+        },
+        {
+          "block_type": "footnote",
+          "text": "[1] 这是第一条脚注 This is the first footnote.",
+          "markdown": "[^1]: 这是第一条脚注 This is the first footnote.",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "block_id": "docx_p1_b5",
+          "source_channel": "docx"
+        },
+        {
+          "block_type": "footnote",
+          "text": "[2] 第二条脚注：见参考文献。",
+          "markdown": "[^2]: 第二条脚注：见参考文献。",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "block_id": "docx_p1_b6",
+          "source_channel": "docx"
+        }
+      ],
+      "tables": [],
+      "formulas": [],
+      "headings": [
+        {
+          "block_id": "docx_p1_b1",
+          "level": 1,
+          "text": "脚注示例 Footnotes"
+        }
+      ]
+    }
+  ],
+  "structure": {
+    "headings": [
+      {
+        "block_id": "docx_p1_b1",
+        "level": 1,
+        "text": "脚注示例 Footnotes"
+      }
+    ],
+    "references": null,
+    "tables": [],
+    "images": [],
+    "nodes": [
+      {
+        "node_id": "n:2002:p1:1",
+        "node_type": "title",
+        "level": 1,
+        "text": "脚注示例 Footnotes",
+        "markdown": "# 脚注示例 Footnotes",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:2002:p1:1",
+        "heading_path": [],
+        "parent_node_id": null,
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 25,
+        "char_end": 41
+      },
+      {
+        "node_id": "n:2002:p1:2",
+        "node_type": "paragraph",
+        "level": 0,
+        "text": "正文引用第一条脚注[1]，随后继续论述。",
+        "markdown": "正文引用第一条脚注[^1]，随后继续论述。",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:2002:p1:2",
+        "heading_path": [],
+        "parent_node_id": null,
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 68,
+        "char_end": 89
+      },
+      {
+        "node_id": "n:2002:p1:3",
+        "node_type": "paragraph",
+        "level": 0,
+        "text": "第二段引用第二条脚注[2]。",
+        "markdown": "第二段引用第二条脚注[^2]。",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:2002:p1:3",
+        "heading_path": [],
+        "parent_node_id": null,
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 116,
+        "char_end": 131
+      },
+      {
+        "node_id": "n:2002:p1:4",
+        "node_type": "paragraph",
+        "level": 0,
+        "text": "Body cites footnote[^1] and keeps reading.",
+        "markdown": "Body cites footnote[^1] and keeps reading.",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:2002:p1:4",
+        "heading_path": [],
+        "parent_node_id": null,
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 158,
+        "char_end": 200
+      },
+      {
+        "node_id": "n:2002:p1:5",
+        "node_type": "footnote",
+        "level": 0,
+        "text": "[1] 这是第一条脚注 This is the first footnote.",
+        "markdown": "[^1]: 这是第一条脚注 This is the first footnote.",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:2002:p1:5",
+        "heading_path": [],
+        "parent_node_id": null,
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 227,
+        "char_end": 268
+      },
+      {
+        "node_id": "n:2002:p1:6",
+        "node_type": "footnote",
+        "level": 0,
+        "text": "[2] 第二条脚注：见参考文献。",
+        "markdown": "[^2]: 第二条脚注：见参考文献。",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:2002:p1:6",
+        "heading_path": [],
+        "parent_node_id": null,
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 295,
+        "char_end": 313
+      }
+    ],
+    "outline": [
+      {
+        "node_id": "n:2002:p1:1",
+        "level": 1,
+        "text": "脚注示例 Footnotes",
+        "children": []
+      },
+      {
+        "node_id": "n:2002:p1:2",
+        "level": 0,
+        "text": "正文引用第一条脚注[1]，随后继续论述。",
+        "children": []
+      },
+      {
+        "node_id": "n:2002:p1:3",
+        "level": 0,
+        "text": "第二段引用第二条脚注[2]。",
+        "children": []
+      },
+      {
+        "node_id": "n:2002:p1:4",
+        "level": 0,
+        "text": "Body cites footnote[^1] and keeps reading.",
+        "children": []
+      },
+      {
+        "node_id": "n:2002:p1:5",
+        "level": 0,
+        "text": "[1] 这是第一条脚注 This is the first footnote.",
+        "children": []
+      },
+      {
+        "node_id": "n:2002:p1:6",
+        "level": 0,
+        "text": "[2] 第二条脚注：见参考文献。",
+        "children": []
+      }
+    ],
+    "markdown_doc": {
+      "schema_version": "markdown.v2",
+      "markdown": "<a id=\"n:2002:p1:1\"></a>\n# 脚注示例 Footnotes\n\n<a id=\"n:2002:p1:2\"></a>\n正文引用第一条脚注[^1]，随后继续论述。\n\n<a id=\"n:2002:p1:3\"></a>\n第二段引用第二条脚注[^2]。\n\n<a id=\"n:2002:p1:4\"></a>\nBody cites footnote[^1] and keeps reading.\n\n<a id=\"n:2002:p1:5\"></a>\n[^1]: 这是第一条脚注 This is the first footnote.\n\n<a id=\"n:2002:p1:6\"></a>\n[^2]: 第二条脚注：见参考文献。",
+      "anchors": [
+        {
+          "anchor": "n:2002:p1:1",
+          "node_id": "n:2002:p1:1",
+          "page": 1,
+          "char_start": 25,
+          "char_end": 41
+        },
+        {
+          "anchor": "n:2002:p1:2",
+          "node_id": "n:2002:p1:2",
+          "page": 1,
+          "char_start": 68,
+          "char_end": 89
+        },
+        {
+          "anchor": "n:2002:p1:3",
+          "node_id": "n:2002:p1:3",
+          "page": 1,
+          "char_start": 116,
+          "char_end": 131
+        },
+        {
+          "anchor": "n:2002:p1:4",
+          "node_id": "n:2002:p1:4",
+          "page": 1,
+          "char_start": 158,
+          "char_end": 200
+        },
+        {
+          "anchor": "n:2002:p1:5",
+          "node_id": "n:2002:p1:5",
+          "page": 1,
+          "char_start": 227,
+          "char_end": 268
+        },
+        {
+          "anchor": "n:2002:p1:6",
+          "node_id": "n:2002:p1:6",
+          "page": 1,
+          "char_start": 295,
+          "char_end": 313
+        }
+      ],
+      "protected_regions": [],
+      "node_count": 6
+    }
+  },
+  "warnings": [],
+  "created_at": "2026-12-26T00:00:00+00:00",
+  "superseded_at": null,
+  "markdown_doc": {
+    "schema_version": "markdown.v2",
+    "markdown": "<a id=\"n:2002:p1:1\"></a>\n# 脚注示例 Footnotes\n\n<a id=\"n:2002:p1:2\"></a>\n正文引用第一条脚注[^1]，随后继续论述。\n\n<a id=\"n:2002:p1:3\"></a>\n第二段引用第二条脚注[^2]。\n\n<a id=\"n:2002:p1:4\"></a>\nBody cites footnote[^1] and keeps reading.\n\n<a id=\"n:2002:p1:5\"></a>\n[^1]: 这是第一条脚注 This is the first footnote.\n\n<a id=\"n:2002:p1:6\"></a>\n[^2]: 第二条脚注：见参考文献。",
+    "anchors": [
+      {
+        "anchor": "n:2002:p1:1",
+        "node_id": "n:2002:p1:1",
+        "page": 1,
+        "char_start": 25,
+        "char_end": 41
+      },
+      {
+        "anchor": "n:2002:p1:2",
+        "node_id": "n:2002:p1:2",
+        "page": 1,
+        "char_start": 68,
+        "char_end": 89
+      },
+      {
+        "anchor": "n:2002:p1:3",
+        "node_id": "n:2002:p1:3",
+        "page": 1,
+        "char_start": 116,
+        "char_end": 131
+      },
+      {
+        "anchor": "n:2002:p1:4",
+        "node_id": "n:2002:p1:4",
+        "page": 1,
+        "char_start": 158,
+        "char_end": 200
+      },
+      {
+        "anchor": "n:2002:p1:5",
+        "node_id": "n:2002:p1:5",
+        "page": 1,
+        "char_start": 227,
+        "char_end": 268
+      },
+      {
+        "anchor": "n:2002:p1:6",
+        "node_id": "n:2002:p1:6",
+        "page": 1,
+        "char_start": 295,
+        "char_end": 313
+      }
+    ],
+    "protected_regions": [],
+    "node_count": 6
+  },
+  "parser_supports": [
+    "markdown_v2",
+    "table_v2",
+    "docx"
+  ]
+}

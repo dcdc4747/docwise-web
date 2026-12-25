@@ -1,0 +1,490 @@
+{
+  "document_id": 2004,
+  "parser": "docx",
+  "parser_version": "docx-parser-1.0.0",
+  "version": 1,
+  "is_current": true,
+  "parent_artifact_id": null,
+  "parse_artifact_id": 20041,
+  "schema_version": "parse_artifact.v2",
+  "mode": "docx",
+  "status": "ok",
+  "page_count": 1,
+  "source_sha256": null,
+  "markdown": "<a id=\"n:2004:p1:1\"></a>\n# XX 市公共数据管理办法\n\n<a id=\"n:2004:p1:2\"></a>\n## 第一章 总则\n\n<a id=\"n:2004:p1:3\"></a>\n第一条 为规范公共数据管理，促进数据开发利用，制定本办法。\n\n<a id=\"n:2004:p1:4\"></a>\n第二条 本办法适用于本市行政区域内公共数据的采集、存储、共享与开放。\n\n<a id=\"n:2004:p1:5\"></a>\n### 第一节 数据分类\n\n<a id=\"n:2004:p1:6\"></a>\n（一）公共数据；\n\n<a id=\"n:2004:p1:7\"></a>\n（二）企业数据；\n\n<a id=\"n:2004:p1:8\"></a>\n第三条 数据分类分级管理。",
+  "pages": [
+    {
+      "page": 1,
+      "width": null,
+      "height": null,
+      "markdown": "<a id=\"n:2004:p1:1\"></a>\n# XX 市公共数据管理办法\n\n<a id=\"n:2004:p1:2\"></a>\n## 第一章 总则\n\n<a id=\"n:2004:p1:3\"></a>\n第一条 为规范公共数据管理，促进数据开发利用，制定本办法。\n\n<a id=\"n:2004:p1:4\"></a>\n第二条 本办法适用于本市行政区域内公共数据的采集、存储、共享与开放。\n\n<a id=\"n:2004:p1:5\"></a>\n### 第一节 数据分类\n\n<a id=\"n:2004:p1:6\"></a>\n（一）公共数据；\n\n<a id=\"n:2004:p1:7\"></a>\n（二）企业数据；\n\n<a id=\"n:2004:p1:8\"></a>\n第三条 数据分类分级管理。",
+      "blocks": [
+        {
+          "block_id": "b1",
+          "block_type": "title",
+          "text": "XX 市公共数据管理办法",
+          "markdown": "# XX 市公共数据管理办法",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "source_channel": "docx"
+        },
+        {
+          "block_id": "b2",
+          "block_type": "heading",
+          "text": "第一章 总则",
+          "markdown": "## 第一章 总则",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "source_channel": "docx"
+        },
+        {
+          "block_id": "b3",
+          "block_type": "paragraph",
+          "text": "第一条 为规范公共数据管理，促进数据开发利用，制定本办法。",
+          "markdown": "第一条 为规范公共数据管理，促进数据开发利用，制定本办法。",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "source_channel": "docx"
+        },
+        {
+          "block_id": "b4",
+          "block_type": "paragraph",
+          "text": "第二条 本办法适用于本市行政区域内公共数据的采集、存储、共享与开放。",
+          "markdown": "第二条 本办法适用于本市行政区域内公共数据的采集、存储、共享与开放。",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "source_channel": "docx"
+        },
+        {
+          "block_id": "b5",
+          "block_type": "heading",
+          "text": "第一节 数据分类",
+          "markdown": "### 第一节 数据分类",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "source_channel": "docx"
+        },
+        {
+          "block_id": "b6",
+          "block_type": "paragraph",
+          "text": "（一）公共数据；",
+          "markdown": "（一）公共数据；",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "source_channel": "docx"
+        },
+        {
+          "block_id": "b7",
+          "block_type": "paragraph",
+          "text": "（二）企业数据；",
+          "markdown": "（二）企业数据；",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "source_channel": "docx"
+        },
+        {
+          "block_id": "b8",
+          "block_type": "paragraph",
+          "text": "第三条 数据分类分级管理。",
+          "markdown": "第三条 数据分类分级管理。",
+          "level": null,
+          "bbox": null,
+          "table_key": null,
+          "source_channel": "docx"
+        }
+      ],
+      "tables": [],
+      "formulas": [],
+      "headings": [
+        {
+          "block_id": "b1",
+          "level": 1,
+          "text": "XX 市公共数据管理办法"
+        },
+        {
+          "block_id": "b2",
+          "level": 2,
+          "text": "第一章 总则"
+        },
+        {
+          "block_id": "b5",
+          "level": 3,
+          "text": "第一节 数据分类"
+        }
+      ]
+    }
+  ],
+  "structure": {
+    "headings": [
+      {
+        "block_id": "b1",
+        "level": 1,
+        "text": "XX 市公共数据管理办法"
+      },
+      {
+        "block_id": "b2",
+        "level": 2,
+        "text": "第一章 总则"
+      },
+      {
+        "block_id": "b5",
+        "level": 3,
+        "text": "第一节 数据分类"
+      }
+    ],
+    "references": null,
+    "tables": [],
+    "images": [],
+    "nodes": [
+      {
+        "node_id": "n:2004:p1:1",
+        "node_type": "title",
+        "level": 1,
+        "text": "XX 市公共数据管理办法",
+        "markdown": "# XX 市公共数据管理办法",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:2004:p1:1",
+        "heading_path": [],
+        "parent_node_id": null,
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 25,
+        "char_end": 39
+      },
+      {
+        "node_id": "n:2004:p1:2",
+        "node_type": "heading",
+        "level": 2,
+        "text": "第一章 总则",
+        "markdown": "## 第一章 总则",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:2004:p1:2",
+        "heading_path": [
+          "第一章 总则"
+        ],
+        "parent_node_id": null,
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 66,
+        "char_end": 75
+      },
+      {
+        "node_id": "n:2004:p1:3",
+        "node_type": "paragraph",
+        "level": 0,
+        "text": "第一条 为规范公共数据管理，促进数据开发利用，制定本办法。",
+        "markdown": "第一条 为规范公共数据管理，促进数据开发利用，制定本办法。",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:2004:p1:3",
+        "heading_path": [
+          "第一章 总则"
+        ],
+        "parent_node_id": "n:2004:p1:2",
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 102,
+        "char_end": 131
+      },
+      {
+        "node_id": "n:2004:p1:4",
+        "node_type": "paragraph",
+        "level": 0,
+        "text": "第二条 本办法适用于本市行政区域内公共数据的采集、存储、共享与开放。",
+        "markdown": "第二条 本办法适用于本市行政区域内公共数据的采集、存储、共享与开放。",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:2004:p1:4",
+        "heading_path": [
+          "第一章 总则"
+        ],
+        "parent_node_id": "n:2004:p1:2",
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 158,
+        "char_end": 192
+      },
+      {
+        "node_id": "n:2004:p1:5",
+        "node_type": "heading",
+        "level": 3,
+        "text": "第一节 数据分类",
+        "markdown": "### 第一节 数据分类",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:2004:p1:5",
+        "heading_path": [
+          "第一章 总则",
+          "第一节 数据分类"
+        ],
+        "parent_node_id": "n:2004:p1:2",
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 219,
+        "char_end": 231
+      },
+      {
+        "node_id": "n:2004:p1:6",
+        "node_type": "paragraph",
+        "level": 0,
+        "text": "（一）公共数据；",
+        "markdown": "（一）公共数据；",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:2004:p1:6",
+        "heading_path": [
+          "第一章 总则",
+          "第一节 数据分类"
+        ],
+        "parent_node_id": "n:2004:p1:5",
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 258,
+        "char_end": 266
+      },
+      {
+        "node_id": "n:2004:p1:7",
+        "node_type": "paragraph",
+        "level": 0,
+        "text": "（二）企业数据；",
+        "markdown": "（二）企业数据；",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:2004:p1:7",
+        "heading_path": [
+          "第一章 总则",
+          "第一节 数据分类"
+        ],
+        "parent_node_id": "n:2004:p1:5",
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 293,
+        "char_end": 301
+      },
+      {
+        "node_id": "n:2004:p1:8",
+        "node_type": "paragraph",
+        "level": 0,
+        "text": "第三条 数据分类分级管理。",
+        "markdown": "第三条 数据分类分级管理。",
+        "page": 1,
+        "bbox": null,
+        "anchor": "n:2004:p1:8",
+        "heading_path": [
+          "第一章 总则",
+          "第一节 数据分类"
+        ],
+        "parent_node_id": "n:2004:p1:5",
+        "table_key": null,
+        "evidence_key": null,
+        "protected_kinds": [],
+        "char_start": 328,
+        "char_end": 341
+      }
+    ],
+    "outline": [
+      {
+        "node_id": "n:2004:p1:1",
+        "level": 1,
+        "text": "XX 市公共数据管理办法",
+        "children": []
+      },
+      {
+        "node_id": "n:2004:p1:2",
+        "level": 2,
+        "text": "第一章 总则",
+        "children": [
+          {
+            "node_id": "n:2004:p1:3",
+            "level": 0,
+            "text": "第一条 为规范公共数据管理，促进数据开发利用，制定本办法。",
+            "children": []
+          },
+          {
+            "node_id": "n:2004:p1:4",
+            "level": 0,
+            "text": "第二条 本办法适用于本市行政区域内公共数据的采集、存储、共享与开放。",
+            "children": []
+          },
+          {
+            "node_id": "n:2004:p1:5",
+            "level": 3,
+            "text": "第一节 数据分类",
+            "children": [
+              {
+                "node_id": "n:2004:p1:6",
+                "level": 0,
+                "text": "（一）公共数据；",
+                "children": []
+              },
+              {
+                "node_id": "n:2004:p1:7",
+                "level": 0,
+                "text": "（二）企业数据；",
+                "children": []
+              },
+              {
+                "node_id": "n:2004:p1:8",
+                "level": 0,
+                "text": "第三条 数据分类分级管理。",
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "markdown_doc": {
+      "schema_version": "markdown.v2",
+      "markdown": "<a id=\"n:2004:p1:1\"></a>\n# XX 市公共数据管理办法\n\n<a id=\"n:2004:p1:2\"></a>\n## 第一章 总则\n\n<a id=\"n:2004:p1:3\"></a>\n第一条 为规范公共数据管理，促进数据开发利用，制定本办法。\n\n<a id=\"n:2004:p1:4\"></a>\n第二条 本办法适用于本市行政区域内公共数据的采集、存储、共享与开放。\n\n<a id=\"n:2004:p1:5\"></a>\n### 第一节 数据分类\n\n<a id=\"n:2004:p1:6\"></a>\n（一）公共数据；\n\n<a id=\"n:2004:p1:7\"></a>\n（二）企业数据；\n\n<a id=\"n:2004:p1:8\"></a>\n第三条 数据分类分级管理。",
+      "anchors": [
+        {
+          "anchor": "n:2004:p1:1",
+          "node_id": "n:2004:p1:1",
+          "page": 1,
+          "char_start": 25,
+          "char_end": 39
+        },
+        {
+          "anchor": "n:2004:p1:2",
+          "node_id": "n:2004:p1:2",
+          "page": 1,
+          "char_start": 66,
+          "char_end": 75
+        },
+        {
+          "anchor": "n:2004:p1:3",
+          "node_id": "n:2004:p1:3",
+          "page": 1,
+          "char_start": 102,
+          "char_end": 131
+        },
+        {
+          "anchor": "n:2004:p1:4",
+          "node_id": "n:2004:p1:4",
+          "page": 1,
+          "char_start": 158,
+          "char_end": 192
+        },
+        {
+          "anchor": "n:2004:p1:5",
+          "node_id": "n:2004:p1:5",
+          "page": 1,
+          "char_start": 219,
+          "char_end": 231
+        },
+        {
+          "anchor": "n:2004:p1:6",
+          "node_id": "n:2004:p1:6",
+          "page": 1,
+          "char_start": 258,
+          "char_end": 266
+        },
+        {
+          "anchor": "n:2004:p1:7",
+          "node_id": "n:2004:p1:7",
+          "page": 1,
+          "char_start": 293,
+          "char_end": 301
+        },
+        {
+          "anchor": "n:2004:p1:8",
+          "node_id": "n:2004:p1:8",
+          "page": 1,
+          "char_start": 328,
+          "char_end": 341
+        }
+      ],
+      "protected_regions": [],
+      "node_count": 8
+    }
+  },
+  "warnings": [],
+  "created_at": "2026-12-26T00:00:00+00:00",
+  "superseded_at": null,
+  "markdown_doc": {
+    "schema_version": "markdown.v2",
+    "markdown": "<a id=\"n:2004:p1:1\"></a>\n# XX 市公共数据管理办法\n\n<a id=\"n:2004:p1:2\"></a>\n## 第一章 总则\n\n<a id=\"n:2004:p1:3\"></a>\n第一条 为规范公共数据管理，促进数据开发利用，制定本办法。\n\n<a id=\"n:2004:p1:4\"></a>\n第二条 本办法适用于本市行政区域内公共数据的采集、存储、共享与开放。\n\n<a id=\"n:2004:p1:5\"></a>\n### 第一节 数据分类\n\n<a id=\"n:2004:p1:6\"></a>\n（一）公共数据；\n\n<a id=\"n:2004:p1:7\"></a>\n（二）企业数据；\n\n<a id=\"n:2004:p1:8\"></a>\n第三条 数据分类分级管理。",
+    "anchors": [
+      {
+        "anchor": "n:2004:p1:1",
+        "node_id": "n:2004:p1:1",
+        "page": 1,
+        "char_start": 25,
+        "char_end": 39
+      },
+      {
+        "anchor": "n:2004:p1:2",
+        "node_id": "n:2004:p1:2",
+        "page": 1,
+        "char_start": 66,
+        "char_end": 75
+      },
+      {
+        "anchor": "n:2004:p1:3",
+        "node_id": "n:2004:p1:3",
+        "page": 1,
+        "char_start": 102,
+        "char_end": 131
+      },
+      {
+        "anchor": "n:2004:p1:4",
+        "node_id": "n:2004:p1:4",
+        "page": 1,
+        "char_start": 158,
+        "char_end": 192
+      },
+      {
+        "anchor": "n:2004:p1:5",
+        "node_id": "n:2004:p1:5",
+        "page": 1,
+        "char_start": 219,
+        "char_end": 231
+      },
+      {
+        "anchor": "n:2004:p1:6",
+        "node_id": "n:2004:p1:6",
+        "page": 1,
+        "char_start": 258,
+        "char_end": 266
+      },
+      {
+        "anchor": "n:2004:p1:7",
+        "node_id": "n:2004:p1:7",
+        "page": 1,
+        "char_start": 293,
+        "char_end": 301
+      },
+      {
+        "anchor": "n:2004:p1:8",
+        "node_id": "n:2004:p1:8",
+        "page": 1,
+        "char_start": 328,
+        "char_end": 341
+      }
+    ],
+    "protected_regions": [],
+    "node_count": 8
+  },
+  "parser_supports": [
+    "markdown_v2",
+    "table_v2",
+    "docx"
+  ]
+}
