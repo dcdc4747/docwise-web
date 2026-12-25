@@ -561,17 +561,43 @@ def _with_items(result, items: list):
 def _no_hit_structured() -> dict:
     return {
         "answer_status": "no_hit",
+        "refusal_reason": "no_hit",
         "claims": [],
+        "claims_available": True,
+        "valid_claim_ids": [],
         "evidence_level": "none",
         "inference_only": False,
         "supporting_excerpt": "",
         "unresolved_parts": [],
         "question_parts": [],
+        "unresolved": [],
+        "context_roles": [],
+        "context_role_summary": {
+            "focus": 0,
+            "direct": 0,
+            "relation": 0,
+            "parent": 0,
+            "neighbor": 0,
+        },
+        "supplementary_recall": {
+            "attempted": False,
+            "trigger": None,
+            "before": {"hits": 0, "source_ids": [], "context_chars": 0},
+            "after": {
+                "hits": 0,
+                "source_ids": [],
+                "added_source_ids": [],
+                "context_chars": 0,
+            },
+            "outcome": "skipped",
+            "reason": "no_hit",
+        },
         "citation_check": {
             "status": "no_claim",
             "claims": [],
             "table_verification": None,
             "dropped_source_ids": [],
+            "dropped": [],
         },
         "json_status": None,
         "request_count": 0,
@@ -646,6 +672,48 @@ def _run_answer(
     claims = list(validation.get("claims") or [])
     citation = dict(validation.get("citation_check") or {})
     answer_status = str(validation.get("answer_status") or "answered")
+    refusal_reason = str(validation.get("refusal_reason") or "none")
+    supp = dict(supplementary_recall or {})
+    if (
+        answer_status == "insufficient_evidence"
+        and supp.get("attempted")
+        and supp.get("outcome") in ("no_change", "failed")
+        and refusal_reason
+        in ("model_insufficient", "no_valid_claim", "claims_unsupported")
+    ):
+        refusal_reason = "recall_exhausted"
+    unresolved: list[dict] = []
+    for label in missing_explicit_refs(qa, [block.text for block in pack.blocks]):
+        kind, _, value = label.partition(":")
+        unresolved.append(
+            {"kind": kind, "value": value[:160], "reason": "ref_not_in_context"}
+        )
+    for item in validation.get("unresolved_parts") or []:
+        unresolved.append(
+            {
+                "kind": "subquestion",
+                "value": str(item)[:160],
+                "reason": "model_unresolved",
+            }
+        )
+    context_roles = [
+        {
+            "source_id": block.source_id,
+            "role": block.role,
+            "relation": block.relation,
+            "chars": block.chars,
+            "truncated": bool(block.truncated),
+            "reasons": list(block.reasons or []),
+        }
+        for block in pack.blocks
+    ]
+    role_summary = {
+        name: 0 for name in ("focus", "direct", "relation", "parent", "neighbor")
+    }
+    for item in context_roles:
+        role = str(item.get("role") or "")
+        if role in role_summary:
+            role_summary[role] += 1
     latency_ms = int((time.perf_counter() - started) * 1000)
     trace = qa_trace.build_trace(
         task_id=task_id,
@@ -680,16 +748,27 @@ def _run_answer(
         unresolved_parts=list(validation.get("unresolved_parts") or []),
         question_parts=list(validation.get("question_parts") or []),
         supplementary_recall=supplementary_recall,
+        refusal_reason=refusal_reason,
+        valid_claim_ids=list(validation.get("valid_claim_ids") or []),
+        unresolved=unresolved,
+        context_roles=context_roles,
     )
     qa_trace.record_trace(trace)
     structured = {
         "answer_status": answer_status,
+        "refusal_reason": refusal_reason,
         "claims": claims,
+        "claims_available": True,
+        "valid_claim_ids": list(validation.get("valid_claim_ids") or []),
         "evidence_level": validation.get("evidence_level"),
         "inference_only": bool(validation.get("inference_only", False)),
         "supporting_excerpt": str(validation.get("supporting_excerpt") or ""),
         "unresolved_parts": list(validation.get("unresolved_parts") or []),
         "question_parts": list(validation.get("question_parts") or []),
+        "unresolved": unresolved,
+        "context_roles": context_roles,
+        "context_role_summary": role_summary,
+        "supplementary_recall": supplementary_recall,
         "citation_check": citation,
         "json_status": json_status,
         "request_count": request_count,
@@ -1086,29 +1165,29 @@ def _ask_decoupled(
         items=items,
         block_by_id=block_by_id,
     )
+    def _snapshot(res, pack_obj) -> dict:
+        sids = [
+            str(api_adapter.source_id_of(hit) or "")
+            for hit in (getattr(res, "items", None) or [])
+        ]
+        return {
+            "hits": len(getattr(res, "items", None) or []),
+            "source_ids": [sid for sid in sids if sid][:20],
+            "context_chars": len(pack_obj.labeled_context()),
+        }
+
     supplementary: dict[str, Any] = {
-        "triggered": False,
-        "attempts": 0,
-        "reasons": [],
-        "missing_refs": [],
-        "duplicate_extra": 0,
-        "query": None,
-        "added_source_ids": [],
-        "added_count": 0,
-        "error": None,
+        "attempted": False,
+        "trigger": None,
+        "before": _snapshot(result, pack),
+        "after": _snapshot(result, pack),
+        "outcome": "skipped",
+        "reason": None,
     }
     plan = _supplementary_recall_plan(qa, result, pack)
     if plan is not None:
-        supplementary.update(
-            {
-                "triggered": True,
-                "attempts": 1,
-                "reasons": list(plan["reasons"]),
-                "missing_refs": list(plan["missing_refs"]),
-                "duplicate_extra": int(plan["duplicate_extra"]),
-                "query": str(plan["query"]),
-            }
-        )
+        supplementary["attempted"] = True
+        supplementary["trigger"] = "+".join(plan["reasons"])
         try:
             supp_result = service.retrieve(
                 RetrievalQuery(
@@ -1122,14 +1201,9 @@ def _ask_decoupled(
                 )
             )
             supp_items = list(getattr(supp_result, "items", None) or [])
-            supplementary["candidate_count"] = len(supp_items)
             merged_items, added = _merge_retrieval_items(
                 list(getattr(result, "items", None) or []), supp_items
             )
-            supplementary["added_count"] = len(added)
-            supplementary["added_source_ids"] = [
-                str(api_adapter.source_id_of(hit) or "") for hit in added[:10]
-            ]
             if added:
                 result = _with_items(result, merged_items)
                 pack = _pack_from_decoupled(
@@ -1142,8 +1216,16 @@ def _ask_decoupled(
                     items=items,
                     block_by_id=block_by_id,
                 )
+                supplementary["after"] = _snapshot(result, pack)
+                supplementary["after"]["added_source_ids"] = [
+                    str(api_adapter.source_id_of(hit) or "") for hit in added[:10]
+                ]
+                supplementary["outcome"] = "added"
+            else:
+                supplementary["outcome"] = "no_change"
         except Exception as exc:  # noqa: BLE001 - 补召回失败不影响主链路
-            supplementary["error"] = f"{type(exc).__name__}: {str(exc)[:80]}"
+            supplementary["outcome"] = "failed"
+            supplementary["reason"] = f"{type(exc).__name__}: {str(exc)[:80]}"
             logger.warning("补召回失败（不影响问答）：%s", type(exc).__name__)
     if not pack.items():
         return _finish_ask(

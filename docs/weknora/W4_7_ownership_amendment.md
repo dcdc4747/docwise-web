@@ -10,6 +10,7 @@
 
 ### A 独占（只有 A 可改）
 - `backend/app/routers/ask.py`（问答收口、补召回编排、trace 透传、`/ask` 兼容字段）
+- `backend/app/routers/agent.py`、`backend/app/agent/runtime.py`（**W4.7-2 追加 A 独占**：仅 Agent 链路结构化诊断投影的纯追加字段；已核对 B/C/D 分支均未改这两个文件；不改旧字段与场景/工具行为）
 - `backend/app/llm.py`（问答提示词、JSON 结构/解析/修复、长度上限）
 - `backend/app/decouple/answer_validation.py`（证据分级、仲裁、`answer_status` 推导）
 - `backend/app/decouple/context_packer.py`（打包、显式引用缺失/重复候选辅助）

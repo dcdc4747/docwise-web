@@ -234,8 +234,18 @@ def validate_answer(
             dropped.append(sid)
 
     claims_in = list(raw_claims or [])
-    if not claims_in and (answer_text or raw_sources):
+    if not claims_in and not insufficient_evidence and (answer_text or raw_sources):
         claims_in = [{"text": answer_text, "source_block_ids": raw_sources}]
+
+    dropped_details: list[dict[str, Any]] = []
+    seen_dropped_top: set[str] = set()
+    for sid in raw_sources:
+        if sid in source_map or sid in seen_dropped_top:
+            continue
+        seen_dropped_top.add(sid)
+        dropped_details.append(
+            {"source_id": sid, "reason": "not_in_context", "from": "top"}
+        )
 
     claims_out: list[dict[str, Any]] = []
     for index, item in enumerate(claims_in, start=1):
@@ -252,8 +262,16 @@ def validate_answer(
             if sid in source_map:
                 if sid not in valid_sids:
                     valid_sids.append(sid)
-            elif sid not in dropped:
-                dropped.append(sid)
+            else:
+                if sid not in dropped:
+                    dropped.append(sid)
+                dropped_details.append(
+                    {
+                        "source_id": sid,
+                        "reason": "not_in_context",
+                        "from": f"claim:c{index}",
+                    }
+                )
         check = validate_claim_support(
             text, [source_map[sid] for sid in valid_sids]
         )
@@ -331,11 +349,30 @@ def validate_answer(
     else:
         evidence_level = "none"
 
+    valid_claim_ids = [
+        c["claim_id"]
+        for c in claims_out
+        if c["evidence_level"] in ("strong", "weak") and c["source_block_ids"]
+    ]
+    if answer_status == "error":
+        refusal_reason = "structured_error"
+    elif answer_status in ("answered", "partial"):
+        refusal_reason = "none"
+    elif insufficient_evidence and not claims_out:
+        refusal_reason = "model_insufficient"
+    elif claims_out and all(c["support"] == "unsupported" for c in claims_out):
+        refusal_reason = "claims_unsupported"
+    else:
+        refusal_reason = "no_valid_claim"
+
     return {
         "answer": answer_text,
         "source_ids": filtered_top,
         "dropped_source_ids": dropped,
         "claims": claims_out,
+        "claims_available": True,
+        "valid_claim_ids": valid_claim_ids,
+        "refusal_reason": refusal_reason,
         "evidence_level": evidence_level,
         "inference_only": bool(inference_only),
         "supporting_excerpt": str(supporting_excerpt or "").strip(),
@@ -350,6 +387,7 @@ def validate_answer(
             "claims": claims_out,
             "table_verification": None,
             "dropped_source_ids": dropped,
+            "dropped": dropped_details,
         },
         "answer_status": answer_status,
     }
@@ -369,6 +407,7 @@ def apply_table_verification(
     if status == "table_mismatch":
         citation["status"] = "unsupported"
         structured["answer_status"] = "partial"
+        structured["refusal_reason"] = "table_mismatch"
         for claim in citation.get("claims") or []:
             if isinstance(claim, dict):
                 claim["support"] = "unsupported"
@@ -406,3 +445,102 @@ def build_structured_payload(
     validation["json_mode"] = bool(json_mode)
     validation["raw_output"] = raw_output or ""
     return validation
+
+
+def _agent_context_texts(collected: dict[str, Any] | None) -> list[str]:
+    """从 Agent 链路收集到的块视图里取正文文本（只读，用于缺失引用判定）。"""
+    texts: list[str] = []
+    for chunk in (collected or {}).get("chunks") or []:
+        text = str(getattr(chunk, "text", None) or "").strip()
+        if text:
+            texts.append(text)
+    return texts
+
+
+def build_agent_diagnostics(
+    *,
+    answer: str,
+    sources: list[str],
+    dropped_sources: list[str],
+    question: str = "",
+    usage: dict[str, Any] | None = None,
+    collected: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """W4.7 P0：Agent 链路（/api/agent/chat*）的确定性结构化诊断投影。
+
+    Agent 链路是工具调用式 pydantic_ai 运行，不产出 claims/上下文包；这里只做
+    **如实投影**：`claims=[]` 且 `claims_available=false`，`citation_check=no_claim`，
+    `evidence_level=null`，`context_roles=null`，`qa_trace_id=null`，
+    `supplementary_recall` 为 skipped（该链路未实现补召回）。不伪造 claims/分级。
+    """
+    answer_text = str(answer or "").strip()
+    verified = [str(sid) for sid in (sources or []) if str(sid)]
+    dropped = [str(sid) for sid in (dropped_sources or []) if str(sid)]
+    if not answer_text:
+        answer_status = "error"
+        refusal_reason = "structured_error"
+    elif verified:
+        answer_status = "answered"
+        refusal_reason = "none"
+    else:
+        answer_status = "insufficient_evidence"
+        texts = _agent_context_texts(collected)
+        refusal_reason = "model_insufficient" if texts else "no_hit"
+
+    unresolved: list[dict[str, Any]] = []
+    if question:
+        try:
+            from .context_packer import missing_explicit_refs
+            from .query_analysis import analyze_query
+
+            qa = analyze_query(question)
+            for label in missing_explicit_refs(qa, _agent_context_texts(collected)):
+                kind, _, value = label.partition(":")
+                unresolved.append(
+                    {"kind": kind, "value": value[:160], "reason": "ref_not_in_context"}
+                )
+        except Exception:  # noqa: BLE001 - 诊断投影失败不影响回答
+            unresolved = []
+
+    requests = int((usage or {}).get("requests") or 0)
+    return {
+        "answer_status": answer_status,
+        "refusal_reason": refusal_reason,
+        "claims": [],
+        "claims_available": False,
+        "valid_claim_ids": [],
+        "citation_check": {
+            "status": "no_claim",
+            "claims": [],
+            "table_verification": None,
+            "dropped_source_ids": dropped,
+            "dropped": [
+                {"source_id": sid, "reason": "not_in_context", "from": "top"}
+                for sid in dropped
+            ],
+        },
+        "json_status": "ok",
+        "request_count": requests,
+        "qa_trace_id": None,
+        "evidence_level": None,
+        "inference_only": False,
+        "supporting_excerpt": "",
+        "unresolved_parts": [],
+        "question_parts": [],
+        "unresolved": unresolved[:10],
+        "context_roles": None,
+        "context_role_summary": None,
+        "supplementary_recall": {
+            "attempted": False,
+            "trigger": None,
+            "before": {"hits": 0, "source_ids": [], "context_chars": 0},
+            "after": {
+                "hits": 0,
+                "source_ids": [],
+                "added_source_ids": [],
+                "context_chars": 0,
+            },
+            "outcome": "skipped",
+            "reason": "not_supported_in_agent_chain",
+        },
+    }

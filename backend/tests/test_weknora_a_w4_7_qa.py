@@ -302,14 +302,21 @@ def test_w47_ask_supplementary_recall_missing_ref_and_trace(monkeypatch) -> None
     assert len(calls) == 2  # 主召回 + 一次受限补召回（不递归）
     assert any("t1" == sid for sid, _ in seen_items[0])
     supp = data["qa_trace"]["supplementary_recall"]
-    assert supp["triggered"] is True
-    assert supp["attempts"] == 1
-    assert "missing_explicit_refs" in supp["reasons"]
-    assert supp["added_source_ids"] == ["t1"]
+    assert supp["attempted"] is True
+    assert supp["trigger"] == "missing_explicit_refs"
+    assert supp["outcome"] == "added"
+    assert supp["after"]["added_source_ids"] == ["t1"]
+    assert data["supplementary_recall"]["outcome"] == "added"
+    assert data["context_roles"]
+    assert data["context_role_summary"]["direct"] >= 1
+    assert data["valid_claim_ids"] == ["c1"]
+    assert data["claims_available"] is True
+    assert data["citation_check"]["dropped"] == []
     trace = data["qa_trace"]
     assert trace["answer"]["supporting_excerpt"] == "Table 1: value 42"
     assert trace["answer"]["question_parts"][0]["status"] == "answered"
     assert trace["answer"]["evidence_level"] == "strong"
+    assert trace["answer"]["refusal_reason"] == "none"
     assert trace["model"]["http_posts"] == 1
     assert "tokens" in trace["model"]
     assert trace["model"]["raw_output"]
@@ -374,10 +381,10 @@ def test_w47_ask_supplementary_recall_duplicate_crowding(monkeypatch) -> None:
     assert resp.status_code == 200, resp.text
     assert len(calls) == 2
     supp = resp.json()["qa_trace"]["supplementary_recall"]
-    assert supp["triggered"] is True
-    assert "duplicate_crowding" in supp["reasons"]
-    assert supp["duplicate_extra"] == 2
-    assert supp["added_source_ids"] == ["p5"]
+    assert supp["attempted"] is True
+    assert supp["trigger"] == "duplicate_crowding"
+    assert supp["outcome"] == "added"
+    assert supp["after"]["added_source_ids"] == ["p5"]
 
 
 def test_w47_trace_build_with_new_fields() -> None:
@@ -416,11 +423,185 @@ def test_w47_trace_build_with_new_fields() -> None:
         supporting_excerpt="证据",
         unresolved_parts=["未答部分"],
         question_parts=[{"part": "问", "status": "partial"}],
-        supplementary_recall={"triggered": True, "attempts": 1},
+        supplementary_recall={
+            "attempted": True,
+            "trigger": "missing_explicit_refs",
+            "outcome": "no_change",
+        },
+        refusal_reason="none",
+        valid_claim_ids=["c1"],
+        unresolved=[
+            {"kind": "subquestion", "value": "未答部分", "reason": "model_unresolved"}
+        ],
+        context_roles=[{"source_id": "b1", "role": "direct"}],
     )
     assert trace["model"]["http_posts"] == 1
     assert trace["model"]["tokens"]["total_tokens"] == 15
     assert trace["answer"]["evidence_level"] == "weak"
     assert trace["answer"]["inference_only"] is True
     assert trace["answer"]["unresolved_parts"] == ["未答部分"]
-    assert trace["supplementary_recall"]["triggered"] is True
+    assert trace["answer"]["refusal_reason"] == "none"
+    assert trace["answer"]["valid_claim_ids"] == ["c1"]
+    assert trace["supplementary_recall"]["attempted"] is True
+    assert trace["context_roles"][0]["role"] == "direct"
+
+
+def test_w47_refusal_reason_and_dropped_details() -> None:
+    ctx = {"b1": "实验精度达到 99%，提升 21.35 dB。"}
+    out = answer_validation.validate_answer(
+        question="精度和提升多少？",
+        answer="精度达到 99%，提升 21.35 dB。",
+        source_ids=["b1", "b404"],
+        context_sources=ctx,
+        raw_claims=[
+            {"text": "精度达到 99%", "source_block_ids": ["b1", "b405"]},
+            {"text": "提升 21.35 dB", "source_block_ids": ["b1"]},
+        ],
+    )
+    assert out["refusal_reason"] == "none"
+    assert out["valid_claim_ids"] == ["c1", "c2"]
+    dropped = out["citation_check"]["dropped"]
+    assert {"source_id": "b404", "reason": "not_in_context", "from": "top"} in dropped
+    assert {
+        "source_id": "b405",
+        "reason": "not_in_context",
+        "from": "claim:c1",
+    } in dropped
+
+    refused = answer_validation.validate_answer(
+        question="问题",
+        answer="原文没有相关信息。",
+        source_ids=[],
+        context_sources=ctx,
+        raw_claims=[],
+        insufficient_evidence=True,
+    )
+    assert refused["answer_status"] == "insufficient_evidence"
+    assert refused["refusal_reason"] == "model_insufficient"
+    assert refused["valid_claim_ids"] == []
+
+    unsupported = answer_validation.validate_answer(
+        question="问题",
+        answer="ImageNet 数据集用于评测。",
+        source_ids=["b1"],
+        context_sources={"b1": "alpha beta gamma delta"},
+        raw_claims=[
+            {"text": "ImageNet 数据集用于评测", "source_block_ids": ["b1"]}
+        ],
+    )
+    assert unsupported["answer_status"] == "insufficient_evidence"
+    assert unsupported["refusal_reason"] == "claims_unsupported"
+
+    mismatch = answer_validation.apply_table_verification(
+        {
+            "answer_status": "answered",
+            "refusal_reason": "none",
+            "citation_check": {
+                "status": "supported",
+                "claims": [{"support": "supported"}],
+            },
+        },
+        {"status": "table_mismatch"},
+    )
+    assert mismatch["refusal_reason"] == "table_mismatch"
+
+
+def test_w47_agent_diagnostics_projection() -> None:
+    answered = answer_validation.build_agent_diagnostics(
+        answer="库里有两篇",
+        sources=["p0_b3"],
+        dropped_sources=["p9_b99"],
+        question="Table 1 的数值？",
+        usage={"requests": 2},
+        collected={"chunks": []},
+    )
+    assert answered["answer_status"] == "answered"
+    assert answered["refusal_reason"] == "none"
+    assert answered["claims"] == []
+    assert answered["claims_available"] is False
+    assert answered["valid_claim_ids"] == []
+    assert answered["citation_check"]["status"] == "no_claim"
+    assert answered["citation_check"]["dropped"] == [
+        {"source_id": "p9_b99", "reason": "not_in_context", "from": "top"}
+    ]
+    assert answered["json_status"] == "ok"
+    assert answered["request_count"] == 2
+    assert answered["qa_trace_id"] is None
+    assert answered["evidence_level"] is None
+    assert answered["context_roles"] is None
+    assert answered["supplementary_recall"]["outcome"] == "skipped"
+    assert answered["unresolved"] == [
+        {"kind": "table", "value": "1", "reason": "ref_not_in_context"}
+    ]
+
+    refused = answer_validation.build_agent_diagnostics(
+        answer="库里没找到",
+        sources=[],
+        dropped_sources=[],
+        question="问题",
+        usage={"requests": 1},
+        collected={"chunks": [SimpleNamespace(text="一些块")]},
+    )
+    assert refused["answer_status"] == "insufficient_evidence"
+    assert refused["refusal_reason"] == "model_insufficient"
+
+    no_hit = answer_validation.build_agent_diagnostics(
+        answer="库里没找到",
+        sources=[],
+        dropped_sources=[],
+        question="问题",
+        usage={"requests": 1},
+        collected={"chunks": []},
+    )
+    assert no_hit["refusal_reason"] == "no_hit"
+
+    empty = answer_validation.build_agent_diagnostics(
+        answer="  ",
+        sources=[],
+        dropped_sources=[],
+        usage={"requests": 0},
+    )
+    assert empty["answer_status"] == "error"
+    assert empty["refusal_reason"] == "structured_error"
+
+
+def test_w47_agent_router_exposes_diagnostics(monkeypatch) -> None:
+    from app.agent import runtime
+
+    diag = answer_validation.build_agent_diagnostics(
+        answer="答",
+        sources=["p0_b3"],
+        dropped_sources=[],
+        question="问题",
+        usage={"requests": 1},
+    )
+
+    async def fake_run_scene(scene, question, *, user_id, scope, cfg, model=None):
+        del scene, question, user_id, scope, cfg, model
+        return {
+            "answer": "答",
+            "sources": ["p0_b3"],
+            "dropped_sources": [],
+            "revisions": [],
+            "ops": [],
+            "claim_without_write": False,
+            "draft_changed": False,
+            "steps": [],
+            "usage": {"requests": 1, "tool_calls": 0},
+            **diag,
+        }
+
+    monkeypatch.setattr(runtime, "run_scene", fake_run_scene)
+    monkeypatch.setattr(settings, "deepseek_api_key", "sk-test")
+    with TestClient(app) as client:
+        resp = client.post(
+            "/api/agent/chat", json={"scene": "read_ask", "question": "问题"}
+        )
+    assert resp.status_code == 200, resp.text
+    data = resp.json()
+    assert data["answer_status"] == "answered"
+    assert data["refusal_reason"] == "none"
+    assert data["claims_available"] is False
+    assert data["valid_claim_ids"] == []
+    assert data["supplementary_recall"]["outcome"] == "skipped"
+    assert data["context_roles"] is None

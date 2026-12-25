@@ -75,6 +75,10 @@ def build_trace(
     unresolved_parts: list[Any] | None = None,
     question_parts: list[Any] | None = None,
     supplementary_recall: dict[str, Any] | None = None,
+    refusal_reason: str | None = None,
+    valid_claim_ids: list[str] | None = None,
+    unresolved: list[Any] | None = None,
+    context_roles: list[Any] | None = None,
 ) -> dict[str, Any]:
     """构造契约 §19.5 形状的 trace（确定性键集合，可 JSON 序列化）。"""
     context_sha = hashlib.sha256((context_text or "").encode("utf-8")).hexdigest()
@@ -132,13 +136,17 @@ def build_trace(
         "answer": {
             "text": str(answer or ""),
             "status": str(answer_status or ""),
+            "refusal_reason": refusal_reason,
             "claims": _json_safe(claims or []),
+            "valid_claim_ids": list(valid_claim_ids or []),
             "evidence_level": evidence_level,
             "inference_only": bool(inference_only),
             "supporting_excerpt": str(supporting_excerpt or ""),
             "unresolved_parts": _json_safe(list(unresolved_parts or [])),
             "question_parts": _json_safe(list(question_parts or [])),
+            "unresolved": _json_safe(list(unresolved or [])),
         },
+        "context_roles": _json_safe(context_roles),
         "supplementary_recall": _json_safe(supplementary_recall),
         "citation_check": _json_safe(citation_check),
         "latency_ms": int(latency_ms),
