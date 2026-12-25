@@ -22,8 +22,8 @@
 ## 1. A-W4-1：评测副本迁移演练（主库零写入）
 
 1. 复制主库到仓库外独立目录（如 `.weknora_w4_eval/`，文件名带时间戳）；演练前后各算主库 `docwise.db` sha256，必须恒为 `26faf405e192…`。
-2. 在**副本**上按 `backend/scripts/migrate_weknora_v2.py` 执行四步：`--dry-run` → `--apply`（确认自动 `VACUUM INTO` 备份生成）→ 对账（3 新表 / 21 新列 / 4 索引；旧表行数不变；`PRAGMA integrity_check=ok`；迁移标记存在）→ `--rollback --apply`（旧链路可读）→ 再 `--apply`（重迁幂等）→ 再次对账。
-3. 全程只写副本；不切换默认开关、不改主库；记录命令、输出摘要、备份路径、sha256、耗时。
+2. **主库是阶段 1 v1 结构（无解耦表）**：副本上按两步迁移链执行——先 `backend/scripts/migrate_decouple_v1.py`（dry-run → `--apply` → 复查），再 `backend/scripts/migrate_weknora_v2.py`（`--dry-run` → `--apply`（确认自动 `VACUUM INTO` 备份生成）→ 对账（3 新表 / 21 新列 / 4 索引；旧表行数不变；`PRAGMA integrity_check=ok`；迁移标记存在）→ `--rollback --apply`（旧链路可读）→ 再 `--apply`（重迁幂等）→ 再次对账）。
+3. 全程只写副本；不切换默认开关、不改主库；记录命令、输出摘要、备份路径、sha256、耗时。**A-W4-1 首轮演练已通过**，详见 `docs/weknora/W4_A1_migration_drill.md`（副本 `.weknora_w4_eval/eval_db_main_copy_20261225_224539.db`，主库未动）。
 
 ## 2. A-W4-2：15 文档真实 v2 重建 + shadow 对比
 
