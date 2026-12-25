@@ -1,10 +1,10 @@
 # W4 开工令（WeKnora 升级 · 副本迁移演练 / 真实 v2 重建 + shadow 对比 / 严格通过率全量验收）
 
 - 签发：A 总集成负责人（2026-12-25，W3 波末验收后）
-- **生效条件（待生效）**：W3 波末结论为 `INTEGRATED_WITH_BLOCKERS`（唯一阻塞：**D-W3-2 前端未交付**）。须先补齐 D-W3-2 并合入使 W3 转 `INTEGRATED`，或由负责人书面豁免该项；**并经负责人确认后本开工令生效**。
+- **状态：已生效**（2026-12-25 22:40，D-W3-2 前端补齐合入 `0b4ec8d`，W3 转 `INTEGRATED` 后由负责人确认生效）。
 - 生效方式：负责人转发给 B/C/D 各自对话后生效；不跨对话传话。
 - 契约：`docs/contracts/weknora-agent-v2.md`（含 §15 裁决、§16 W2 验收补记、§17 W3 验收补记）；归属：`docs/weknora/ownership_v2.md`
-- 基线：`refactor/weknora-agent-integration` 最新 HEAD（包含 `W3_acceptance.md` 与本开工令提交；A 转发时给出完整 SHA 与已推送状态）。**不得再用 `d9962ee`/`f5b57fa`/`1b6fb27` 等旧点。**
+- 基线：`refactor/weknora-agent-integration` 最新 HEAD（含 `0b4ec8d` D-W3-2 合并、`W3_acceptance.md` 转正、契约 §17 与本周开工令生效提交；完整 SHA 与已推送状态由 A 转发时给出）。**不得再用 `d9962ee`/`f5b57fa`/`1b6fb27`/`9440ab1` 等旧点。**
 - 子 Agent 配额（全局同时运行 ≤4，含后台未结束）：**B ≤1、C ≤1、D ≤2、A = 0**（A 以脚本/命令推进，不派子 Agent）。各组汇报写明本组峰值。
 - 所有分支在既有 worktree 上先 `git fetch origin && git merge --ff-only origin/refactor/weknora-agent-integration` 快进到基线（不能快进立即停手报告 A，不 force-push），再分任务提交、普通推送 origin+gitee、不合并 `main`、不自行并入集成分支。
 
@@ -15,7 +15,7 @@
 | A | **A-W4-1** 评测副本迁移演练（dry-run/apply/对账/回滚/重迁，主库零写入）；**A-W4-2** 15 文档真实 v2 重建 + shadow 对比；**A-W4-3** 严格通过率评测（**批量 DeepSeek 先报量等批准**）；W4 验收与主库迁移/切流申请（另行批准） | 仓库外评测副本、`docs/weknora/**`（除各组交付单）、`docs/contracts/**`、`W4_acceptance.md` | `W4_acceptance.md` |
 | B | **B-W4-1**（仅 A 立项后）：shadow 对比暴露的检索/切块缺陷最小修补 | B 既有授权文件、`tests/test_weknora_b_w4_*.py` | `docs/weknora/B_W4_1_delivery.md`（如有） |
 | C | **C-W4-1**（仅 A 立项后）：重建语料 parse v2 缺陷修补 / 视觉冒烟支持（真实 glm-4v-flash 免费也先报量） | C 既有授权文件、`tests/test_weknora_c_w4_*.py` | `docs/weknora/C_W4_1_delivery.md`（如有） |
-| D | **D-W4-1**：补齐 **D-W3-2 前端**（若 W3 未交付，本波首项，W3 转 `INTEGRATED` 的前置） | `frontend/src/**`（**除 `style.css`**）、`frontend/tests/**`、`docs/weknora/D_W3_2_delivery.md` | `docs/weknora/D_W3_2_delivery.md` |
+| D | **D-W4-1**：~~补齐 D-W3-2 前端~~ **已完成**（`0b4ec8d` 合入）；本波待命，仅在 A 立项后处理 shadow/评测暴露的前端问题（授权同 D-W3-2 前端范围） | `frontend/src/**`（**除 `style.css`**）、`frontend/tests/**` | 如有 `docs/weknora/D_W4_*.md` |
 
 **禁止**：合并 `main`；强推；写主库/迁移主库（副本演练除外，主库 sha256 `26faf405…` 必须不变）；切换默认开关（`docwise_decouple_enabled`/`docwise_weknora_v2_enabled`/`docwise_weknora_vision_worker_enabled` 保持 `false`、backend 保持 `legacy`）；改 `engine/**` 与翻译线 OCR；改两处受保护改动（`backend/tests/test_agent_core.py`、`frontend/src/style.css`）；泄漏 Key；未报量获批调用 DeepSeek 批量或真实 glm-4v-flash；改他人文件/共享文件（A 独占文件仅 A 改）；批量删除/清理共享目录。
 
@@ -43,12 +43,7 @@
 
 - **B-W4-1**（仅 A 立项后）：针对 shadow 对比暴露的检索/切块/父块缺陷，在 B 既有授权文件内最小修复 + 测试 + 交付单；无立项不主动改动冻结文件。
 - **C-W4-1**（仅 A 立项后）：针对真实 v2 重建中暴露的 parse/table v2 缺陷最小修复；如确需真实 `glm-4v-flash` 视觉冒烟，**免费也先报量**（区域数、调用次数）等批准后执行。
-- **D-W4-1（优先）**：补齐 **D-W3-2 前端**（范围同 W3 开工令 §4）：
-  1. 块管理界面：按文档查看块列表（代/类型/分页）、块详情、编辑非表格块（文本+备注，PATCH）、修订历史、回滚、锁定/解锁、归档/恢复；表格父块只读提示；展示 `index_state`（fresh/stale）与 `embedding_status`（ready/deferred/skipped）；错误中文提示（读 `detail`/`error_code`）；空/加载/错误态与基础可访问性。
-  2. 视觉任务界面：提交任务（文档、页/区域最简输入、可选幂等键）、列表/详情状态（queued/running/succeeded/partial/failed/cancelled + error_code 中文）、取消按钮（终态禁用并提示 `job_terminal`）、开关关闭时诚实不可用提示；轮询/手动刷新收敛，卸载清理定时器。
-  3. API 封装：`frontend/src/api.js` 或新增独立模块，覆盖上述调用；错误统一解析 `{detail,error_code}` 并兼容旧 `{detail}`；不硬编码用户/文档数据、不打印敏感信息。
-  4. 测试与构建：新增 vitest **≥12 用例**；`npm test` 全过（既有 66 files/815 基线不得少）+ `npm run build` 成功；**不改 `frontend/src/style.css`**；尽量不改无关既有组件（若需最小扩展在交付单列出）。
-  5. 交付单 `D_W3_2_delivery.md`（文件、组件/函数、真实 vitest/build 输出、限制/回退）。
+- **D-W4-1**（已完成，待命）：D-W3-2 前端已于 `0b4ec8d` 合入（块管理/视觉任务界面 + API 封装 + 25 vitest，前端 67 files/840 passed）；D 本波待命，仅在 A 立项后修复 shadow/评测暴露的前端问题；无立项不主动改前端冻结范围。
 
 ## 5. A 集成与申请（各组不要代做）
 
@@ -61,8 +56,8 @@
 2. 15 文档真实 v2 重建完成并如实报告（成功/失败/警告/孤立块/耗时）。
 3. shadow：`chunks_auto` R@5 ≥3 次中位 ≥0.9472（报区间 + 同轮 `legacy_auto` 对照）；26 表格题 26/26、串表 0；degraded 0；确定性阶段一致。
 4. 严格通过率：获批并执行后报数（未获批如实标 `BLOCKED`）；DeepSeek 调用量与批准一致，模型仅 `deepseek-flash`。
-5. 全量回归：后端 `pytest` 全过（≥1531 基线 + 新增，无删减旧断言）、`ruff check .` 干净；前端 vitest 全过（≥815 基线 + D-W3-2 新增）+ `vite build` 成功；契约闸 **103 = 103 = 103**（若有新增端点按声明同步）；泄漏扫描 0 命中；两处受保护改动与主库未变；默认开关保持全 `false`。
-6. 交付单齐全（`D_W3_2_delivery.md` + 如有 B/C 交付单）+ `W4_acceptance.md` + 主库迁移/切流申请（另行批准）。
+5. 全量回归：后端 `pytest` 全过（≥1531 基线 + 新增，无删减旧断言）、`ruff check .` 干净；前端 vitest 全过（≥840 基线 + 新增，W3 已含 D-W3-2 25 用例）+ `vite build` 成功；契约闸 **103 = 103 = 103**（若有新增端点按声明同步）；泄漏扫描 0 命中；两处受保护改动与主库未变；默认开关保持全 `false`。
+6. 交付单齐全（`D_W3_2_delivery.md` 已交付；如有 B/C/D W4 交付单）+ `W4_acceptance.md` + 主库迁移/切流申请（另行批准）。
 7. 波末结论：`INTEGRATED` / `INTEGRATED_WITH_BLOCKERS` / `REJECTED` / `WAITING_OWNER_DECISION`；仅 `INTEGRATED` 才申请主库迁移/切流。
 
 ## 7. 回报格式

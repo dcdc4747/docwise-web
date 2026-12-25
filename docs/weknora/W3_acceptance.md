@@ -1,6 +1,6 @@
 # W3 集成验收报告（A，2026-12-25）
 
-- 结论：**W3 INTEGRATED_WITH_BLOCKERS**（唯一阻塞：**D-W3-2 前端未交付**；B-W3-1 / C-W3-1 / D-W3-1 与 A 侧挂载/接线全部合入集成分支并通过门禁；按 W3 开工令 §6「交付单齐全」门槛，补齐 D-W3-2 或负责人书面豁免后可转 `INTEGRATED`）。
+- 结论：**W3 INTEGRATED**（2026-12-25 22:40 D-W3-2 前端补齐并合入后转正；B-W3-1 / C-W3-1 / D-W3-1 / D-W3-2 与 A 侧挂载/接线全部合入集成分支并通过门禁）。
 - 集成分支：`refactor/weknora-agent-integration`
 - 合并链（W3）：
   - B-W3-1：`f5b57fa`（merge `2886799` = `1e3d8d4` + `2886799`；旧 A 已完成本地合并，本次核实树与 B 分支一致后验收并推送）
@@ -8,7 +8,9 @@
   - A 挂载 + 契约：`1b6fb27`（`main.py` 挂载 chunks/vision_jobs/decouple；`api.json` 90→103；`docs/contracts/api.md` §2.13；A 集成冒烟 4 用例）
   - C-W3-1：`1fd4243`（merge `0bdc2b5` = `d950ef0` + `0bdc2b5`）
   - A 视觉 worker 生命周期接线：`6ee066a`（`VisionWorkerRuntime` + lifespan 启停 + 4 用例）
-  - 验收文档与 W4 开工令随后提交（最终 HEAD 见推送消息）
+  - W3 验收文档 + 契约 §17 + W4 开工令：`9440ab1`
+  - D-W3-2：`0b4ec8d`（merge `c5c618d` = `52ab186` + `8bf2d6a` + `c5c618d`；前端块管理/视觉任务界面 + API 封装 + 25 用例）
+  - W3 转正 / W4 生效提交随后（最终 HEAD 见推送消息）
 - 未合并 `main`；未迁移主库；默认开关保持 `false`；未调用 DeepSeek / glm-4v-flash；未触碰两处受保护改动、翻译线 OCR、`engine/**`。
 
 ## 1. 全量回归（集成 HEAD，W3 波末）
@@ -17,9 +19,9 @@
 |---|---|
 | 后端全量 pytest | **1531 passed, 2 warnings**（313.68s）= W2 基线 1419 + B 16 + D 38 + C 50 + A 8 |
 | ruff（整个 backend） | All checks passed |
-| 前端 vitest | **66 files / 815 passed**；`vite build` 成功（W3 前端无改动，回归确认） |
+| 前端 vitest | **67 files / 840 passed**（W3 基线 66/815 + D-W3-2 25）；`vite build` 成功 |
 | 契约闸 | **103 = 103 = 103**（13 条 anchors = 12 新端点 + `GET /api/decouple/status`） |
-| 泄漏扫描（提交后复扫） | **0 命中**（文件数以推送前复扫为准） |
+| 泄漏扫描（提交后复扫） | **0 命中**（767 文件，复扫结果为准） |
 | 两处受保护改动 | 集成分支相对 W2 基线未触碰；主工作树 `test_agent_core.py` sha256 `6eeef0f3…`、`style.css` `d540f9cc…` 与记录一致 |
 | 主库 | `docwise.db` sha256 `26faf405e192…` **未变** |
 | 默认开关 | `docwise_weknora_v2_enabled=false`、`docwise_weknora_vision_worker_enabled=false`、`docwise_decouple_enabled=false`、backend=`legacy` |
@@ -30,7 +32,7 @@
 - **B-W3-1**：`result_to_ask_retrieval` 旧 6 键不变 + v2 标记时追加 4 键；`_ask_decoupled` 传 `include_parent=True, max_parent_chars=4000`；`compose_hit_context` 按 §16.2 组装父块上下文；`search_library` 父块 snippet 与出处不变；fixture 真实 v2 全链路 6 用例 + 10 用例。旧测试零改动。**无需返工**（一条非阻塞观察：`_hit_from_chunk` 会把 chunk 的 generation/chunker_version 带入命中，W4 重建真实 v2 代后需留意旧代 g1 命中形状）。
 - **D-W3-1**：新增 `routers/chunks.py`（8 端点）+ `routers/vision_jobs.py`（4 端点）+ 38 用例；检查顺序（401→404→开关 409→未迁移 409→422→业务）、错误体 `{detail,error_code}`、facade 调用、reindex 三态、视觉幂等/取消/开关门控与交付单一致。**无需返工**。接受其限制：4 个写路由手写 JSON 校验（OpenAPI 无 requestBody schema）；视觉游标 `base64url(job:<id>)`；表缺失时单任务 404 / 列表 409 `not_migrated`。
 - **C-W3-1**：新增 `vision_worker.py`（claim/租约/续租/回收 abandoned/取消竞态/终态条件 UPDATE/幂等/预算/错误码归类/脱敏）+ `vision_ingest.py` 可选 `before_persist` 回调（默认 None，旧行为不变）+ 50 用例。**无需返工**。A 已完成生命周期接线（见 §4）。
-- **D-W3-2（前端块管理/视觉任务界面）**：**未交付**（platform worktree 仍停在 `a646a68`，无前端改动、无 `D_W3_2_delivery.md`）。这是本波唯一阻塞项。
+- **D-W3-2（前端块管理/视觉任务界面）**：**已交付并合入**（`0b4ec8d` merge `c5c618d`）：新增 `weknoraApi.js`（12 端点封装，`{detail,error_code}` 兼容旧 `{detail}`）、`weknoraText.js`、`ChunkAdminPanel.vue`、`VisionJobsPanel.vue`、`WeKnoraView.vue`（`#/weknora`）；最小扩展 `App.vue`/`router.js`/`ReadView.vue`（共 +21 行）；新增 25 vitest 用例；未改 `style.css`；前端全量 67 files/840 passed + build 成功。**无需返工**。接受其限制：文档编号手输（无 task_id→document_id 映射）、视觉开关靠 409 `vision_disabled` 识别、块列表游标栈不跳页、未做真实浏览器 E2E 冒烟。
 
 ## 3. 指标复核（同语料同脚本；A 独立复跑，集成 HEAD）
 
@@ -60,6 +62,6 @@
 
 ## 5. 遗留与阻塞
 
-1. **D-W3-2 前端未交付**（阻塞 W3 判 `INTEGRATED`）：需补齐块查看/编辑/修订/回滚/锁定/归档恢复 + 视觉任务提交/状态/取消界面、API 封装与 ≥12 vitest 用例；既有 66 files/815 用例须保持全过、`style.css` 不得改。补齐或负责人书面豁免后 W3 转 `INTEGRATED`。
-2. 已知限制（接受，不阻塞）：4 个写路由无 requestBody schema；视觉游标格式；`_hit_from_chunk` 旧代命中形状（W4 重建 v2 代时复核）。
+1. ~~D-W3-2 前端未交付~~ → **已解除**（2026-12-25 22:40 合入 `0b4ec8d`，W3 转 `INTEGRATED`）。D-W3-2 已知限制（见 §2）不阻塞 W4。
+2. 已知限制（接受，不阻塞）：4 个写路由无 requestBody schema；视觉游标格式；`_hit_from_chunk` 旧代命中形状（W4 重建 v2 代时复核）；D-W3-2 前端限制（文档编号手输、视觉开关靠 409 识别、游标栈不跳页、无真实浏览器 E2E）。
 3. **W4 前置清单**：副本迁移演练（仓库外副本，主库零写入）→ 真实 15 文档重建 v2 parse/chunk 代 → shadow 对比（legacy vs chunks，≥3 次中位数 + 区间 + 同轮 legacy 对照）→ 严格通过率评测（**批量 DeepSeek 先报量等批准**）→ 申请主库迁移与默认开关切换（另行批准，W4 不自动执行）。
