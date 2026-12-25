@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import Any
 from xml.etree import ElementTree as ET
 
-from ...services.structured_parser import detect_table_header_rows
+from ...services.structured_parser import detect_table_header_rows, sanitize_text
 from ..contracts import (
     Document,
     ParseArtifact,
@@ -859,6 +859,9 @@ def _build_docx_artifact(
     def emit(page_no: int, block: dict[str, Any]) -> dict[str, Any]:
         n = block_counters.get(page_no, 0) + 1
         block_counters[page_no] = n
+        for key in ("text", "markdown", "caption"):
+            if isinstance(block.get(key), str):
+                block[key] = sanitize_text(block[key])
         block["block_id"] = f"docx_p{page_no}_b{n}"
         block.setdefault("source_channel", DOCX_SOURCE_CHANNEL)
         pages_blocks.setdefault(page_no, []).append(block)

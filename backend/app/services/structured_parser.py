@@ -53,6 +53,43 @@ _BLOCK_TYPES = (
 _STRUCTURED_TIMEOUT_SECONDS = 240.0
 _PYMUPDF_TIMEOUT_SECONDS = 600.0
 
+
+def sanitize_text(value) -> str:
+    """结构化解析文本清洗（通用，不针对具体文档）。
+
+    - 孤立代理字符（U+D800–U+DFFF，无法按 UTF-8 编码）→ U+FFFD（保留占位，不删内容）；
+    - C0 控制符（除 \n / \t / \r 外）与 DEL（U+007F）→ 删除（PDF 公式/版式标记常见 \x00/\x01）；
+    - 其余字符（中文、希腊字母、上下标、数学符号等有效内容）原样保留。
+    """
+    if value is None:
+        return ""
+    text = value if isinstance(value, str) else str(value)
+    if not text:
+        return text
+    out: list[str] = []
+    for ch in text:
+        code = ord(ch)
+        if 0xD800 <= code <= 0xDFFF:
+            out.append("\ufffd")
+        elif (code < 0x20 and ch not in "\n\t\r") or code == 0x7F:
+            continue
+        else:
+            out.append(ch)
+    return "".join(out)
+
+
+def sanitize_value(value):
+    """递归清洗 JSON 兼容值（str/list/tuple/dict）。"""
+    if isinstance(value, str):
+        return sanitize_text(value)
+    if isinstance(value, list):
+        return [sanitize_value(v) for v in value]
+    if isinstance(value, tuple):
+        return tuple(sanitize_value(v) for v in value)
+    if isinstance(value, dict):
+        return {k: sanitize_value(v) for k, v in value.items()}
+    return value
+
 # ---------------------------------------------------------------------------
 # 配置读取（只读 settings / 环境变量，不改 config.py）
 # ---------------------------------------------------------------------------
@@ -295,7 +332,34 @@ def main():
         traceback.print_exc()
     out["elapsed_ms"] = int((time.perf_counter() - t0) * 1000)
     out["peak_rss_mb"] = peak_rss_mb()
-    Path(a.output).write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
+
+    def _clean_text(value):
+        text = value if isinstance(value, str) else str(value)
+        buf = []
+        for ch in text:
+            code = ord(ch)
+            if 0xD800 <= code <= 0xDFFF:
+                buf.append("\ufffd")
+            elif (code < 0x20 and ch not in "\n\t\r") or code == 0x7F:
+                continue
+            else:
+                buf.append(ch)
+        return "".join(buf)
+
+    def _clean_obj(value):
+        if isinstance(value, str):
+            return _clean_text(value)
+        if isinstance(value, list):
+            return [_clean_obj(v) for v in value]
+        if isinstance(value, tuple):
+            return [_clean_obj(v) for v in value]
+        if isinstance(value, dict):
+            return {k: _clean_obj(v) for k, v in value.items()}
+        return value
+
+    out = _clean_obj(out)
+    payload_text = json.dumps(out, ensure_ascii=False)
+    Path(a.output).write_bytes(payload_text.encode("utf-8", errors="replace"))
     return 0 if not out["errors"].get("_doc") else 1
 
 if __name__ == "__main__":
@@ -973,7 +1037,7 @@ def _block_inside_table(bbox, table_bbox, ratio: float = 0.5) -> bool:
 def _grid_text(value) -> str:
     if value is None:
         return ""
-    return " ".join(str(value).split())
+    return " ".join(sanitize_text(value).split())
 
 
 def _row_has_numeric(row) -> bool:
@@ -1916,6 +1980,20 @@ def _reconstruct_text_tables(
     return tables
 
 
+def _sanitize_spans(spans):
+    if not isinstance(spans, list):
+        return spans
+    out = []
+    for sp in spans:
+        if not isinstance(sp, dict):
+            continue
+        item = dict(sp)
+        item["text"] = sanitize_text(sp.get("text") or "")
+        item["font"] = sanitize_text(sp.get("font") or "")
+        out.append(item)
+    return out
+
+
 def _normalize_pymupdf(
     payload: dict, selected: list[int] | None, extract_tables: bool = False
 ):
@@ -1931,9 +2009,9 @@ def _normalize_pymupdf(
                     "_idx": idx,
                     "block_id": rb.get("block_id")
                     or f"p{page_no - 1}_b{idx}",
-                    "text": rb.get("text") or "",
+                    "text": sanitize_text(rb.get("text") or ""),
                     "layout": rb.get("layout"),
-                    "spans": rb.get("spans"),
+                    "spans": _sanitize_spans(rb.get("spans")),
                 }
             )
     warnings: list[str] = []
@@ -2051,13 +2129,13 @@ def _normalize_pymupdf(
                 warnings.append(f"第 {page_no} 页第 {order} 块坐标异常：{issue}")
             block_id = item.get("block_id") or f"p{page_no - 1}_b{order}"
             if block_type == "formula":
-                latex = str(item.get("latex") or "").strip()
+                latex = sanitize_text(item.get("latex") or "").strip()
                 if latex:
                     formulas.append(
                         {
                             "block_id": block_id,
                             "latex": latex,
-                            "text": item.get("text") or "",
+                            "text": sanitize_text(item.get("text") or ""),
                             "bbox": bbox,
                             "quality": _check_formula(latex),
                         }
@@ -2065,7 +2143,7 @@ def _normalize_pymupdf(
                 continue
             block_entry = {
                 "block_id": block_id,
-                "text": item.get("text") or "",
+                "text": sanitize_text(item.get("text") or ""),
                 "bbox": bbox,
                 "block_type": block_type,
             }
@@ -2201,6 +2279,7 @@ def _normalize_structured(
                     if isinstance(rb.get("formula"), dict)
                     else None
                 ) or rb.get("text") or ""
+                latex = sanitize_text(latex)
                 fcheck = _check_formula(latex)
                 formulas.append(
                     {
@@ -2260,7 +2339,7 @@ def _normalize_structured(
             blocks.append(
                 {
                     "block_id": f"p{page_no - 1}_b{idx}",
-                    "text": text,
+                    "text": sanitize_text(text),
                     "bbox": bbox,
                     "block_type": mapped_type,
                 }
