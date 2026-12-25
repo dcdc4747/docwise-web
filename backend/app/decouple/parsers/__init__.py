@@ -61,6 +61,15 @@ from .table_extractor import (
     split_header_rows,
     table_key_for,
 )
+from .table_v2 import (
+    assemble_grid,
+    build_table_v2,
+    build_table_v2_from_cells,
+    escape_gfm_cell,
+    render_gfm_table,
+    render_html_table,
+    upgrade_table_draft_to_v2,
+)
 from .vision_parser import VisionParser
 
 PARSER_CLASSES: dict[str, type] = {
@@ -120,9 +129,13 @@ __all__ = [
     "build_markdown_v2",
     "build_outline",
     "available_parsers",
+    "assemble_grid",
     "bind_table_captions",
     "build_artifact_from_stage1",
+    "build_table_v2",
+    "build_table_v2_from_cells",
     "drafts_from_artifact",
+    "escape_gfm_cell",
     "expand_merged_cell_spans",
     "extract_tables",
     "failure_artifact",
@@ -139,10 +152,13 @@ __all__ = [
     "parse_table_caption_info",
     "read_vision_drafts",
     "render_document_markdown",
+    "render_gfm_table",
+    "render_html_table",
     "render_page_markdown",
     "resolve_header_rows",
     "scan_protected_regions",
     "split_header_rows",
     "table_key_for",
+    "upgrade_table_draft_to_v2",
     "vision_drafts_from_result",
 ]
