@@ -68,6 +68,9 @@ _QA_SYSTEM_PROMPT = (
     "如果给定文本不足以回答，insufficient_evidence 置 true，"
     "answer 里诚实说明文本中没有相关信息，"
     "source_block_ids 为空数组。"
+    "输出必须完整且简洁：answer 不超过 300 字；"
+    "claims 最多 5 条、每条 text 不超过 120 字；"
+    "只保留关键断言，不要复述原文长段，整个 JSON 尽量控制在 800 字以内。"
 )
 
 _JSON_MODE_CTX: contextvars.ContextVar[bool] = contextvars.ContextVar(
@@ -163,8 +166,9 @@ def _json_repair_enabled() -> bool:
 
 
 _JSON_REPAIR_PROMPT = (
-    "上一次输出不是合法 JSON 或缺少必要字段。请只输出一个 JSON 对象，"
-    "不要任何额外文字或代码块。"
+    "上一次输出不是合法 JSON 或缺少必要字段（可能被长度截断）。请大幅压缩重写："
+    "只输出一个 JSON 对象，answer 不超过 300 字、claims 不超过 3 条且每条不超过 80 字，"
+    "不要复述原文、不要解释、不要代码块或额外文字。"
 )
 
 
@@ -387,12 +391,15 @@ def answer_question(
         )
     user_msg = f"文献分段文字：\n\n{labeled}{focus_hint}\n\n问题：{question}"
     json_mode = bool(getattr(settings, "docwise_qa_json_mode", True))
+    answer_max_tokens = int(
+        getattr(settings, "docwise_qa_answer_max_tokens", 2000) or 2000
+    )
     data, meta = _chat_json(
         [
             {"role": "system", "content": _QA_SYSTEM_PROMPT + memory_hint},
             {"role": "user", "content": user_msg},
         ],
-        max_tokens=1500,
+        max_tokens=answer_max_tokens,
         temperature=0.2,
         parser=_parse_answer_json,
         json_mode=json_mode,

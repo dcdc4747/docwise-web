@@ -672,3 +672,72 @@ def test_db_relation_resolver_fallbacks() -> None:
             query_analysis.analyze_query("上式是什么意思"),
         )
         assert [item["source_id"] for item in neighbor2] == ["p1_b1"]
+
+
+def test_packer_stats_role_counts() -> None:
+    qa = query_analysis.analyze_query("上式是什么意思", focus_block_ids=["f1"])
+    resolver = DictRelationResolver(
+        table_captions={},
+        neighbors={
+            "b1": [{"source_id": "nb1", "text": "相邻段", "relation": "neighbor"}]
+        },
+    )
+    hit = _hit(
+        sid="b1",
+        text="child",
+        chunk_level="child",
+        parent_text="prefix child suffix",
+        parent_chunk_key="pkey1",
+    )
+    pack = ContextPacker().pack(
+        question="上式是什么意思",
+        hits=[hit],
+        query_analysis=qa,
+        relation_resolver=resolver,
+        focus_block_ids=["f1"],
+        focus_texts={"f1": "锚点"},
+        known_source_ids={"f1", "b1", "pkey1", "nb1"},
+        budget_chars=1000,
+    )
+    stats = pack.stats
+    assert stats["n_focus"] == 1
+    assert stats["n_direct"] == 1
+    assert stats["n_parent"] == 1
+    assert stats["n_neighbor"] == 1
+    assert stats["n_blocks"] == 4
+
+
+def test_llm_answer_prompt_limits_repair_compression_and_truncation(
+    monkeypatch,
+) -> None:
+    monkeypatch.setattr(settings, "docwise_stage1_deepseek_json_repair", True)
+    calls: list[dict] = []
+
+    def fake_chat(messages, **kwargs):
+        calls.append({"messages": messages, **kwargs})
+        if len(calls) == 1:
+            # 长输出被 max_tokens 截断的形态：claims 未闭合
+            return _provider_reply(
+                '{"answer": "' + "长" * 300 + '", "source_block_ids": ["b1"], '
+                '"claims": [{"text": "' + "长" * 200
+            )
+        return _provider_reply(
+            '{"answer": "压缩后的答案", "source_block_ids": ["b1"], '
+            '"claims": [{"text": "要点", "source_block_ids": ["b1"]}]}'
+        )
+
+    monkeypatch.setattr(llm, "provider_chat", fake_chat)
+    result = llm.answer_question([("b1", "原文")], "问题", return_meta=True)
+    assert result["json_status"] == "repaired"
+    assert result["request_count"] == 2
+    assert result["repair_attempts"] == 1
+    assert result["claims"] == [{"text": "要点", "source_block_ids": ["b1"]}]
+    first = calls[0]
+    assert first["max_tokens"] == 2000
+    assert first["json_mode"] is True
+    system_prompt = first["messages"][0]["content"]
+    assert "300 字" in system_prompt
+    assert "最多 5 条" in system_prompt
+    repair_prompt = calls[1]["messages"][-1]["content"]
+    assert "压缩" in repair_prompt
+    assert "3 条" in repair_prompt

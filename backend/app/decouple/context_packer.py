@@ -675,8 +675,9 @@ class ContextPacker:
             seen_sids.add(sid)
             seen_texts.add(norm)
             used += len(kept)
-            if role in counts:
-                counts[role] += 1
+            count_key = f"n_{role}"
+            if count_key in counts:
+                counts[count_key] += 1
             return True
 
         # 1) focus 锚点优先

@@ -58,6 +58,7 @@ class Settings(BaseSettings):
     docwise_qa_context_max_relations: int = 6
     docwise_qa_trace_enabled: bool = False
     docwise_qa_json_mode: bool = True
+    docwise_qa_answer_max_tokens: int = 2000
 
     # ---- 账号体系 ----
     # 会话有效期（天）：登录签发的令牌多久过期（访问时滑动续期）
