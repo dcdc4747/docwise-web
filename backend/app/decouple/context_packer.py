@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any, Protocol
@@ -234,18 +235,55 @@ class DictRelationResolver:
 
 
 class DbRelationResolver:
-    """从当前 ParseArtifact 的 `structure.nodes` 推导显式关系（只读；失败返回空）。"""
+    """从当前 ParseArtifact 的 `structure.nodes` 推导显式关系（只读；失败返回空）。
+
+    确定性回退（C-W4.6-2 对齐）：
+    - figure_caption：同页 caption 文本显式匹配 figure_refs
+      （即使 caption_of_node_id=null），按编号过滤，不取同页第一个；
+      无编号且多候选保持 unknown；
+    - table_caption：节点 caption.table_key 缺失时回退 ParsedTable/EvidenceItem；
+    - neighbor：node_id 索引 + legacy_block_id 空时经 evidence_key→EvidenceItem 回退；
+    - 关系候选 source_id 经 Evidence legacy_block_id 映射
+      （新解析路径对齐 task_blocks）。
+    """
+
+    _FIG_REF_IN_TEXT_RE = re.compile(
+        r"(?:图|figure|fig\.?)\s*([0-9]+(?:[.\-][0-9]+)*)", re.IGNORECASE
+    )
 
     def __init__(self, db: Any, document_id: int | None) -> None:
         self._db = db
         self._document_id = document_id
         self._loaded = False
+        self._artifact_id: int | None = None
         self._nodes: list[dict[str, Any]] = []
-        self._node_by_block: dict[str, dict[str, Any]] = {}
+        self._node_index_by_id: dict[str, int] = {}
+        self._index_by_block: dict[str, int] = {}
+        self._index_by_source: dict[str, int] = {}
+        self._legacy_by_block: dict[str, str] = {}
+        self._source_by_evidence: dict[str, str] = {}
         self._captions_by_table: dict[str, list[dict[str, Any]]] = {}
         self._captions_by_page: dict[int, list[dict[str, Any]]] = {}
         self._formulas_by_page: dict[int, list[dict[str, Any]]] = {}
-        self._figure_caption_pages: set[int] = set()
+        self._table_fallback_cache: dict[str, list[dict[str, Any]]] = {}
+
+    def _resolve_source_id(self, node: dict[str, Any]) -> str:
+        block_id = str(node.get("block_id") or "").strip()
+        evidence_key = str(node.get("evidence_key") or "").strip()
+        if block_id and block_id in self._legacy_by_block:
+            return self._legacy_by_block[block_id]
+        if evidence_key and evidence_key in self._source_by_evidence:
+            return self._source_by_evidence[evidence_key]
+        return block_id or str(node.get("node_id") or "")
+
+    @staticmethod
+    def _fig_refs_in_text(text: str) -> set[str]:
+        out: set[str] = set()
+        for raw in DbRelationResolver._FIG_REF_IN_TEXT_RE.findall(str(text or "")):
+            token = str(raw or "").strip().lower()
+            if token:
+                out.add(token)
+        return out
 
     def _load(self) -> None:
         if self._loaded:
@@ -268,59 +306,150 @@ class DbRelationResolver:
             )
             if row is None:
                 return
+            self._artifact_id = int(row.parse_artifact_id)
             structure = row.structure if isinstance(row.structure, dict) else {}
             nodes = structure.get("nodes")
             if not isinstance(nodes, list):
                 md = row.markdown_doc if isinstance(row.markdown_doc, dict) else {}
                 nodes = md.get("nodes") if isinstance(md.get("nodes"), list) else []
             self._nodes = [n for n in nodes if isinstance(n, dict)]
+            ev_rows = self._db.execute(
+                select(
+                    models.EvidenceItem.evidence_key,
+                    models.EvidenceItem.legacy_block_id,
+                    models.EvidenceItem.block_id,
+                ).where(
+                    models.EvidenceItem.document_id == int(self._document_id),
+                    models.EvidenceItem.parse_artifact_id == self._artifact_id,
+                )
+            ).all()
+            for ev_key, legacy_id, block_id in ev_rows:
+                mapped = str(legacy_id or block_id or "").strip()
+                if ev_key and mapped:
+                    self._source_by_evidence[str(ev_key)] = mapped
+                if block_id and mapped:
+                    self._legacy_by_block[str(block_id)] = mapped
             node_by_id = {
                 str(n.get("node_id")): n for n in self._nodes if n.get("node_id")
             }
-            for node in self._nodes:
+            for index, node in enumerate(self._nodes):
+                node_id = str(node.get("node_id") or "")
                 block_id = str(node.get("block_id") or "")
+                source_id = self._resolve_source_id(node)
+                if node_id:
+                    self._node_index_by_id.setdefault(node_id, index)
                 if block_id:
-                    self._node_by_block.setdefault(block_id, node)
+                    self._index_by_block.setdefault(block_id, index)
+                if source_id:
+                    self._index_by_source.setdefault(source_id, index)
                 node_type = str(node.get("node_type") or "")
                 text = str(node.get("text") or node.get("markdown") or "").strip()
                 if not text:
                     continue
                 entry = {
-                    "source_id": block_id or str(node.get("node_id") or ""),
+                    "source_id": source_id or block_id or node_id,
                     "text": text,
                     "page": node.get("page"),
                     "chunk_key": None,
                 }
                 page = node.get("page")
                 if node_type == "caption":
-                    table_key = str(node.get("table_key") or "")
+                    table_key = str(node.get("table_key") or "").strip()
                     if table_key:
                         self._captions_by_table.setdefault(table_key, []).append(
                             {**entry, "relation": "table_caption"}
                         )
-                    target = node.get("caption_of_node_id")
-                    target_node = node_by_id.get(str(target)) if target else None
-                    if target_node is not None and str(
-                        target_node.get("node_type") or ""
-                    ) == "figure":
-                        if isinstance(page, int):
-                            self._captions_by_page.setdefault(page, []).append(
-                                {**entry, "relation": "figure_caption"}
-                            )
-                            self._figure_caption_pages.add(page)
+                    target = str(node.get("caption_of_node_id") or "").strip()
+                    target_node = node_by_id.get(target) if target else None
+                    figure_bound = bool(
+                        target_node
+                        and str(target_node.get("node_type") or "") == "figure"
+                    )
+                    if isinstance(page, int):
+                        self._captions_by_page.setdefault(page, []).append(
+                            {
+                                **entry,
+                                "relation": "figure_caption",
+                                "caption_of_node_id": target or None,
+                                "figure_bound": figure_bound,
+                            }
+                        )
                 elif node_type == "formula" and isinstance(page, int):
                     self._formulas_by_page.setdefault(page, []).append(
-                        {**entry, "relation": "formula"}
+                        {
+                            **entry,
+                            "relation": "formula",
+                            "heading_path": list(node.get("heading_path") or []),
+                        }
                     )
         except Exception:  # noqa: BLE001 - 关系查询失败按无关系处理
             self._nodes = []
 
     def table_caption(self, table_key: str | None, hit: Any) -> list[dict[str, Any]]:
         self._load()
-        return list(self._captions_by_table.get(str(table_key or ""), []))[:1]
+        key = str(table_key or "").strip()
+        if not key:
+            return []
+        nodes = self._captions_by_table.get(key) or []
+        if nodes:
+            return list(nodes)[:1]
+        if key in self._table_fallback_cache:
+            return list(self._table_fallback_cache[key])
+        result = self._table_caption_fallback(key, hit)
+        self._table_fallback_cache[key] = result
+        return list(result)
+
+    def _table_caption_fallback(
+        self, table_key: str, hit: Any
+    ) -> list[dict[str, Any]]:
+        if (
+            self._db is None
+            or self._document_id is None
+            or self._artifact_id is None
+        ):
+            return []
+        try:
+            from sqlalchemy import select
+
+            from .. import models
+
+            table = self._db.scalar(
+                select(models.ParsedTable).where(
+                    models.ParsedTable.document_id == int(self._document_id),
+                    models.ParsedTable.parse_artifact_id == int(self._artifact_id),
+                    models.ParsedTable.table_key == table_key,
+                )
+            )
+            if table is None:
+                return []
+            caption = str(table.caption or table.caption_text or "").strip()
+            if not caption:
+                return []
+            source_id = ""
+            caption_block_id = str(table.caption_block_id or "").strip()
+            if caption_block_id:
+                source_id = self._legacy_by_block.get(
+                    caption_block_id, caption_block_id
+                )
+            if not source_id:
+                caption_ev = str(table.caption_evidence_key or "").strip()
+                if caption_ev:
+                    source_id = self._source_by_evidence.get(caption_ev, "")
+            if not source_id:
+                return []
+            return [
+                {
+                    "source_id": source_id,
+                    "text": caption,
+                    "page": table.page or _get(hit, "page", None),
+                    "relation": "table_caption",
+                }
+            ]
+        except Exception:  # noqa: BLE001 - 回退失败按无关系处理
+            return []
 
     def table_header(self, table_key: str | None, hit: Any) -> list[dict[str, Any]]:
-        # 表头补充需绑定到真实块来源；当前无独立表头块时返回空（不伪造 source_id）
+        # 表头补充需绑定到真实块来源；无独立表头块时返回空（不伪造 source_id）
         return []
 
     def figure_caption(
@@ -328,14 +457,38 @@ class DbRelationResolver:
     ) -> list[dict[str, Any]]:
         self._load()
         page = _get(hit, "page", None)
-        if not isinstance(page, int) or page not in self._figure_caption_pages:
+        if not isinstance(page, int):
             return []
-        figure_wanted = bool(query_analysis.get("figure_refs")) or (
-            query_analysis.get("intent") == "figure"
-        )
-        if not figure_wanted:
+        figure_refs = [
+            str(x).strip().lower()
+            for x in (query_analysis.get("figure_refs") or [])
+            if str(x).strip()
+        ]
+        intent_fig = query_analysis.get("intent") == "figure"
+        if not figure_refs and not intent_fig:
             return []
-        return list(self._captions_by_page.get(page, []))[:1]
+        cands = list(self._captions_by_page.get(page, []))
+        if not cands:
+            return []
+        if figure_refs:
+            matched = [
+                c
+                for c in cands
+                if self._fig_refs_in_text(c.get("text") or "")
+                & set(figure_refs)
+            ]
+            if matched:
+                return matched[:1]
+            bound = [c for c in cands if c.get("figure_bound")]
+            if len(bound) == 1 and not self._fig_refs_in_text(
+                bound[0].get("text") or ""
+            ):
+                return bound[:1]
+            return []
+        bound = [c for c in cands if c.get("figure_bound")]
+        if len(bound) == 1:
+            return bound[:1]
+        return []
 
     def formula(self, hit: Any, query_analysis: dict[str, Any]) -> list[dict[str, Any]]:
         self._load()
@@ -345,7 +498,10 @@ class DbRelationResolver:
         kinds = list(_get(hit, "protected_kinds", None) or [])
         if "formula" not in kinds and query_analysis.get("intent") != "formula":
             return []
-        return list(self._formulas_by_page.get(page, []))[:2]
+        hit_hp = [str(x) for x in (_get(hit, "heading_path", None) or []) if str(x)]
+        cands = list(self._formulas_by_page.get(page, []))
+        same = [c for c in cands if list(c.get("heading_path") or []) == hit_hp]
+        return same[:2]
 
     def neighbor(
         self, hit: Any, query_analysis: dict[str, Any]
@@ -353,16 +509,25 @@ class DbRelationResolver:
         self._load()
         if not query_analysis.get("is_continuation"):
             return []
-        block_id = str(_get(hit, "legacy_block_id", None) or "")
-        if not block_id:
+        index: int | None = None
+        node_id = str(_get(hit, "node_id", None) or "").strip()
+        block_id = str(_get(hit, "legacy_block_id", None) or "").strip()
+        ev_key = str(_get(hit, "evidence_key", None) or "").strip()
+        if node_id and node_id in self._node_index_by_id:
+            index = self._node_index_by_id[node_id]
+        elif block_id and block_id in self._index_by_block:
+            index = self._index_by_block[block_id]
+        elif block_id and block_id in self._index_by_source:
+            index = self._index_by_source[block_id]
+        elif ev_key and ev_key in self._source_by_evidence:
+            mapped = self._source_by_evidence[ev_key]
+            if mapped in self._index_by_block:
+                index = self._index_by_block[mapped]
+            elif mapped in self._index_by_source:
+                index = self._index_by_source[mapped]
+        if index is None:
             return []
-        node = self._node_by_block.get(block_id)
-        if node is None:
-            return []
-        try:
-            index = self._nodes.index(node)
-        except ValueError:
-            return []
+        node = self._nodes[index]
         out: list[dict[str, Any]] = []
         for offset in (-1, 1):
             pos = index + offset
@@ -376,7 +541,7 @@ class DbRelationResolver:
             text = str(other.get("text") or other.get("markdown") or "").strip()
             if not text:
                 continue
-            sid = str(other.get("block_id") or other.get("node_id") or "")
+            sid = self._resolve_source_id(other)
             if not sid:
                 continue
             out.append(

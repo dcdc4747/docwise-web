@@ -566,3 +566,109 @@ def test_contracts_optional_fields_and_header_context() -> None:
         question="表里的值？", hits=[table_hit], query_analysis=qa, budget_chars=500
     )
     assert pack.blocks[0].text == "Name | Value\nalpha | 1"
+
+
+def test_db_relation_resolver_fallbacks() -> None:
+    from app.decouple.context_packer import DbRelationResolver
+    from app.models import EvidenceItem, ParseArtifact, ParsedTable
+
+    nodes = [
+        {
+            "node_id": "n1",
+            "node_type": "paragraph",
+            "block_id": "p1_b1",
+            "text": "第一段",
+            "page": 1,
+            "heading_path": [],
+        },
+        {
+            "node_id": "n2",
+            "node_type": "paragraph",
+            "block_id": "docx_p1_b2",
+            "text": "第二段",
+            "page": 1,
+            "heading_path": [],
+        },
+        {
+            "node_id": "n3",
+            "node_type": "caption",
+            "block_id": "p1_cap1",
+            "text": "图1 示意图",
+            "page": 1,
+            "caption_of_node_id": None,
+        },
+        {
+            "node_id": "n4",
+            "node_type": "caption",
+            "block_id": "p1_cap2",
+            "text": "图2 另一张图",
+            "page": 1,
+            "caption_of_node_id": None,
+        },
+    ]
+    with SessionLocal() as db:
+        art = ParseArtifact(
+            document_id=1,
+            version=1,
+            is_current=True,
+            structure={"nodes": nodes},
+        )
+        db.add(art)
+        db.flush()
+        db.add(
+            EvidenceItem(
+                document_id=1,
+                parse_artifact_id=art.parse_artifact_id,
+                evidence_key="ev:1:docx_p1_b2",
+                legacy_block_id="p1_b2",
+                block_id="docx_p1_b2",
+                text="第二段",
+            )
+        )
+        db.add(
+            ParsedTable(
+                document_id=1,
+                parse_artifact_id=art.parse_artifact_id,
+                table_key="tbl:1:E.5",
+                table_number="E.5",
+                caption="Table E.5: sample caption",
+                caption_block_id="p1_cap2",
+                page=1,
+            )
+        )
+        db.commit()
+        resolver = DbRelationResolver(db, 1)
+
+        fig = resolver.figure_caption(
+            _hit(sid="x", text="问题页", page=1),
+            query_analysis.analyze_query("图2 是什么"),
+        )
+        assert [item["source_id"] for item in fig] == ["p1_cap2"]
+
+        fig_unknown = resolver.figure_caption(
+            _hit(sid="x", text="问题页", page=1),
+            query_analysis.analyze_query("图9 是什么"),
+        )
+        assert fig_unknown == []
+
+        cap = resolver.table_caption("tbl:1:E.5", _hit(sid="t", text="t", page=1))
+        assert cap and cap[0]["text"] == "Table E.5: sample caption"
+
+        # 新解析 block_id 经 Evidence legacy_block_id 映射
+        neighbor = resolver.neighbor(
+            _hit(sid="p1_b1", text="第二段", page=1, chunk_level="paragraph"),
+            query_analysis.analyze_query("上式是什么意思"),
+        )
+        assert [item["source_id"] for item in neighbor] == ["p1_b2"]
+
+        # legacy_block_id 为空时经 evidence_key 回退定位
+        neighbor2 = resolver.neighbor(
+            SimpleNamespace(
+                legacy_block_id=None,
+                node_id=None,
+                evidence_key="ev:1:docx_p1_b2",
+                page=1,
+            ),
+            query_analysis.analyze_query("上式是什么意思"),
+        )
+        assert [item["source_id"] for item in neighbor2] == ["p1_b1"]

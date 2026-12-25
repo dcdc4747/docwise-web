@@ -1114,15 +1114,20 @@ class ChunksRetrievalService:
             parent_heading_path=parent_heading_path,
             parent_page=parent_page,
             parent_truncated=parent_truncated,
+            header_context=(getattr(chunk, "header_context", None) or None),
+            caption=(
+                (chunk.text or None)
+                if str(getattr(chunk, "chunk_type", "") or "") == "caption"
+                else None
+            ),
+            caption_of_node_id=(
+                (chunk.source_locator or {}).get("caption_of_node_id")
+                if isinstance(chunk.source_locator, dict)
+                else None
+            ),
+            evidence_keys=list(getattr(chunk, "evidence_keys", None) or []),
+            node_ids=node_ids,
         )
-        # W4.6-B2：在共享契约未加字段前，先在 B 独占代码内透传已有 chunk 字段；
-        # 提案字段：RetrievalHit.header_context: str | None = None（等 A 裁决冻结）。
-        try:
-            hit.header_context = (
-                getattr(chunk, "header_context", None) or None
-            )
-        except Exception:  # noqa: BLE001 - 只读透传失败不影响命中
-            pass
         return hit
 
     def _fetch_parents(
