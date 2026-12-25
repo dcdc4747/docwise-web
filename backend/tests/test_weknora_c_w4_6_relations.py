@@ -582,3 +582,132 @@ def test_s02_212_page_hit_without_caption_chunk_does_not_enter_context() -> None
     )
     items_caption = hits_to_ask_items(result_caption)
     assert any("LIZ REPPE" in text for _, text in items_caption)
+
+
+# ---------------------------------------------------------------------------
+# W4.6-2 对接：表题按「同页 + 显式表号」补绑定（legacy 重建节点缺 table_key 场景）
+# ---------------------------------------------------------------------------
+
+
+def _legacy_like_artifact(caption_blocks, table_blocks, *, page=3):
+    blocks = list(caption_blocks) + list(table_blocks)
+    built = build_markdown_v2([{"page": page, "blocks": blocks}], document_id=3)
+    return built["nodes"]
+
+
+def test_markdown_v2_binds_table_caption_by_page_and_number() -> None:
+    nodes = _legacy_like_artifact(
+        [
+            {"block_id": "p2_b149", "block_type": "caption", "text": "Table E.2: Neutral PAH flux ratios."},
+            {"block_id": "p2_b150", "block_type": "body", "text": "Table E.2 shows the flux ratios."},
+            {"block_id": "p2_b151", "block_type": "body", "text": "表 E.3 显示了结果。"},
+            {"block_id": "p2_b152", "block_type": "caption", "text": "表 E.3 实验结果"},
+        ],
+        [
+            {
+                "block_id": "p2_b9001",
+                "block_type": "table",
+                "text": "| A | B |\n| --- | --- |\n| 1 | 2 |",
+                "table_key": "tbl:3:E.2",
+            },
+            {
+                "block_id": "p2_b9002",
+                "block_type": "table",
+                "text": "| A | B |\n| --- | --- |\n| 3 | 4 |",
+                "table_key": "tbl:3:E.3",
+            },
+        ],
+    )
+    by_block = {n["block_id"]: n for n in nodes}
+    # 唯一匹配（同页 + 显式表号）→ 补 table_key 与 caption_of_node_id
+    cap = by_block["p2_b149"]
+    assert cap["node_type"] == "caption"
+    assert cap["table_key"] == "tbl:3:E.2"
+    assert cap["caption_of_node_id"] == by_block["p2_b9001"]["node_id"]
+    # 中文表题同页唯一匹配 → 绑定
+    cap_cn = by_block["p2_b152"]
+    assert cap_cn["table_key"] == "tbl:3:E.3"
+    assert cap_cn["caption_of_node_id"] == by_block["p2_b9002"]["node_id"]
+    # 正文句子（英文小写 / 中文「显示了」）不误判、不绑定
+    assert by_block["p2_b150"]["node_type"] == "paragraph"
+    assert by_block["p2_b150"]["table_key"] is None
+    assert by_block["p2_b151"]["node_type"] == "paragraph"
+    assert by_block["p2_b151"]["table_key"] is None
+
+
+def test_markdown_v2_does_not_guess_ambiguous_or_other_page_caption() -> None:
+    # 同页同号但不同 table_key → 不绑定
+    nodes = _legacy_like_artifact(
+        [{"block_id": "c1", "block_type": "caption", "text": "Table 1: Results"}],
+        [
+            {"block_id": "t1", "block_type": "table", "text": "| A |\n| --- |\n| 1 |", "table_key": "tbl:3:1"},
+            {"block_id": "t2", "block_type": "table", "text": "| A |\n| --- |\n| 2 |", "table_key": "tbl:3:1:p3:2"},
+        ],
+    )
+    cap = next(n for n in nodes if n["block_id"] == "c1")
+    # 两个表键不同（主表/续表）→ 不猜，保持 null
+    assert cap["table_key"] is None
+    assert cap["caption_of_node_id"] is None
+
+    # 不同页 → 不绑定
+    built = build_markdown_v2(
+        [
+            {"page": 3, "blocks": [{"block_id": "c1", "block_type": "caption", "text": "Table 1: Results"}]},
+            {
+                "page": 4,
+                "blocks": [
+                    {"block_id": "t1", "block_type": "table", "text": "| A |\n| --- |\n| 1 |", "table_key": "tbl:3:1"}
+                ],
+            },
+        ],
+        document_id=3,
+    )
+    cap2 = next(n for n in built["nodes"] if n["block_id"] == "c1")
+    assert cap2["table_key"] is None
+    assert cap2["caption_of_node_id"] is None
+
+    # 同页同号且多个表节点同 table_key（拆表）→ 表键唯一，可补 table_key
+    built2 = build_markdown_v2(
+        [
+            {
+                "page": 3,
+                "blocks": [
+                    {"block_id": "c1", "block_type": "caption", "text": "Table E.2: Results"},
+                    {"block_id": "t1", "block_type": "table", "text": "| A |\n| --- |\n| 1 |", "table_key": "tbl:3:E.2"},
+                    {"block_id": "t2", "block_type": "table", "text": "| B |\n| --- |\n| 2 |", "table_key": "tbl:3:E.2"},
+                ],
+            }
+        ],
+        document_id=3,
+    )
+    cap3 = next(n for n in built2["nodes"] if n["block_id"] == "c1")
+    assert cap3["table_key"] == "tbl:3:E.2"
+    assert cap3["caption_of_node_id"] == next(
+        n for n in built2["nodes"] if n["block_id"] == "t1"
+    )["node_id"]
+
+
+# ---------------------------------------------------------------------------
+# W4.6-2 对接：表头行/header_context 可读但无独立块来源（table_header 保持空）
+# ---------------------------------------------------------------------------
+
+
+def test_table_header_rows_exist_only_in_table_object_and_chunk_context() -> None:
+    artifact = build_table_relations_artifact()
+    tables = extract_tables(artifact)
+    table1 = next(t for t in tables if t.table_key == "tbl:3003:1")
+    assert table1.header_rows == [["Method", "Score"]]
+    # 表头不是独立节点/证据块（无独立 source_id 可引用）
+    nodes = artifact.structure["nodes"]
+    assert all(n["node_type"] != "table_header" for n in nodes)
+    evidence = EvidenceBuilder().build(artifact, tables).evidence
+    assert all(ev.text.strip() != "Method Score" for ev in evidence)
+    chunks = _build_chunks(artifact)
+    table_chunks = [c for c in chunks if c.chunk_type == "table"]
+    assert table_chunks
+    assert any(
+        c.table_key == "tbl:3003:1"
+        and (c.header_context or "").strip()
+        and c.text.startswith(c.header_context.strip())
+        for c in table_chunks
+    )

@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import dataclasses
 import re
+import unicodedata
 from typing import Any
 
 from .markdown_builder import heading_level
@@ -66,6 +67,80 @@ _MD_LINK_RE = re.compile(
 _BARE_URL_RE = re.compile(r"(?:https?://|www\.)[^\s<>()\[\]{}\"'，。；、）]+")
 _INLINE_MATH_PURE_NUMBER_RE = re.compile(r"^\d+(?:[.,]\d+)?$")
 _LIST_LINE_RE = re.compile(r"^\s*(?:[-*+]\s+|\d+[.)]\s+)")
+_TABLE_CAPTION_RE = re.compile(
+    r"^\s*(?:table|tab\.?|表)\s*([A-Za-z]?\.?\d+(?:\.\d+)?)"
+    r"(?![A-Za-z0-9.])\s*(.*)$",
+    re.IGNORECASE | re.DOTALL,
+)
+_CAPTION_SEP_CHARS = ".．:：,，、)]）】-—–(（"
+_CJK_CAPTION_STOP_CHARS = set(
+    "的了是在中所和与及或将可会被把为由从到向比如若当则即也都还就又并而但且"
+)
+_CJK_CAPTION_STOP_PREFIXES = (
+    "展示",
+    "显示",
+    "说明",
+    "描述",
+    "给出",
+    "表示",
+    "表明",
+    "呈现",
+    "反映",
+    "揭示",
+    "描绘",
+    "列出",
+    "总结",
+    "介绍",
+    "讨论",
+    "分析",
+    "指出",
+    "引用",
+    "包含",
+    "体现",
+    "可见",
+)
+_TABLE_KEY_RE = re.compile(r"^tbl:\d+:(.+)$")
+_TABLE_KEY_CONTINUED_RE = re.compile(r"^(.+?):p\d+(?::\d+)?$")
+_TABLE_KEY_AUTO_RE = re.compile(r"^p\d+:(?:v?\d+)$", re.IGNORECASE)
+
+
+def _caption_table_number(text: str | None) -> str | None:
+    """从表题文本取显式表号（正文句子如 `表 1 显示了...` 返回 None）。"""
+    raw = unicodedata.normalize("NFKC", str(text or "")).strip()
+    if not raw or len(raw) > 300:
+        return None
+    match = _TABLE_CAPTION_RE.match(raw)
+    if not match:
+        return None
+    rest = (match.group(2) or "").strip()
+    if rest:
+        first = rest[0]
+        if first in _CAPTION_SEP_CHARS:
+            pass
+        elif not first.isascii():
+            if first in _CJK_CAPTION_STOP_CHARS:
+                return None
+            if any(rest.startswith(p) for p in _CJK_CAPTION_STOP_PREFIXES):
+                return None
+        elif not first.isupper():
+            return None
+    return match.group(1).rstrip(".").upper()
+
+
+def _table_key_number(table_key: str | None) -> str | None:
+    """从 `table_key` 取表号；自动键 `p{page}:{seq}` / 视觉自动键返回 None。"""
+    match = _TABLE_KEY_RE.match(str(table_key or "").strip())
+    if not match:
+        return None
+    tail = match.group(1)
+    continued = _TABLE_KEY_CONTINUED_RE.match(tail)
+    if continued:
+        tail = continued.group(1)
+    if _TABLE_KEY_AUTO_RE.match(tail):
+        return None
+    if ":" in tail:
+        return None
+    return tail.rstrip(".").upper()
 
 
 # ---------------------------------------------------------------------------
@@ -571,6 +646,31 @@ def build_markdown_v2(
                 if node_type == "caption"
                 else None
             )
+
+    # 表题↔表节点：缺 table_key 时按「同页 + 显式表号唯一匹配」补绑定（不猜）
+    table_nodes_by_page_num: dict[tuple[int, str], list[str]] = {}
+    for rec in records:
+        if rec["node_type"] != "table" or not rec.get("table_key"):
+            continue
+        number = _table_key_number(rec.get("table_key"))
+        page = rec.get("page")
+        if number is None or not isinstance(page, int):
+            continue
+        table_nodes_by_page_num.setdefault((page, number), []).append(
+            str(rec["table_key"])
+        )
+    for rec in records:
+        if rec["node_type"] != "caption" or rec.get("table_key"):
+            continue
+        page = rec.get("page")
+        if not isinstance(page, int):
+            continue
+        number = _caption_table_number(rec.get("text") or rec.get("markdown"))
+        if not number:
+            continue
+        keys = set(table_nodes_by_page_num.get((page, number), []))
+        if len(keys) == 1:
+            rec["table_key"] = next(iter(keys))
 
     # caption_of_node_id：显式 caption_of_block_id 优先；否则表题按 table_key 指向表节点
     table_node_by_key: dict[str, str] = {}
