@@ -806,6 +806,7 @@ class ChunkerV2:
                 and not region_kinds
                 and _is_merge_candidate(node, raw_text, raw_md, opts)
                 and _merge_page_consistent(node, node.get("page"))
+                and not _is_structured_short_block(node, raw_text, raw_md)
             ):
                 group = [node]
                 merged_text = raw_text.strip()
@@ -821,6 +822,10 @@ class ChunkerV2:
                     if nxt.get("page") != node.get("page"):
                         break
                     if not _merge_page_consistent(nxt, node.get("page")):
+                        break
+                    if _is_structured_short_block(
+                        nxt, nxt["_text"], nxt["_md"]
+                    ):
                         break
                     if _local_regions(
                         protected_all,
@@ -1135,6 +1140,23 @@ def _is_merge_candidate(
     if len(body) > opts.chunk_size_max:
         return False
     return len(body) < opts.chunk_size_min
+
+
+def _is_structured_short_block(
+    node: dict[str, Any], text: str, md: str
+) -> bool:
+    """多行且各行均不以句末标点收尾的短块（作者/单位/图注类）不参与短段合并。"""
+    body = str(md or text or "").strip()
+    if not body:
+        return False
+    if len(_norm_key_text(text or md)) >= CHUNK_SIZE_MIN:
+        return False
+    lines = [line.strip() for line in body.splitlines() if line.strip()]
+    if len(lines) < 2:
+        return False
+    if any(line[-1] in _SENTENCE_END for line in lines if line):
+        return False
+    return max(len(line) for line in lines) <= 60
 
 
 def _merge_page_consistent(node: dict[str, Any], page: Any) -> bool:
