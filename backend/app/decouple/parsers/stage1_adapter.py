@@ -23,7 +23,7 @@ from ..contracts import (
     ParseStatus,
     SourceChannel,
 )
-from . import markdown_builder, table_extractor
+from . import markdown_builder, markdown_v2, table_extractor
 
 _STAGE1_STATUS_MAP = {
     "ok": ParseStatus.OK.value,
@@ -384,7 +384,7 @@ def build_artifact_from_stage1(
         "references": references if isinstance(references, dict) else None,
         "tables": all_tables,
     }
-    return ParseArtifact(
+    artifact = ParseArtifact(
         document_id=document.document_id,
         parser=parser,
         parser_version=parser_version,
@@ -399,6 +399,11 @@ def build_artifact_from_stage1(
         warnings=_dedupe(warnings),
         created_at=iso_now(),
     )
+    # v2 显式开关：默认关闭，保持 v1 行为不变（契约 §1 / §10）
+    extra = opts.extra if isinstance(opts.extra, dict) else {}
+    if extra.get("markdown_v2") and opts.markdown:
+        markdown_v2.attach_markdown_v2(artifact)
+    return artifact
 
 
 class Stage1EngineParser:

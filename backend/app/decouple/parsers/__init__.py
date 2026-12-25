@@ -31,6 +31,12 @@ from .markdown_builder import (
     render_document_markdown,
     render_page_markdown,
 )
+from .markdown_v2 import (
+    attach_markdown_v2,
+    build_markdown_v2,
+    build_outline,
+    scan_protected_regions,
+)
 from .mineru_parser import MinerUParser
 from .ocr_parser import OcrParser
 from .pymupdf_parser import PyMuPDFParser
@@ -107,6 +113,9 @@ __all__ = [
     "VisionParser",
     "artifact_text_layer",
     "assign_heading_paths",
+    "attach_markdown_v2",
+    "build_markdown_v2",
+    "build_outline",
     "available_parsers",
     "bind_table_captions",
     "build_artifact_from_stage1",
@@ -129,6 +138,7 @@ __all__ = [
     "render_document_markdown",
     "render_page_markdown",
     "resolve_header_rows",
+    "scan_protected_regions",
     "split_header_rows",
     "table_key_for",
     "vision_drafts_from_result",
