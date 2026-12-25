@@ -77,6 +77,9 @@ _TRANSLATED_MATCH_WEIGHT = 0.5
 _FTS_SCAN_MULTIPLIER = 4
 _MIN_SCAN_LIMIT = 32
 _TRANSLATION_KEY_BATCH = 400
+# W4.5 实验开关（默认 True = 生产口径；实验脚本可 monkeypatch 拆因素）
+_EXCLUDE_WINDOW_PARENTS = True
+_DEDUP_CHILD_WINDOWS = True
 
 _TABLE_QUERY_RE = re.compile(
     r"(?:\btable\b|\btab\.?\b|表)\s*([A-Za-z]?\.?\d+(?:\.\d+)?)",
@@ -190,6 +193,8 @@ def _dedup_child_windows(
     limit: int | None = None,
 ) -> list[int]:
     """同一父段落的多个子窗只保留排序最靠前的一个（父块仅作上下文）。"""
+    if not _DEDUP_CHILD_WINDOWS:
+        return list(ids if limit is None else ids[:limit])
     out: list[int] = []
     seen_parents: set[str] = set()
     for cid in ids:
@@ -352,7 +357,7 @@ class ChunksRetrievalService:
     # ---- 内部工具 ----
 
     def _scope_sql(
-        self, query: RetrievalQuery
+        self, query: RetrievalQuery, *, corpus_only: bool = False
     ) -> tuple[list[str], dict[str, Any]]:
         conditions = [
             "rc.status = 'active'",
@@ -383,6 +388,8 @@ class ChunksRetrievalService:
                 "d.active_generation IS NOT NULL "
                 "AND rc.generation = d.active_generation"
             )
+        if corpus_only:
+            return conditions, params
         if query.document_ids:
             names = []
             for index, doc_id in enumerate(query.document_ids):
@@ -416,12 +423,13 @@ class ChunksRetrievalService:
             conditions.append(f"rc.chunk_level IN ({', '.join(names)})")
         else:
             # 切窗父段落只作上下文，不参与召回/重排：避免与子窗同页重复挤占 top-k
-            conditions.append(
-                "NOT (rc.chunk_level = 'paragraph' AND EXISTS ("
-                "SELECT 1 FROM retrieval_chunks c "
-                "WHERE c.parent_chunk_key = rc.chunk_key "
-                "AND c.chunk_level = 'child'))"
-            )
+            if _EXCLUDE_WINDOW_PARENTS:
+                conditions.append(
+                    "NOT (rc.chunk_level = 'paragraph' AND EXISTS ("
+                    "SELECT 1 FROM retrieval_chunks c "
+                    "WHERE c.parent_chunk_key = rc.chunk_key "
+                    "AND c.chunk_level = 'child'))"
+                )
         return conditions, params
 
     def _load_scoped_chunks(
@@ -706,22 +714,50 @@ class ChunksRetrievalService:
             fts_params = dict(params)
             fts_params["match"] = " OR ".join(f'"{token}"' for token in tokens)
             fts_params["limit"] = scan_limit
+            # 查询期临时 FTS 表：只装入当前用户 active 代块，bm25 语料统计不再受
+            # 历史代/归档行影响（结果可复现、不删历史事实）；结果仍按查询作用域过滤。
+            corpus_conditions, corpus_params = self._scope_sql(
+                query, corpus_only=True
+            )
+            scope_table = "temp.retrieval_chunks_fts_scope"
             fts_sql = (
                 "SELECT rc.chunk_id, rc.document_id, rc.chunk_key, "
-                "bm25(retrieval_chunks_fts) AS score "
-                "FROM retrieval_chunks_fts "
+                "bm25(retrieval_chunks_fts_scope) AS score "
+                "FROM temp.retrieval_chunks_fts_scope "
                 "JOIN retrieval_chunks rc "
-                "ON rc.chunk_id = retrieval_chunks_fts.rowid "
+                "ON rc.chunk_id = retrieval_chunks_fts_scope.rowid "
                 "JOIN documents d ON d.document_id = rc.document_id "
                 "JOIN parse_artifacts pa "
                 "ON pa.parse_artifact_id = rc.parse_artifact_id "
-                "WHERE retrieval_chunks_fts MATCH :match "
+                "WHERE retrieval_chunks_fts_scope MATCH :match "
                 f"AND {' AND '.join(conditions)} "
-                "ORDER BY bm25(retrieval_chunks_fts) ASC, rc.document_id ASC, "
-                "rc.chunk_key ASC "
+                "ORDER BY bm25(retrieval_chunks_fts_scope) ASC, "
+                "rc.document_id ASC, rc.chunk_key ASC "
                 "LIMIT :limit"
             )
             try:
+                db.execute(text(f"DROP TABLE IF EXISTS {scope_table}"))
+                db.execute(
+                    text(
+                        f"CREATE VIRTUAL TABLE {scope_table} USING fts5("
+                        "chunk_key UNINDEXED, text, markdown, "
+                        "tokenize='trigram')"
+                    )
+                )
+                db.execute(
+                    text(
+                        f"INSERT INTO {scope_table}(rowid, chunk_key, text, "
+                        "markdown) "
+                        "SELECT rc.chunk_id, rc.chunk_key, "
+                        "COALESCE(rc.text, ''), COALESCE(rc.markdown, '') "
+                        "FROM retrieval_chunks rc "
+                        "JOIN documents d ON d.document_id = rc.document_id "
+                        "JOIN parse_artifacts pa "
+                        "ON pa.parse_artifact_id = rc.parse_artifact_id "
+                        f"WHERE {' AND '.join(corpus_conditions)}"
+                    ),
+                    corpus_params,
+                )
                 fetched = db.execute(text(fts_sql), fts_params).fetchall()
             except Exception:  # noqa: BLE001 - 检索异常收敛为空结果
                 logger.warning("retrieval_chunks_fts 查询异常", exc_info=False)
@@ -1548,7 +1584,8 @@ class ChunksRetrievalService:
                 seen_window_parents: set[str] = set()
                 for chunk, score in scored:
                     if (
-                        chunk.chunk_level == "child"
+                        _DEDUP_CHILD_WINDOWS
+                        and chunk.chunk_level == "child"
                         and chunk.parent_chunk_key
                     ):
                         parent_key = str(chunk.parent_chunk_key)

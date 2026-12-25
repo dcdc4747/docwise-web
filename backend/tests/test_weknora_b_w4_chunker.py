@@ -105,3 +105,33 @@ def test_duplicate_table_nodes_with_same_key_emit_single_table_chunk() -> None:
         assert not any(
             w.startswith("duplicate_logical_key") for w in res.warnings
         )
+
+
+def test_structured_short_block_is_not_merged_into_neighbor() -> None:
+    author_block = (
+        "LIZ REPPE\nState Law Librarian\n"
+        "Minnesota State Law Library\nSt. Paul, Minnesota"
+    )
+    pages = [
+        (
+            1,
+            [
+                block("b1", author_block, "body"),
+                block(
+                    "b2",
+                    "Please tell us about your career path and "
+                    "professional experience.",
+                    "body",
+                ),
+            ],
+        ),
+    ]
+    art, evs, tables = _artifact(pages)
+    res = _build(art, evs, tables)
+    paras = [c for c in res.chunks if c.chunk_type == "paragraph"]
+    assert len(paras) == 2
+    assert paras[0].text == "LIZ REPPE State Law Librarian Minnesota " \
+        "State Law Library St. Paul, Minnesota"
+    assert paras[0].evidence_keys == [evs[0].evidence_key]
+    assert paras[1].evidence_keys == [evs[1].evidence_key]
+    assert "LIZ REPPE" not in paras[1].text
