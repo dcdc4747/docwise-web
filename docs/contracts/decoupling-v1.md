@@ -496,6 +496,15 @@ interface RetrievalHit {
 - **降级矩阵**：embedding 失败→FTS-only；rerank 失败→RRF；无命中→诚实拒答（不调 LLM）；异常不 500；引用校验/表号校验不绕过。
 - **兼容适配**：迁移期 `legacy` 后端把 `task_blocks` 映射为 `RetrievalChunk`/`Evidence` 视图；返回 `legacy_block_id`；旧接口 `POST /api/tasks/{id}/ask` 响应保持 `answer/source_block_ids/mode/retrieval`（+ 可选 `verification`），逐步追加 `evidence[]/chunks[]`（只追加）。
 - **统一调用方**：`routers/ask.py`、`agent/packs/library.py`、`agent/packs/figures.py`、`agent/packs/materials.py`、`agent/packs/outline.py`、`agent/packs/cite.py`、`agent/packs/translate.py`、MCP `search_library/read_blocks` 均改走 `RetrievalService`；迁移完成前可保留旧实现作为 `legacy` 后端。
+- **W3-B1 冻结接口：`app.decouple.citation_check`（A 集成确认；D 的 W3-D2 只调用，不得修改本模块）**：
+  - `CitationCheckResult(status, verification, answer, source_ids)`，`ok` 属性（非 `table_mismatch` 即 True）、`to_dict()`；
+  - `verify_table_citations(question, answer, source_ids, block_info) -> tuple[dict | None, str, list[str]]`：与阶段1 `routers/ask.py::_verify_table_citations` 同签名/同口径/同文案；问题未点名表号返回 `(None, answer, source_ids)`；
+  - `check_table_citations(question, answer, source_ids, *, block_info=None, items=None) -> CitationCheckResult`；
+  - `check_table_citations_from_hits(question, answer, hits, *, source_ids=None, block_info=None) -> CitationCheckResult`；
+  - `block_info_from_items(items)` / `block_info_from_hits(hits)` / `block_info_from_evidence(evidence) -> dict[str, tuple[str | None, bool]]`；`effective_table_number(item, *, text=None, is_body=None, is_caption=None)`；`requested_table_ids(question)`；`source_id_of(item)`（优先 `legacy_block_id`，否则 `chunk_key`/`block_id`/`evidence_key`）；常量 `TABLE_MATCH/TABLE_UNVERIFIED/TABLE_MISMATCH`；
+  - 三态：`table_mismatch`（引用其他表 → 答案替换为「【引用校验未通过】…」、`source_ids=[]`，不静默串表）/ `table_unverified`（未引用目标表体 → 答案末尾追加未核验提示、保留 `source_ids`）/ `table_match`（原样）；`verification` 形状 `{status, requested_tables, cited_tables, matched_body_tables}`；
+  - 表号口径：归一化 `normalize_table_number`（大写去空白，自动键尾 `p{page}:{seq}` / `p{page}:v{seq}` 与含 `:` 脏值一律 `None`）；续表按根表表号；表题块有效表号从表题文本解析（正文不产生表号）；表体 `chunk_type in {"table","table_row"}` 或 `table_body/table_row` flag；
+  - 接线约束（W3-D2）：`routers/ask.py` 的 `_verify_table_citations` 委托给 `verify_table_citations`（同签名替换）；解耦路径 `_ask_decoupled` 的 `merged_block_info` 用 `block_info_from_hits(result.items)` 合并既有 `block_info`（替代 `api_adapter.table_verification_info` 的旧口径）；旧 `/ask` 字段、旧链路与默认开关不变；`citation_check.py` 冻结，发现缺陷报 A 由 B 修订。
 
 ---
 
@@ -592,3 +601,4 @@ class Indexer(Protocol):
 | v1.0 | 2026-12-25 | 波次0 初始冻结：四个独立边界 + 统一 RetrievalService + 翻译退出证据生命周期 + WeKnora 扩展点 + 删除权限 + 迁移策略 | A |
 | v1.1 | 2026-12-25 | 记录负责人 §13 拍板（新表命名/Evidence 隐藏/Chunk 权限/译文视图/开关默认/main 策略/legacy 映射）；补充 `source_path/source_sha256` 兼容 NULL 与旧表结构化限制 | 负责人/助手代批 |
 | v1.1（W3 集成补充） | 2026-12-25 | §5 追加 W3-C1 视觉表自动键 `tbl:{doc}:p{page}:v{seq}`（只追加扩展）、视觉表状态封顶与 `EvidenceDraft` 不入契约（仅经 `to_evidence()`/`VisionDraftResult.table` 入契约）、视觉草稿落库口径 | A（集成时确认） |
+| v1.1（W3-B1 集成补充） | 2026-12-25 | §9 冻结 `app.decouple.citation_check` 引用/表号校验接口（三态/函数签名/表号与自动键口径/W3-D2 接线约束），D 只调用不改模块 | A（集成时确认） |
