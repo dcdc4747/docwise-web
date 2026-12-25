@@ -161,6 +161,7 @@ export async function sendAgent(question, scope = {}) {
     // 阶段1 展示态（后端给了就消费，没给保持默认；D5）
     mode: '',
     retrieval: null,
+    verification: null,
     evidence: [],
     chunks: [],
     answerStatus: '',
@@ -180,9 +181,13 @@ export async function sendAgent(question, scope = {}) {
     }
     turn.done = true
     turn.elapsedMs = Date.now() - (turn.startedAt || Date.now())
-    turn.text = body.answer || ''
+    turn.text = body.answer || body.text || ''
     turn.steps = body.steps || []
-    turn.sources = body.sources || []
+    turn.sources = Array.isArray(body.sources)
+      ? body.sources
+      : Array.isArray(body.source_block_ids)
+        ? body.source_block_ids
+        : []
     turn.dropped = body.dropped_sources || []
     turn.usage = body.usage || null
     applyStage1Fields(turn, body)
@@ -233,6 +238,7 @@ export async function sendAgentStream(question, scope = {}) {
     // 阶段1 展示态（后端给了就消费，没给保持默认；D5）
     mode: '',
     retrieval: null,
+    verification: null,
     evidence: [],
     chunks: [],
     answerStatus: '',
@@ -317,7 +323,11 @@ function applyEvent(turn, event) {
     turn.elapsedMs = Date.now() - (turn.startedAt || Date.now())
     // 以 final 为准（模型可能边流边改口，最终答案才算数）
     if (event.answer) turn.text = event.answer
-    turn.sources = event.sources || []
+    turn.sources = Array.isArray(event.sources)
+      ? event.sources
+      : Array.isArray(event.source_block_ids)
+        ? event.source_block_ids
+        : []
     turn.dropped = event.dropped_sources || []
     turn.revisions = event.revisions || []
     turn.ops = event.ops || []
@@ -338,6 +348,9 @@ function applyStage1Fields(turn, payload) {
   if (payload.mode) turn.mode = String(payload.mode)
   if (payload.retrieval && typeof payload.retrieval === 'object') {
     turn.retrieval = payload.retrieval
+  }
+  if (payload.verification && typeof payload.verification === 'object') {
+    turn.verification = payload.verification
   }
   if (Array.isArray(payload.evidence)) turn.evidence = payload.evidence
   if (Array.isArray(payload.chunks)) turn.chunks = payload.chunks

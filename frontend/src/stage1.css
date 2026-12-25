@@ -173,3 +173,89 @@
 .st1-connector--ok {
   color: var(--ok-ink, #0a6b3d);
 }
+
+/* W4-D1：表号引用校验三态 / 检索方式 / 检索块状态展示（只展示后端真实字段） */
+.st1-verification {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  padding: 5px 8px;
+  border: 1px solid var(--line, #e5e7eb);
+  border-radius: 8px;
+  background: var(--surface-2, #fbfcfe);
+  color: var(--ink, #1f2329);
+  font-size: var(--fs-meta, 12.5px);
+  line-height: 1.5;
+}
+
+.st1-verification--ok {
+  border-color: rgba(15, 157, 88, 0.35);
+  background: rgba(15, 157, 88, 0.08);
+  color: var(--ok-ink, #0a6b3d);
+}
+
+.st1-verification--warn {
+  border-color: rgba(217, 119, 6, 0.35);
+  background: rgba(217, 119, 6, 0.08);
+  color: var(--warn-ink, #8a5202);
+}
+
+.st1-verification--danger {
+  border-color: rgba(220, 38, 38, 0.4);
+  background: rgba(220, 38, 38, 0.08);
+  color: var(--danger-ink, #a01f1f);
+}
+
+.st1-verification-label {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.st1-verification-hint,
+.st1-verification-tables {
+  opacity: 0.9;
+}
+
+.st1-retrieval {
+  font-size: var(--fs-meta, 12.5px);
+  color: var(--muted, #6b7280);
+}
+
+.st1-chunks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.st1-chunk-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  padding: 3px 8px;
+  border: 1px dashed var(--line, #e5e7eb);
+  border-radius: 7px;
+  background: var(--surface, #ffffff);
+  color: var(--ink, #1f2329);
+  font-size: var(--fs-meta, 12.5px);
+}
+
+.st1-chunk-type {
+  font-weight: 600;
+}
+
+.st1-chunk-page,
+.st1-chunk-table {
+  color: var(--cite-fg, #3d5296);
+}
+
+.st1-chunk-status,
+.st1-chunk-lock,
+.st1-chunk-rev,
+.st1-chunk-index {
+  color: var(--muted, #6b7280);
+}
