@@ -16,6 +16,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import re
 import unicodedata
 from typing import Any
@@ -437,13 +438,23 @@ def finalize_table_rows(
 
 
 def extract_tables(
-    artifact: ParseArtifact, *, parse_artifact_id: int | None = None
+    artifact: ParseArtifact,
+    *,
+    parse_artifact_id: int | None = None,
+    table_v2: bool = False,
 ) -> list[Table]:
     """把 ParseArtifact 里的表格草稿转成契约 `Table` 对象（不写库）。
 
     `structure["tables"]` 是解析器产出的表格元数据；`parse_artifact_id` 缺省取
-    artifact 自带值（调用方持久化后应传入真实主键）。
+    artifact 自带值（调用方持久化后应传入真实主键）。`table_v2=True` 时按
+    Table v2 契约（契约 §2）计算 GFM/HTML 双表示与跨度字段（`Table` 共享字段
+    未落地时忽略追加字段，不报错）。
     """
+    table_fields = (
+        {f.name for f in dataclasses.fields(Table)}
+        if dataclasses.is_dataclass(Table)
+        else set()
+    )
     pid = (
         parse_artifact_id
         if parse_artifact_id is not None
@@ -469,6 +480,32 @@ def extract_tables(
         markdown = draft.get("markdown")
         if markdown is None:
             markdown = table_markdown_from_rows(header_rows, rows)
+        extra_kwargs: dict[str, Any] = {}
+        if table_v2:
+            from .table_v2 import build_table_v2
+
+            v2 = build_table_v2(
+                header_rows,
+                rows,
+                spans=draft.get("cell_spans") or None,
+                block_cells=bool(draft.get("block_cells")),
+                caption=draft.get("caption_text") or draft.get("caption"),
+                quality=quality,
+            )
+            markdown = v2["markdown"]
+            quality = v2["quality"]
+            extra_kwargs = {
+                "has_spans": v2["has_spans"],
+                "render_format": v2["render_format"],
+                "gfm_markdown": v2["gfm_markdown"],
+                "html_markdown": v2["html_markdown"],
+                "cell_spans": v2["cell_spans"],
+                "header_row_count": v2["header_row_count"],
+                "caption_text": v2["caption_text"],
+            }
+            extra_kwargs = {
+                k: v for k, v in extra_kwargs.items() if k in table_fields
+            }
         out.append(
             Table(
                 document_id=artifact.document_id,
@@ -490,6 +527,7 @@ def extract_tables(
                 evidence_status=EvidenceStatus.UNVERIFIED.value,
                 quality=quality,
                 parent_table_key=draft.get("parent_table_key"),
+                **extra_kwargs,
             )
         )
     return out

@@ -23,7 +23,7 @@ from ..contracts import (
     ParseStatus,
     SourceChannel,
 )
-from . import markdown_builder, markdown_v2, table_extractor
+from . import markdown_builder, markdown_v2, table_extractor, table_v2
 
 _STAGE1_STATUS_MAP = {
     "ok": ParseStatus.OK.value,
@@ -139,6 +139,7 @@ def _build_table_drafts(
     raw_tables: list[dict[str, Any]],
     caption_blocks: list[dict[str, Any]],
     channel: str,
+    v2: bool = False,
 ) -> list[dict[str, Any]]:
     bindings = table_extractor.bind_table_captions(caption_blocks, raw_tables)
     drafts: list[dict[str, Any]] = []
@@ -185,6 +186,9 @@ def _build_table_drafts(
                 "parent_table_key": None,
             }
         )
+    if v2:
+        for draft in drafts:
+            table_v2.upgrade_table_draft_to_v2(draft)
     return drafts
 
 
@@ -233,6 +237,8 @@ def build_artifact_from_stage1(
             "该文档无文字层，已使用本地 OCR 兜底：文字由 OCR 识别，可能有个别错字"
         )
 
+    extra_opts = opts.extra if isinstance(opts.extra, dict) else {}
+    table_v2_enabled = bool(extra_opts.get("table_v2"))
     page_entries: list[dict[str, Any]] = []
     all_tables: list[dict[str, Any]] = []
     page_heights: dict[int, float] = {}
@@ -267,6 +273,7 @@ def build_artifact_from_stage1(
             raw_tables=list(raw_page.get("tables") or []),
             caption_blocks=caption_blocks,
             channel=channel,
+            v2=table_v2_enabled,
         )
         all_tables.extend(table_drafts)
         page_entries.append(
@@ -399,8 +406,10 @@ def build_artifact_from_stage1(
         warnings=_dedupe(warnings),
         created_at=iso_now(),
     )
-    # v2 显式开关：默认关闭，保持 v1 行为不变（契约 §1 / §10）
+    # v2 显式开关：默认关闭，保持 v1 行为不变（契约 §1 / §2 / §10）
     extra = opts.extra if isinstance(opts.extra, dict) else {}
+    if table_v2_enabled:
+        markdown_v2.set_parser_supports(artifact, ["table_v2"])
     if extra.get("markdown_v2") and opts.markdown:
         markdown_v2.attach_markdown_v2(artifact)
     return artifact
