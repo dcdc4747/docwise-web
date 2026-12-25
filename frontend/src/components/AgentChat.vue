@@ -351,6 +351,8 @@
             </div>
             </template>
           </template>
+          <!-- W4.6 诊断展示：只用现有字段，默认折叠不抢答案主线 -->
+          <AskDiagnostics v-if="turn.error || answerSettled(turn, i)" :turn="turn" />
         </template>
       </div>
 
@@ -432,6 +434,7 @@ import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from
 const expandedStats = ref(new Set())
 
 import AiBadge from './AiBadge.vue'
+import AskDiagnostics from './AskDiagnostics.vue'
 import MatrixTable from './MatrixTable.vue'
 import Stage1AnswerStatus from './Stage1AnswerStatus.vue'
 
