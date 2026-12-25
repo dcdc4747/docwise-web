@@ -68,3 +68,9 @@ shadow 三次（`w45_1/2/3`，`workers=3`，`TOP_N=8`，固定 bge-m3 + bge-rera
 2. 合并 `main` 申请（需 W4.5 验收 + 负责人确认，PR 由管理员审批，不直接推 main）。
 3. W5：主库迁移申请（两步链 `migrate_decouple_v1.py` → `migrate_weknora_v2.py`，含 D-W4.5-1 加固）→ 影子/双跑观察 → 逐项切流申请；均单独批准。
 4. W6 验收清单按 `W4_5_gates.md` §D 执行。
+
+## 7. 补记（C/D 交付合入后，2026-12-26）
+
+- C-W4.5-1（`2968fac` merge `ed1d127`：节点 JSON 字段 `block_id`/`caption_of_node_id`/`column`，不改 schema）与 D-W4.5-1（`24d2434` merge `ae96115`：迁移安全加固 H1/H2/M1/M2/M3/L1/L3 + 13 用例）已按批合入；合并预检（最终树）全量后端 **1587 passed**、ruff 干净、契约闸 103=103=103；合并后泄漏 805 文件 0 命中、受保护/主库/前端未变。
+- 用最终代码全新重建两副本：块数 1218/1232、FTS 行 2617/2648、**active 代 chunk_hash 与候选完全一致**（`771851e1…`/`78d5a79e…`），`chunker.py`/`retrieval_backend.py` 未被改动 → 候选 shadow（中位 0.9522）与严格评测（75.33%）结果保持有效，无需重跑（本批模型调用 0）。
+- **W4.5 全部完成：`INTEGRATED`（候选）**；后续仅准备申请（`W5_applications.md`：合并 main / W5 主库迁移 / 影子观察 / 切开关），均需负责人逐项批准，不自动执行。
