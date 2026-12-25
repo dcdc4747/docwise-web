@@ -54,7 +54,11 @@ from .contracts import (
     RetrievalQuery,
     RetrievalResult,
 )
-from .evidence_builder import EvidenceBuilder, table_number_from_key
+from .evidence_builder import (
+    EvidenceBuilder,
+    normalize_table_number,
+    table_number_from_key,
+)
 from .indexer import Indexer
 
 logger = logging.getLogger(__name__)
@@ -136,9 +140,9 @@ def _caption_table_number(text: str | None) -> str | None:
 
 def _effective_table_number(chunk: Any) -> str | None:
     """块的有效表号（沿用阶段1口径）：字段 → 表键 → 表题文本。"""
-    number = getattr(chunk, "table_number", None)
+    number = normalize_table_number(getattr(chunk, "table_number", None))
     if number:
-        return normalize_table_id(str(number)) or None
+        return number
     table_key = getattr(chunk, "table_key", None)
     if table_key:
         derived = table_number_from_key(str(table_key))
@@ -429,8 +433,8 @@ class ChunksRetrievalService:
             ordinal = int(row[3] or 0)
             chunk_key = str(row[4] or "")
             if number is not None:
-                normalized = normalize_table_id(str(number))
-                if normalized not in requested_set:
+                normalized = normalize_table_number(number)
+                if not normalized or normalized not in requested_set:
                     continue
             else:
                 caption_number = _caption_table_number(row[5])

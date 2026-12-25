@@ -39,7 +39,8 @@ BUILDER_NAME = "evidence-builder"
 BUILDER_VERSION = "evidence-builder-1.0.0"
 
 _TABLE_KEY_RE = re.compile(r"^tbl:(?P<doc>\d+):(?P<tail>.+)$")
-_AUTO_TABLE_TAIL_RE = re.compile(r"^p\d+:(?:v?\d+)$")
+_AUTO_TABLE_TAIL_RE = re.compile(r"^p\d+:(?:v?\d+)$", re.IGNORECASE)
+_VISION_AUTO_TAIL_RE = re.compile(r"^p\d+:v\d+$", re.IGNORECASE)
 _CONTINUED_TAIL_RE = re.compile(r"^(?P<num>.+?):p\d+(?::\d+)?$")
 _TABLE_CAP_TAIL_RE = re.compile(
     r"^\s*(?:table|tab\.?|表)\s*([A-Za-z]?\.?\d+(?:\.\d+)?)\s*(.*)$",
@@ -107,10 +108,65 @@ def _default_channel(artifact: Any) -> str:
     return SourceChannel.LEGACY_TASK_BLOCKS.value
 
 
-def _status_for(channel: str) -> str:
+def _vision_evidence_status(explicit: Any = None) -> str:
+    """视觉草稿状态（不走 `_status_for`）：保留草稿状态，缺失/非法回落 visual_only。"""
+    raw = str(explicit or "").strip()
+    if raw in (
+        EvidenceStatus.VISUAL_ONLY.value,
+        EvidenceStatus.VERIFIED_CROSS_MODAL.value,
+        EvidenceStatus.CONFLICT.value,
+    ):
+        return raw
+    return EvidenceStatus.VISUAL_ONLY.value
+
+
+def _status_for(channel: str, explicit: Any = None) -> str:
+    """非视觉来源渠道 → 默认证据状态；显式合法状态原样保留。
+
+    OCR → `ocr_unverified`、其余 → `unverified`；**视觉草稿状态不走本函数**
+    （见 `_vision_evidence_status`，避免降为 `unverified`）。
+    """
+    if channel == SourceChannel.VISION.value:
+        return _vision_evidence_status(explicit)
+    raw = str(explicit or "").strip()
+    if raw in EVIDENCE_STATUSES:
+        return raw
     if channel == SourceChannel.OCR.value:
         return EvidenceStatus.OCR_UNVERIFIED.value
     return EvidenceStatus.UNVERIFIED.value
+
+
+def _table_status(channel: str, explicit: Any = None) -> str:
+    """表状态：视觉表封顶 `visual_only` / `conflict`；其它渠道保留显式合法值。"""
+    raw = str(explicit or "").strip()
+    if channel == SourceChannel.VISION.value:
+        if raw == EvidenceStatus.CONFLICT.value:
+            return EvidenceStatus.CONFLICT.value
+        return EvidenceStatus.VISUAL_ONLY.value
+    if raw in EVIDENCE_STATUSES:
+        return raw
+    if channel == SourceChannel.OCR.value:
+        return EvidenceStatus.OCR_UNVERIFIED.value
+    return EvidenceStatus.UNVERIFIED.value
+
+
+def normalize_table_number(value: Any) -> str | None:
+    """表号归一化；自动键尾（`p{page}:{seq}` / `p{page}:v{seq}`）一律视为无表号。"""
+    if value is None:
+        return None
+    text = normalize_table_id(str(value))
+    if not text:
+        return None
+    if _AUTO_TABLE_TAIL_RE.match(text.lower()):
+        return None
+    if ":" in text:
+        return None
+    return text
+
+
+def _is_vision_auto_table_key(table_key: str | None) -> bool:
+    match = _TABLE_KEY_RE.match(str(table_key or "").strip())
+    return bool(match and _VISION_AUTO_TAIL_RE.match(match.group("tail")))
 
 
 def table_number_from_key(table_key: str | None) -> str | None:
@@ -208,7 +264,7 @@ def _to_table(
             page=obj.page,
             table_uid=obj.table_uid,
             schema_version=obj.schema_version or SCHEMA_VERSIONS["table"],
-            table_number=obj.table_number,
+            table_number=normalize_table_number(obj.table_number),
             table_label=obj.table_label,
             caption=obj.caption,
             caption_block_id=obj.caption_block_id,
@@ -228,7 +284,7 @@ def _to_table(
             updated_at=obj.updated_at,
         )
     else:
-        number = normalize_table_id(_get(obj, "table_number")) or None
+        number = normalize_table_number(_get(obj, "table_number"))
         key = str(_get(obj, "table_key") or "").strip()
         page = _as_int(_get(obj, "page")) or 1
         if not number and key:
@@ -253,9 +309,7 @@ def _to_table(
             if isinstance(row, (list, tuple))
         ]
         channel = _norm_channel(_get(obj, "source_channel")) or default_channel
-        status = str(_get(obj, "evidence_status") or "")
-        if status not in EVIDENCE_STATUSES:
-            status = EvidenceStatus.UNVERIFIED.value
+        status = _table_status(channel, _get(obj, "evidence_status"))
         quality = _get(obj, "quality")
         table = Table(
             document_id=document_id,
@@ -292,12 +346,15 @@ def _to_table(
         derived = table_number_from_key(table.table_key)
         if derived:
             table.table_number = derived
+    if _is_vision_auto_table_key(table.table_key):
+        table.table_number = None
     if not table.table_label and table.table_number:
         table.table_label = f"Table {table.table_number}"
     if table.source_channel not in SOURCE_CHANNELS:
         table.source_channel = default_channel
-    if table.evidence_status not in EVIDENCE_STATUSES:
-        table.evidence_status = EvidenceStatus.UNVERIFIED.value
+    table.evidence_status = _table_status(
+        table.source_channel, table.evidence_status
+    )
     return table
 
 
@@ -513,7 +570,7 @@ class EvidenceBuilder:
                 n_rows=0,
                 n_cols=0,
                 source_channel=channel,
-                evidence_status=_status_for(channel),
+                evidence_status=_table_status(channel),
                 quality=None,
                 parent_table_key=None,
             )
@@ -822,7 +879,15 @@ class EvidenceBuilder:
                     page=page,
                     block_id=block_id,
                     source_channel=channel,
-                    evidence_status=_status_for(channel),
+                    evidence_status=(
+                        _vision_evidence_status(
+                            _get(block, "evidence_status")
+                        )
+                        if channel == SourceChannel.VISION.value
+                        else _status_for(
+                            channel, _get(block, "evidence_status")
+                        )
+                    ),
                     text=item["text"],
                     translated_text=None,
                     table_key=table_key,

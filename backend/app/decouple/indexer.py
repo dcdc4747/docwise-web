@@ -282,6 +282,13 @@ def _build_table_chunk(
         if source_ev is not None
         else (table.evidence_status if table is not None else "unverified")
     )
+    if (
+        table is not None
+        and table.source_channel == "vision"
+        and evidence_status not in ("visual_only", "conflict")
+        and source_ev is None
+    ):
+        evidence_status = "visual_only"
     heading_path = (
         list(group[0].heading_path)
         if group

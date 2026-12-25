@@ -21,17 +21,26 @@ from sqlalchemy.orm import Session
 from .. import models
 from ..timeutil import iso_utc, utc_now
 from .contracts import (
+    EVIDENCE_STATUSES,
     SCHEMA_VERSIONS,
     Document,
     Evidence,
+    EvidenceBuildResult,
+    EvidenceStatus,
     IndexOptions,
     IndexReport,
     ParseArtifact,
     ParsePage,
     RetrievalChunk,
+    SourceChannel,
     SourceLocator,
     Table,
 )
+from .evidence_builder import (
+    _is_vision_auto_table_key,
+    normalize_table_number,
+)
+from .parsers.table_extractor import resolve_header_rows
 
 FTS_TABLE = "retrieval_chunks_fts"
 FTS_TRIGGERS = (
@@ -728,6 +737,237 @@ def persist_evidence(
     return counts
 
 
+_VISION_EVIDENCE_STATUSES = (
+    EvidenceStatus.VISUAL_ONLY.value,
+    EvidenceStatus.VERIFIED_CROSS_MODAL.value,
+    EvidenceStatus.CONFLICT.value,
+)
+
+
+def _as_contract_evidence(
+    draft: Any, *, document_id: int, parse_artifact_id: int
+) -> Evidence:
+    """草稿（EvidenceDraft / Evidence / dict）→ 契约 Evidence（只保留契约字段）。"""
+    if hasattr(draft, "to_evidence") and callable(draft.to_evidence):
+        ev = draft.to_evidence()
+    elif isinstance(draft, Evidence):
+        ev = draft
+    else:
+        locator = _get(draft, "source_locator")
+        ev = Evidence(
+            document_id=int(_get(draft, "document_id", document_id) or document_id),
+            parse_artifact_id=int(
+                _get(draft, "parse_artifact_id", parse_artifact_id)
+                or parse_artifact_id
+            ),
+            evidence_key=str(_get(draft, "evidence_key") or ""),
+            text=str(_get(draft, "text") or ""),
+            schema_version=str(
+                _get(draft, "schema_version") or SCHEMA_VERSIONS["evidence"]
+            ),
+            legacy_block_id=_get(draft, "legacy_block_id"),
+            version=int(_get(draft, "version") or 1),
+            supersedes_id=_get(draft, "supersedes_id"),
+            page=_get(draft, "page"),
+            block_id=_get(draft, "block_id"),
+            source_channel=str(_get(draft, "source_channel") or "vision"),
+            evidence_status=str(
+                _get(draft, "evidence_status") or "visual_only"
+            ),
+            translated_text=_get(draft, "translated_text"),
+            table_key=_get(draft, "table_key"),
+            table_number=normalize_table_number(_get(draft, "table_number")),
+            parent_evidence_key=_get(draft, "parent_evidence_key"),
+            heading_path=list(_get(draft, "heading_path") or []),
+            source_locator=locator,
+            ordinal=int(_get(draft, "ordinal") or 0),
+            status=str(_get(draft, "status") or "active"),
+            created_at=_get(draft, "created_at"),
+            updated_at=_get(draft, "updated_at"),
+        )
+    block_id = ev.block_id or ev.legacy_block_id
+    evidence_key = (
+        f"ev:{document_id}:{block_id}"
+        if block_id
+        else (ev.evidence_key or "")
+    )
+    status = (
+        ev.evidence_status
+        if ev.evidence_status in EVIDENCE_STATUSES
+        else EvidenceStatus.VISUAL_ONLY.value
+    )
+    if status not in _VISION_EVIDENCE_STATUSES and status in (
+        EvidenceStatus.VERIFIED_TEXT.value,
+        EvidenceStatus.UNVERIFIED.value,
+        EvidenceStatus.OCR_UNVERIFIED.value,
+    ):
+        # 视觉草稿不得伪造 verified_text / 降为 unverified：只保留草稿状态
+        status = EvidenceStatus.VISUAL_ONLY.value
+    return Evidence(
+        document_id=document_id,
+        parse_artifact_id=ev.parse_artifact_id or parse_artifact_id,
+        evidence_key=evidence_key,
+        text=ev.text or "",
+        evidence_id=ev.evidence_id,
+        schema_version=ev.schema_version or SCHEMA_VERSIONS["evidence"],
+        legacy_block_id=ev.legacy_block_id or block_id,
+        version=ev.version or 1,
+        supersedes_id=ev.supersedes_id,
+        page=ev.page,
+        block_id=block_id,
+        source_channel=SourceChannel.VISION.value,
+        evidence_status=status,
+        translated_text=ev.translated_text,
+        table_key=ev.table_key,
+        table_number=normalize_table_number(ev.table_number),
+        parent_evidence_key=ev.parent_evidence_key,
+        heading_path=list(ev.heading_path or []),
+        source_locator=_locator_dict(ev.source_locator),
+        ordinal=ev.ordinal,
+        status=ev.status or "active",
+        created_at=ev.created_at,
+        updated_at=ev.updated_at,
+    )
+
+
+def _as_vision_table(
+    table: Any, *, document_id: int, parse_artifact_id: int, seq: int = 1
+) -> Table:
+    """视觉 Table → 契约 Table：vision 来源、状态封顶 visual_only/conflict。"""
+    if isinstance(table, Table):
+        out = Table(
+            document_id=document_id,
+            parse_artifact_id=parse_artifact_id,
+            table_key=table.table_key,
+            page=table.page,
+            table_uid=table.table_uid,
+            schema_version=table.schema_version or SCHEMA_VERSIONS["table"],
+            table_number=normalize_table_number(table.table_number),
+            table_label=table.table_label,
+            caption=table.caption,
+            caption_block_id=table.caption_block_id,
+            caption_evidence_key=table.caption_evidence_key,
+            bbox=list(table.bbox) if isinstance(table.bbox, list) else None,
+            header_rows=[list(row) for row in (table.header_rows or [])],
+            rows=[list(row) for row in (table.rows or [])],
+            raw_text=table.raw_text,
+            markdown=table.markdown,
+            n_rows=int(table.n_rows or 0),
+            n_cols=int(table.n_cols or 0),
+            source_channel=SourceChannel.VISION.value,
+            evidence_status=table.evidence_status,
+            quality=dict(table.quality) if isinstance(table.quality, dict) else None,
+            parent_table_key=table.parent_table_key,
+            created_at=table.created_at,
+            updated_at=table.updated_at,
+        )
+    else:
+        out = table_to_contract(table) if hasattr(table, "table_key") else None
+        if out is None:
+            raise ValueError("无效的视觉 Table")
+        out.document_id = document_id
+        out.parse_artifact_id = parse_artifact_id
+        out.source_channel = SourceChannel.VISION.value
+    if not out.table_key:
+        out.table_key = f"tbl:{document_id}:p{out.page}:v{seq}"
+    if _is_vision_auto_table_key(out.table_key):
+        out.table_number = None
+    else:
+        out.table_number = normalize_table_number(out.table_number)
+    out.evidence_status = (
+        EvidenceStatus.CONFLICT.value
+        if str(out.evidence_status or "") == EvidenceStatus.CONFLICT.value
+        else EvidenceStatus.VISUAL_ONLY.value
+    )
+    if not out.table_label and out.table_number:
+        out.table_label = f"Table {out.table_number}"
+    return out
+
+
+def persist_vision_drafts(
+    db: Session,
+    *,
+    document_id: int,
+    parse_artifact_id: int,
+    drafts: list[Any] | None = None,
+    table: Any = None,
+    result: Any = None,
+    tables: list[Any] | None = None,
+) -> dict[str, int]:
+    """视觉草稿/表格落库（W3-B1 写入路径；幂等、不写 task_blocks）。
+
+    - `source_channel="vision"`、`evidence_key=ev:{doc}:{block_id}`；
+    - 保留草稿 `evidence_status`（不降 `unverified`、不升 `verified_*`）；
+      视觉 Table 状态封顶 `visual_only` / `conflict`；
+    - 视觉自动键 `tbl:{doc}:p{page}:v{seq}` 的 `table_number` 保持 NULL；
+    - 视觉表沿 `parent_table_key` 继承根表表头（`resolve_header_rows`）；
+    - 草稿专用字段（`draft_kind/block_type/vision/header_rows/...`）不写入
+      `evidence_items`；按 `(document_id, evidence_key)` 幂等（同内容跳过）。
+    """
+    if result is not None:
+        if drafts is None:
+            drafts = list(getattr(result, "drafts", None) or [])
+        if table is None:
+            table = getattr(result, "table", None)
+    ev_list = [
+        _as_contract_evidence(
+            draft,
+            document_id=document_id,
+            parse_artifact_id=parse_artifact_id,
+        )
+        for draft in (drafts or [])
+    ]
+    ev_list = [ev for ev in ev_list if ev.evidence_key and (ev.text or "").strip()]
+    table_list: list[Table] = []
+    if table is not None:
+        table_list.append(
+            _as_vision_table(
+                table,
+                document_id=document_id,
+                parse_artifact_id=parse_artifact_id,
+            )
+        )
+    for extra in tables or []:
+        if extra is None:
+            continue
+        table_list.append(
+            _as_vision_table(
+                extra,
+                document_id=document_id,
+                parse_artifact_id=parse_artifact_id,
+                seq=len(table_list) + 1,
+            )
+        )
+    if table_list:
+        by_key: dict[str, Table] = {}
+        rows = db.scalars(
+            select(models.ParsedTable).where(
+                models.ParsedTable.document_id == document_id
+            )
+        ).all()
+        for row in rows:
+            by_key[row.table_key] = table_to_contract(row)
+        for item in table_list:
+            by_key[item.table_key] = item
+        for item in table_list:
+            if not item.header_rows and item.parent_table_key:
+                inherited = resolve_header_rows(item, by_key)
+                if inherited:
+                    item.header_rows = [list(r) for r in inherited]
+                    widths = [len(r) for r in item.rows]
+                    widths += [len(r) for r in item.header_rows]
+                    item.n_cols = max(widths) if widths else item.n_cols
+    build = EvidenceBuildResult(
+        evidence=ev_list, tables=table_list, warnings=[]
+    )
+    return persist_evidence(
+        db,
+        document_id=document_id,
+        parse_artifact_id=parse_artifact_id,
+        result=build,
+    )
+
+
 # ---------------------------------------------------------------------------
 # Chunk persistence
 # ---------------------------------------------------------------------------
@@ -887,6 +1127,7 @@ __all__ = [
     "evidence_to_contract",
     "persist_chunks",
     "persist_evidence",
+    "persist_vision_drafts",
     "rebuild_fts",
     "snapshot_chunk",
     "table_to_contract",
