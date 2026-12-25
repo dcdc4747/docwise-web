@@ -11,7 +11,12 @@
 - 写前自动 `VACUUM INTO` 备份并校验 `integrity_check`；
 - 幂等：标记 `weknora_v2_20261225` + schema 自省双判据（只信标记会漏建/误判）；
 - 主库 `backend/data/docwise.db` 写入默认拒绝，必须显式 `--allow-main`
-  （对应"主库 --apply 需负责人单独批准"，契约 §10.3 / §15.9）。
+  （对应"主库 --apply 需负责人单独批准"，契约 §10.3 / §15.9）；主库判定同时
+  覆盖当前检出与 git worktree 的主检出路径（含 `DOCWISE_MAIN_DB_PATH` 覆盖）；
+- 回滚遇到 v2 数据默认拒绝（预览会列出将丢弃的表/列行数），确认丢弃需显式
+  `--allow-data-loss`；
+- dry-run/verify 的只读连接统一 `PRAGMA query_only=ON`；备份失败会清理残留并
+  在输出中记录路径/大小/sha256/计数校验。
 
 用法（在 backend/ 下）：
     python scripts/migrate_weknora_v2.py --database-url sqlite:///...        # dry-run
@@ -19,6 +24,8 @@
     python scripts/migrate_weknora_v2.py --database-url sqlite:///... --verify
     python scripts/migrate_weknora_v2.py --database-url sqlite:///... --rollback
     python scripts/migrate_weknora_v2.py --database-url sqlite:///... --rollback --apply
+    python scripts/migrate_weknora_v2.py --database-url sqlite:///... \
+        --rollback --apply --allow-data-loss
 
 为什么不用 SQLAlchemy `engine.begin()` 做 DDL：pysqlite 默认不把 DDL 纳入事务
 （实测失败后 ALTER/CREATE 仍落地）。这里用原生 sqlite3 显式 `BEGIN IMMEDIATE`
@@ -31,9 +38,11 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import sqlite3
 import sys
+import time
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -55,6 +64,9 @@ from app.timeutil import utc_now  # noqa: E402
 MARKER = "weknora_v2_20261225"
 MAIN_DB_PATH = (BACKEND_DIR / "data" / "docwise.db").resolve()
 SQLITE_DROP_COLUMN_MIN = (3, 35, 0)
+BACKUP_RETRIES = 3
+BACKUP_RETRY_DELAY = 0.2
+MAIN_DB_ENV = "DOCWISE_MAIN_DB_PATH"
 
 NEW_TABLES: tuple[str, ...] = (
     "chunk_generations",
@@ -188,26 +200,101 @@ def resolve_db_path(database_url: str) -> Path:
     return path
 
 
+def _git_main_roots(repo_root: Path) -> list[Path]:
+    """从当前仓库/ worktree 推导主检出根目录（worktree 的 .git 文件指向主仓 .git）。"""
+    roots: list[Path] = []
+    git_path = repo_root / ".git"
+    try:
+        if git_path.is_dir():
+            roots.append(repo_root.resolve())
+        elif git_path.is_file():
+            raw = git_path.read_text(encoding="utf-8").strip()
+            if raw.lower().startswith("gitdir:"):
+                value = raw.split(":", 1)[1].strip()
+                gitdir = Path(value)
+                if not gitdir.is_absolute():
+                    gitdir = (repo_root / gitdir).resolve()
+                # <main>/.git/worktrees/<name> → 主检出 <main>
+                if gitdir.parent.name == "worktrees":
+                    roots.append(gitdir.parent.parent.parent.resolve())
+                elif gitdir.name == ".git":
+                    roots.append(gitdir.parent.resolve())
+    except (OSError, ValueError):
+        pass
+    return roots
+
+
+def _main_db_paths_for(repo_root: Path) -> set[Path]:
+    """某检出（含其 git 主检出）的主库候选绝对路径。"""
+    paths: set[Path] = set()
+    try:
+        paths.add((repo_root / "backend" / "data" / "docwise.db").resolve())
+    except OSError:
+        pass
+    for root in _git_main_roots(repo_root):
+        try:
+            paths.add((root / "backend" / "data" / "docwise.db").resolve())
+        except OSError:
+            pass
+    return paths
+
+
+def _main_db_paths() -> set[Path]:
+    """所有视为"主库"的绝对路径：当前检出 + git 主检出 + 环境变量覆盖。"""
+    paths: set[Path] = set()
+    try:
+        paths.add(MAIN_DB_PATH.resolve())
+    except OSError:  # pragma: no cover - Windows 盘符异常兜底
+        pass
+    paths.update(_main_db_paths_for(BACKEND_DIR.parent))
+    raw_env = os.environ.get(MAIN_DB_ENV, "")
+    for item in raw_env.split(os.pathsep):
+        value = item.strip()
+        if not value:
+            continue
+        try:
+            paths.add(Path(value).resolve())
+        except OSError:  # pragma: no cover
+            continue
+    return paths
+
+
 def _is_main_db(db_path: Path) -> bool:
     try:
-        return db_path.resolve() == MAIN_DB_PATH.resolve()
+        target = db_path.resolve()
     except OSError:  # pragma: no cover - Windows 盘符异常兜底
         return False
+    for candidate in _main_db_paths():
+        try:
+            if target == candidate:
+                return True
+            if target.exists() and candidate.exists() and os.path.samefile(
+                target, candidate
+            ):
+                return True
+        except OSError:
+            continue
+    return False
 
 
 def _connect_ro(db_path: Path) -> sqlite3.Connection:
-    """只读连接（mode=ro 防误写）；WAL 库在只读 URI 打不开时退回普通只读查询连接。"""
+    """只读连接（mode=ro + query_only，防误写）；WAL 库打不开时退回只读查询连接。"""
     uri = f"file:{quote(db_path.as_posix(), safe='/:')}?mode=ro"
     try:
-        con = sqlite3.connect(uri, uri=True, isolation_level=None)
+        con = sqlite3.connect(uri, uri=True, isolation_level=None, timeout=5)
     except sqlite3.OperationalError:
-        con = sqlite3.connect(str(db_path), isolation_level=None)
-    con.execute("PRAGMA busy_timeout=5000")
+        con = sqlite3.connect(str(db_path), isolation_level=None, timeout=5)
+    try:
+        con.execute("PRAGMA busy_timeout=5000")
+        con.execute("PRAGMA query_only=ON")
+    except Exception:
+        con.close()
+        raise
     return con
 
 
 def _connect_rw(db_path: Path) -> sqlite3.Connection:
-    con = sqlite3.connect(str(db_path), isolation_level=None)
+    con = sqlite3.connect(str(db_path), isolation_level=None, timeout=5)
     con.execute("PRAGMA busy_timeout=5000")
     return con
 
@@ -404,6 +491,7 @@ def plan_payload(plan: Plan, *, mode: str) -> dict[str, Any]:
         "dry_run": True,
         "marker_done": plan.marker_done,
         "pending": plan.pending,
+        "existing_tables": list(plan.existing_tables),
         "missing_tables": list(plan.missing_tables),
         "missing_columns": {k: list(v) for k, v in plan.missing_columns.items()},
         "missing_columns_total": int(
@@ -421,30 +509,97 @@ def plan_payload(plan: Plan, *, mode: str) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 
-def backup_sqlite(db_path: Path, out_dir: str | None = None) -> str:
-    """写前自动 `VACUUM INTO` 备份（含 integrity_check 校验），返回备份文件路径。"""
+def _vacuum_into(con: sqlite3.Connection, target: Path) -> None:
+    escaped = str(target).replace("'", "''")
+    con.execute(f"VACUUM INTO '{escaped}'")
+
+
+def _file_sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _backup_info(
+    backup_path: str, *, integrity: str, counts: dict[str, int]
+) -> dict[str, Any]:
+    path = Path(backup_path)
+    try:
+        stat = path.stat()
+        return {
+            "path": str(path),
+            "size_bytes": int(stat.st_size),
+            "sha256": _file_sha256(path),
+            "integrity_check": integrity,
+            "counts": dict(counts),
+        }
+    except OSError as exc:  # pragma: no cover - 文件刚写完即丢失
+        return {
+            "path": str(path),
+            "size_bytes": None,
+            "sha256": "",
+            "integrity_check": integrity,
+            "counts": dict(counts),
+            "error": str(exc),
+        }
+
+
+def backup_sqlite(
+    db_path: Path, out_dir: str | None = None, *, kind: str = "apply"
+) -> str:
+    """写前 `VACUUM INTO` 备份（重试 + 清理 + integrity/计数校验），返回备份路径。"""
     target_dir = Path(out_dir) if out_dir else (db_path.parent / "backups")
     target_dir.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-    target = target_dir / f"docwise-weknora-v2-{stamp}.db"
+    prefix = f"docwise-weknora-v2-{kind}-{stamp}"
+    target = target_dir / f"{prefix}.db"
     suffix = 1
     while target.exists():
-        target = target_dir / f"docwise-weknora-v2-{stamp}-{suffix}.db"
+        target = target_dir / f"{prefix}-{suffix}.db"
         suffix += 1
-    con = sqlite3.connect(str(db_path))
+    con = sqlite3.connect(str(db_path), timeout=5, isolation_level=None)
     try:
-        escaped = str(target).replace("'", "''")
-        con.execute(f"VACUUM INTO '{escaped}'")
+        con.execute("PRAGMA busy_timeout=5000")
+        source_counts = _old_counts(con)
+        last_error: Exception | None = None
+        for attempt in range(BACKUP_RETRIES):
+            try:
+                target.unlink(missing_ok=True)
+                _vacuum_into(con, target)
+                last_error = None
+                break
+            except sqlite3.OperationalError as exc:
+                last_error = exc
+                target.unlink(missing_ok=True)
+                if attempt + 1 < BACKUP_RETRIES:
+                    time.sleep(BACKUP_RETRY_DELAY)
+        if last_error is not None:
+            target.unlink(missing_ok=True)
+            raise SystemExit(f"备份失败（VACUUM INTO）：{last_error}")
+    except Exception:
+        target.unlink(missing_ok=True)
+        raise
     finally:
         con.close()
-    check = sqlite3.connect(str(target))
     try:
-        integrity = check.execute("PRAGMA integrity_check").fetchone()[0]
-    finally:
-        check.close()
-    if integrity != "ok":
+        check = sqlite3.connect(str(target), timeout=5, isolation_level=None)
+        try:
+            integrity = check.execute("PRAGMA integrity_check").fetchone()[0]
+            backup_counts = _old_counts(check)
+        finally:
+            check.close()
+        if integrity != "ok":
+            raise SystemExit(f"备份校验失败（integrity={integrity}）")
+        if backup_counts != source_counts:
+            raise SystemExit(
+                "备份校验失败（旧表行数不一致）："
+                f"源={source_counts}，备份={backup_counts}"
+            )
+    except Exception:
         target.unlink(missing_ok=True)
-        raise SystemExit(f"备份校验失败（integrity={integrity}）")
+        raise
     return str(target)
 
 
@@ -860,10 +1015,12 @@ def apply_changes(
         "dry_run": False,
         "marker_done": plan.marker_done,
         "noop": False,
+        "ok": False,
         "created_tables": [],
         "added_columns": {},
         "created_indexes": [],
         "backup": None,
+        "backup_info": None,
         "sqlite_version": sqlite3.sqlite_version,
         "counts": dict(baseline["counts"]),
         "verify": None,
@@ -871,9 +1028,15 @@ def apply_changes(
     if not plan.pending:
         summary["noop"] = True
         summary["verify"] = _verify_fresh(db_path)
+        summary["ok"] = bool(summary["verify"].get("ok"))
         return summary
 
-    summary["backup"] = backup_sqlite(db_path, backup_dir)
+    summary["backup"] = backup_sqlite(db_path, backup_dir, kind="apply")
+    summary["backup_info"] = _backup_info(
+        summary["backup"],
+        integrity="ok",
+        counts=baseline["counts"],
+    )
     con = _connect_rw(db_path)
     try:
         con.execute("BEGIN IMMEDIATE")
@@ -935,12 +1098,74 @@ def apply_changes(
         con.close()
     summary["marker_done"] = True
     summary["verify"] = _verify_fresh(db_path)
+    summary["ok"] = bool(summary["verify"].get("ok"))
     return summary
 
 
 # ---------------------------------------------------------------------------
 # Rollback
 # ---------------------------------------------------------------------------
+
+
+def _v2_data_counts(con: sqlite3.Connection) -> dict[str, Any]:
+    """回滚会丢弃的 v2 数据预览（新表行数 + 既有表 v2 列非默认/非空计数）。"""
+    tables: dict[str, int] = {}
+    columns: dict[str, dict[str, int]] = {}
+    extra: dict[str, int] = {}
+    details: list[str] = []
+    has_data = False
+    for name in NEW_TABLES:
+        if not _table_exists(con, name):
+            continue
+        count = int(con.execute(f'SELECT COUNT(*) FROM "{name}"').fetchone()[0])
+        tables[name] = count
+        if count:
+            has_data = True
+            details.append(f"{name}: {count} 行")
+    for table, specs in NEW_COLUMNS.items():
+        if not _table_exists(con, table):
+            continue
+        present = set(_column_names(con, table))
+        table_cols: dict[str, int] = {}
+        for spec in specs:
+            if spec.name not in present:
+                continue
+            col = f'"{spec.name}"'
+            if spec.default is None:
+                where = f"{col} IS NOT NULL"
+            else:
+                where = f"{col} IS NOT NULL AND {col} <> {spec.default}"
+            count = int(
+                con.execute(
+                    f'SELECT COUNT(*) FROM "{table}" WHERE {where}'
+                ).fetchone()[0]
+            )
+            if count:
+                table_cols[spec.name] = count
+                has_data = True
+                details.append(f"{table}.{spec.name}: {count} 行")
+        if table_cols:
+            columns[table] = table_cols
+    if _table_exists(con, "retrieval_chunks") and "chunk_key" in set(
+        _column_names(con, "retrieval_chunks")
+    ):
+        count = int(
+            con.execute(
+                "SELECT COUNT(*) FROM retrieval_chunks "
+                "WHERE chunk_key LIKE 'chk2:%'"
+            ).fetchone()[0]
+        )
+        extra["retrieval_chunks_chk2"] = count
+        if count:
+            has_data = True
+            details.append(f"retrieval_chunks(chk2: 键): {count} 行")
+    return {
+        "has_data": has_data,
+        "tables": tables,
+        "columns": columns,
+        "extra": extra,
+        "details": details,
+    }
 
 
 def build_rollback_plan(con: sqlite3.Connection) -> dict[str, Any]:
@@ -964,12 +1189,15 @@ def build_rollback_plan(con: sqlite3.Connection) -> dict[str, Any]:
     ):
         drop_indexes.append(PARTIAL_ACTIVE_INDEX)
     marker_done = _marker_done(con)
+    v2_data = _v2_data_counts(con)
     return {
         "marker_done": marker_done,
         "pending": bool(drop_tables or drop_columns or drop_indexes or marker_done),
         "drop_tables": drop_tables,
         "drop_columns": drop_columns,
         "drop_indexes": drop_indexes,
+        "v2_data": v2_data,
+        "requires_allow_data_loss": bool(v2_data["has_data"]),
     }
 
 
@@ -1024,7 +1252,11 @@ def _rollback_problems(
 
 
 def rollback_changes(
-    db_path: Path, database_url: str, *, backup_dir: str | None = None
+    db_path: Path,
+    database_url: str,
+    *,
+    backup_dir: str | None = None,
+    allow_data_loss: bool = False,
 ) -> dict[str, Any]:
     con = _connect_ro(db_path)
     try:
@@ -1038,16 +1270,36 @@ def rollback_changes(
         "mode": "rollback",
         "dry_run": False,
         "noop": False,
+        "ok": False,
         "dropped_tables": [],
         "dropped_columns": {},
         "dropped_indexes": [],
         "backup": None,
+        "backup_info": None,
+        "v2_data": plan["v2_data"],
+        "requires_allow_data_loss": bool(plan["v2_data"]["has_data"]),
+        "allow_data_loss": bool(allow_data_loss),
         "verify": None,
     }
     if not plan["pending"]:
         summary["noop"] = True
+        summary["ok"] = True
         return summary
-    summary["backup"] = backup_sqlite(db_path, backup_dir)
+    if plan["v2_data"]["has_data"] and not allow_data_loss:
+        summary["blocked"] = "v2_data_present"
+        summary["error"] = (
+            "检测到 v2 数据（详见 v2_data）：回滚会丢弃新表行/新列值，默认拒绝；"
+            "确认丢弃请显式加 --allow-data-loss"
+        )
+        return summary
+    summary["backup"] = backup_sqlite(db_path, backup_dir, kind="rollback")
+    summary["backup_info"] = _backup_info(
+        summary["backup"],
+        integrity="ok",
+        counts=baseline["counts"],
+    )
+    if allow_data_loss and plan["v2_data"]["has_data"]:
+        summary["data_loss_acknowledged"] = True
     con = _connect_rw(db_path)
     dropped_tables: list[str] = []
     dropped_columns: dict[str, list[str]] = {}
@@ -1106,6 +1358,9 @@ def rollback_changes(
         "drop_indexes": current["drop_indexes"],
     }
     summary["counts"] = dict(baseline["counts"])
+    summary["ok"] = bool(
+        summary["verify"].get("ok") if summary.get("verify") else False
+    )
     return summary
 
 
@@ -1137,7 +1392,15 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser.add_argument(
         "--allow-main",
         action="store_true",
-        help="允许写主库 backend/data/docwise.db（需负责人单独批准）",
+        help=(
+            "允许写主库（当前检出/git 主检出 backend/data/docwise.db；"
+            "需负责人单独批准）"
+        ),
+    )
+    parser.add_argument(
+        "--allow-data-loss",
+        action="store_true",
+        help="回滚时允许丢弃已存在的 v2 数据（默认拒绝并输出预览）",
     )
     return parser.parse_args(argv)
 
@@ -1152,6 +1415,8 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit("--verify 不能与 --apply 同用")
     if args.verify and args.rollback:
         raise SystemExit("--verify 不能与 --rollback 同用")
+    if args.allow_data_loss and not args.rollback:
+        raise SystemExit("--allow-data-loss 仅用于 --rollback")
     database_url = args.database_url or settings.database_url
     db_path = resolve_db_path(database_url)
     if not db_path.exists():
@@ -1200,15 +1465,39 @@ def main(argv: list[str] | None = None) -> int:
                     "mode": "rollback",
                     "dry_run": True,
                     "backup": None,
+                    "allow_data_loss": bool(args.allow_data_loss),
+                    "would_block": bool(
+                        plan["v2_data"]["has_data"]
+                        and not args.allow_data_loss
+                    ),
                     **plan,
                 }
             )
             return 0
-        payload = rollback_changes(
-            db_path, database_url, backup_dir=args.backup_dir
-        )
+        try:
+            payload = rollback_changes(
+                db_path,
+                database_url,
+                backup_dir=args.backup_dir,
+                allow_data_loss=args.allow_data_loss,
+            )
+        except (RuntimeError, sqlite3.Error, OSError) as exc:
+            _print_json(
+                {
+                    "database": database_url,
+                    "db_path": str(db_path),
+                    "mode": "rollback",
+                    "dry_run": False,
+                    "ok": False,
+                    "error": str(exc),
+                    "backup": None,
+                }
+            )
+            return 1
         _print_json(payload)
-        return 0
+        if payload.get("blocked") == "v2_data_present":
+            return 3
+        return 0 if payload.get("ok", True) else 1
     if not args.apply:
         con = _connect_ro(db_path)
         try:
@@ -1217,9 +1506,23 @@ def main(argv: list[str] | None = None) -> int:
             con.close()
         _print_json(plan_payload(plan, mode="dry-run"))
         return 0
-    payload = apply_changes(db_path, database_url, backup_dir=args.backup_dir)
+    try:
+        payload = apply_changes(db_path, database_url, backup_dir=args.backup_dir)
+    except (RuntimeError, sqlite3.Error, OSError) as exc:
+        _print_json(
+            {
+                "database": database_url,
+                "db_path": str(db_path),
+                "mode": "apply",
+                "dry_run": False,
+                "ok": False,
+                "error": str(exc),
+                "backup": None,
+            }
+        )
+        return 1
     _print_json(payload)
-    return 0
+    return 0 if payload.get("ok", True) and payload.get("verify", {}).get("ok") else 1
 
 
 if __name__ == "__main__":
