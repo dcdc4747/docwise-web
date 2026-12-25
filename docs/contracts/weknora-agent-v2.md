@@ -552,3 +552,16 @@
 - 主库迁移与默认开关切换：仍等负责人单独批准（W4 副本演练后申请）。
 - 严格通过率评测若需批量 DeepSeek：W4 前另报请求数/token 等批准。
 - 其余裁决均在本节授权范围内，无需再等。
+
+---
+
+## 16. W2 验收补记（2026-12-25，冻结口径澄清，不改前文）
+
+1. **`embedding_cache` 统计口径定稿**（与 B-W2-2 实现对齐，澄清 §15.4.1 措辞）：
+   - `query_embed_calls`：**dense 阶段的 query 解析步骤计数** —— 进入 dense（有候选且未在更早阶段降级）即计 `1`（即使 query/候选全部命中缓存、未发生 provider HTTP 调用；provider 调用失败也计 1）；`mode=fts` 跳过 dense 为 `0`。不是 HTTP 请求数。
+   - `embedded_texts`：本次实际送入 `embed_texts` 的**去重候选**文本条数（不含 query；全部命中为 `0`）。query 与候选 miss 合并为一次批量调用，query 文本允许写入同一缓存表（内容寻址，模型/版本隔离）。
+   - `cache_hits + cache_misses == candidate_total`；`persisted=false`（表缺失/不可用）时 `cache_hits=0`、`cache_misses=candidate_total`、`embedded_texts` 为实际补算条数；`legacy` 后端/legacy 结果 `embedding_cache={}`。
+   - `stages[dense]` 同步带 `cache_hits/cache_misses/query_embed_calls`；`RetrievalResult.embedding_cache` 六键固定不变。
+2. **父块上下文进入 Q&A / Agent（W3 口径）**：`API`（`api_adapter`）与 Agent 适配器对 v2 命中（有 `parent_text`）按「若 `parent_text` 包含 `hit.text`（去空白规范化后子串）则用 `parent_text`；否则 `hit.text + "\n" + parent_text`」组装上下文；`source_id` 仍对应原 hit；旧 legacy 命中/旧响应字段不变。`routers/ask.py` 解耦分支传 `include_parent=True`。
+3. **W2 遗留承接**：C 的 `docs/weknora/fixtures/parse_artifact_v2_sample.json` 端到端链路（fixture → Chunker v2 → generation → retrieve → edit/rollback/revisions）由 B-W3-1 补集成测试；真实 15 文档重建 v2 代在 W4 影子/验收阶段执行（W2 的 R@5 复核基于 g1 回退行 + v2 检索/缓存/父块链）。
+4. **评测波动记录**：免费 rerank 服务（`bge-reranker-v2-m3`）存在逐次排序抖动；W2 三次同语料有效运行 `chunks_auto R@5` = 0.9472 / 0.9456 / 0.9472（中位 0.9472；差异仅 1 题 `S02-232` 的第 2 个金标页在 top5 边界翻转）；确定性链路（`chunks_fts` 0.8228、`legacy_fts` 0.7878、`chunks_auto_rrf` 0.9311）三次完全一致；26 表格题三次均 26/26、串表 0。W4 正式验收对 rerank 相关指标须采用**多次运行（≥3 次）中位数 + 报告区间**，并同轮报告 `legacy_auto` 对照；不得挑选单次最优或静默放宽阈值。

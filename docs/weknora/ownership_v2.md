@@ -46,3 +46,16 @@
 3. 推 `origin` + `gitee` 同名分支，保留完整历史，**不强推**。
 4. 交付单写入 `docs/weknora/<组>_<任务号>_delivery.md`（commit SHA、改动文件、接口/契约、真实测试输出、限制、回退方式、集成说明、调用量）。
 5. 任何组发现基线/契约与现实不符，先写进交付单并通知负责人/A，不擅自改契约。
+
+
+## 4. W3 阶段文件分配补充（2026-12-25，A 冻结）
+
+| 组 | W3 独占/授权文件 | 说明 |
+|---|---|---|
+| B | `backend/app/decouple/adapters/agent_adapter.py`、`backend/app/decouple/adapters/api_adapter.py`、`backend/app/routers/ask.py`（**W3 单写者授权**，仅解耦分支与追加字段，旧问答语义不变）、`backend/tests/test_weknora_b_w3_*.py`、`docs/weknora/B_W3_1_delivery.md` | 其余 B 既有文件冻结（W2 验收后非必要不改） |
+| C | `backend/app/decouple/vision_worker.py`（新增，实现 `VisionIngestWorker`）、`backend/app/decouple/vision_ingest.py`（按需小修）、`backend/tests/test_weknora_c_w3_*.py`、`docs/weknora/C_W3_1_delivery.md` | 不改 `routers/**`、`main.py`、`worker.py`、共享文件 |
+| D | `backend/app/routers/chunks.py`（新增，8 端点）、`backend/app/routers/vision_jobs.py`（新增，4 端点）、`backend/tests/test_weknora_d_w3_*.py`、`frontend/src/**`（**除 `style.css`**）、`frontend/tests/**`、`docs/weknora/D_W3_1_delivery.md`、`docs/weknora/D_W3_2_delivery.md` | 不挂载路由（A 集成时改 `main.py`）、不改 `api.json`/共享文件；前端复用 `api.js` 或新增模块 |
+| A | `backend/app/main.py`（挂载 `chunks`/`vision_jobs`/`decouple`）、`backend/app/worker.py`（视觉 worker 生命周期接线，默认关闭）、`backend/.contract/api.json`、`docs/contracts/api.md`、`docs/contracts/weknora-agent-v2.md`、`docs/weknora/**`（除各组交付单）、`backend/tests/test_weknora_a_w3_*.py` | 负责 90→103 端点契约闸与波末验收 |
+
+- 全局子 Agent 上限 **4**（含后台未结束）：W3 配额 **B≤1、C≤1、D≤2、A=0**（合计 ≤4）。
+- W3 基线：`refactor/weknora-agent-integration` 最新 HEAD（包含 W2 验收与 W3 开工令提交；A 转发时给出完整 SHA）。各组在其既有分支上 `git fetch origin && git merge --ff-only origin/refactor/weknora-agent-integration` 快进到基线后开发、普通推送、不强推；不能快进立即停手报告。
