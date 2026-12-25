@@ -27,6 +27,7 @@ export const ROUTES = {
   process: '/process',
   me: '/me',
   admin: '/admin',
+  weknora: '/weknora',
 }
 
 /** 兜底路由：未知地址一律落这里（**不许报错、不许白屏**）。 */

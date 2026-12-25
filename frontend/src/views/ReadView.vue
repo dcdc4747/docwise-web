@@ -33,6 +33,7 @@
       {{ assistDrawerOpen ? '收起助手' : '助手' }}
     </button>
     <button class="btn ghost sm btn-ic" @click="toggleSearch"><Icon name="search" class="sm" /> 搜索</button>
+    <button class="btn ghost sm" title="块管理与视觉任务" @click="goWeKnora">块管理</button>
     <span v-if="pageChipText" class="chip">{{ pageChipText }}</span>
     <!-- 下载入口只有一个，命名统一为「下载译稿」，两项在里面选 -->
     <div class="menu-wrap">
@@ -230,6 +231,7 @@
     <div v-else class="mobile-reader">
       <div class="ptop">
         <button class="btn ghost sm ptop-icon" @click="backToLibrary">←</button>
+        <button class="btn ghost sm ptop-icon" title="块管理" @click="goWeKnora">块</button>
         <span class="spacer" />
         <span class="fname">{{ currentTask.filename }}</span>
         <span class="spacer" />
@@ -608,6 +610,7 @@ import {
 // 埋点 1（译文改动）：入口只在"有译文"的块上给，存下之后打「已人工修改」标记
 import { computed, nextTick, onMounted, onUnmounted, ref, watch, watchEffect } from 'vue'
 import { returnFocus } from '../focusReturn'
+import { navigate } from '../router'
 
 // 问答页签的两种模式：`agent` = 会调工具的助手（默认），`direct` = 只读这一篇的老问答
 const agentScope = computed(() => ({ task_id: currentTask.value && currentTask.value.id }))
@@ -777,6 +780,11 @@ import {
 } from '../stores/useUi'
 
 defineProps({ peekSummary: { type: String, default: '' } })
+
+/** 去 WeKnora v2 块管理 / 视觉任务页（地址由 router.js 统一读写）。 */
+function goWeKnora() {
+  navigate('weknora')
+}
 
 // ============================================================ 埋点 1：改译文
 

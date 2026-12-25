@@ -92,6 +92,7 @@ import TagsView from './views/TagsView.vue'
 import TrashView from './views/TrashView.vue'
 import ReadView from './views/ReadView.vue'
 import WriteView from './views/WriteView.vue'
+import WeKnoraView from './views/WeKnoraView.vue'
 import { NConfigProvider, NSpin, zhCN, dateZhCN } from 'naive-ui'
 
 // ============================================================ 屏与账号
@@ -293,6 +294,12 @@ async function syncFromRoute() {
   // 与写作页同理：**这里只切屏**，取数归页面自己（它还要管筛选与下钻）。
   if (route.name === 'process') {
     if (view.value !== 'process') view.value = 'process'
+    return
+  }
+
+  // WeKnora v2 块与视觉任务（`#/weknora`）：整页，自己取数（D-W3-2）。
+  if (route.name === 'weknora') {
+    if (view.value !== 'weknora') view.value = 'weknora'
     return
   }
 
@@ -834,6 +841,11 @@ function handleUnauthorized() {
                否则"正在读一篇 + 点左栏「记忆」"会被 `currentTask` 那条分支吃掉。 -->
           <section v-else-if="view === 'memory'" class="screen-memory">
             <MemoryView />
+          </section>
+
+          <!-- ==================== WeKnora v2 块与视觉任务（#/weknora 整页） ==================== -->
+          <section v-else-if="view === 'weknora'" class="screen-weknora">
+            <WeKnoraView />
           </section>
 
           <!-- ==================== E2 素材库（#/materials 整页） ====================
