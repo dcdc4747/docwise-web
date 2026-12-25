@@ -44,8 +44,6 @@ DOCX_PARSER_NAME = "docx"
 DOCX_PARSER_VERSION = "docx-parser-1.0.0"
 # 契约 §15.1.1：SourceChannel.DOCX 已批准；DOCX 块/表格草稿写出真实通道
 DOCX_SOURCE_CHANNEL = SourceChannel.DOCX.value
-# 契约 §15.1.1：SourceChannel.DOCX 已批准；DOCX 块/表格草稿写出真实通道
-DOCX_SOURCE_CHANNEL = SourceChannel.DOCX.value
 
 W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 R_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
@@ -750,7 +748,6 @@ def _build_docx_artifact(
         n = block_counters.get(page_no, 0) + 1
         block_counters[page_no] = n
         block["block_id"] = f"docx_p{page_no}_b{n}"
-        block.setdefault("source_channel", DOCX_SOURCE_CHANNEL)
         block.setdefault("source_channel", DOCX_SOURCE_CHANNEL)
         pages_blocks.setdefault(page_no, []).append(block)
         return block
