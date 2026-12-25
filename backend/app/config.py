@@ -113,6 +113,13 @@ class Settings(BaseSettings):
     docwise_decouple_enabled: bool = False
     docwise_decouple_retrieval_backend: str = "legacy"
 
+    # ---- WeKnora-style Agent/Q&A v2（默认全关；契约 weknora-agent-v2.md §10）----
+    # 主库迁移与默认开关切换必须等负责人单独批准；各组不得改默认值。
+    docwise_weknora_v2_enabled: bool = False
+    docwise_weknora_vision_worker_enabled: bool = False
+    docwise_weknora_chunker_version: str = "weknora-chunker-2.0.0"
+    docwise_embedding_input_version: str = "embed-input-v2"
+
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 
 

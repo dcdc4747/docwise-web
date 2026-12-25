@@ -21,7 +21,7 @@ def test_decouple_status_defaults_legacy(monkeypatch) -> None:
     resp = _client().get("/api/decouple/status")
     assert resp.status_code == 200
     data = resp.json()
-    assert data["contract_version"] == "decoupling-v1.1"
+    assert data["contract_version"] == "weknora-v2.0"
     assert data["enabled"] is False
     assert data["retrieval_backend_configured"] == "legacy"
     assert data["retrieval_backend_effective"] == "legacy"

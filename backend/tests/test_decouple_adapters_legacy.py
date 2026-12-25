@@ -120,7 +120,7 @@ def test_legacy_adapter_implements_protocol_and_maps_hits() -> None:
             mode="fts",
         )
     )
-    assert result.contract_version == "decoupling-v1.1"
+    assert result.contract_version == "weknora-v2.0"
     assert result.used == "legacy_fts"
     assert result.degraded is False
     assert result.trace_id
@@ -543,7 +543,7 @@ def test_legacy_adapter_facade_delegates_and_handles_errors(monkeypatch) -> None
             mode="fts",
         )
     )
-    assert result.items and result.contract_version == "decoupling-v1.1"
+    assert result.items and result.contract_version == "weknora-v2.0"
 
     class _BrokenSession:
         def __enter__(self):

@@ -138,7 +138,7 @@ def _snapshot_old(engine) -> dict[str, list[tuple]]:
 
 
 def test_contract_types_and_enums() -> None:
-    assert contracts.CONTRACT_VERSION == "decoupling-v1.1"
+    assert contracts.CONTRACT_VERSION == "weknora-v2.0"
     assert "text-layer-backfill" in contracts.SOURCE_CHANNELS
     assert "verified_cross_modal" in contracts.EVIDENCE_STATUSES
     assert "table" in contracts.CHUNK_TYPES
@@ -230,7 +230,7 @@ def test_retrieval_service_facade_delegates_and_defaults_legacy(monkeypatch) -> 
     backend = _FakeBackend()
     facade = RetrievalServiceFacade(backend, name="chunks")
     result = facade.retrieve(contracts.RetrievalQuery(user_id=1, query="q"))
-    assert result.contract_version == "decoupling-v1.1"
+    assert result.contract_version == "weknora-v2.0"
     assert facade.get_chunks(user_id=1, chunk_keys=["k"]) == []
     assert facade.rebuild_index(user_id=1, document_id=50).created == 1
     assert facade.edit_chunk(user_id=1, chunk_key="k", text="new").text == "new"

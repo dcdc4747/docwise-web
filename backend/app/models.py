@@ -9,10 +9,12 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     String,
     Text,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -649,6 +651,8 @@ class Document(Base):
     status: Mapped[str] = mapped_column(String(16), default="active", index=True)
     archived_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    # weknora-agent-v2：对外服务的切块代；NULL 表示走 v1 兼容/旧行为。
+    active_generation: Mapped[str | None] = mapped_column(String(32), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime, default=utc_now, onupdate=utc_now
@@ -688,6 +692,9 @@ class ParseArtifact(Base):
     pages: Mapped[list] = mapped_column(JSON, default=list)
     structure: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     warnings: Mapped[list] = mapped_column(JSON, default=list)
+    # weknora-agent-v2：结构化 Markdown 文档视图与能力声明
+    markdown_doc: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    parser_supports: Mapped[list] = mapped_column(JSON, default=list)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
     superseded_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
@@ -733,6 +740,14 @@ class ParsedTable(Base):
     evidence_status: Mapped[str] = mapped_column(String(24), default="unverified")
     quality: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     parent_table_key: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    # weknora-agent-v2：Table v2（GFM/HTML 双表示 + cell span）
+    has_spans: Mapped[bool] = mapped_column(Boolean, default=False)
+    render_format: Mapped[str] = mapped_column(String(16), default="gfm")
+    gfm_markdown: Mapped[str | None] = mapped_column(Text, nullable=True)
+    html_markdown: Mapped[str | None] = mapped_column(Text, nullable=True)
+    cell_spans: Mapped[list] = mapped_column(JSON, default=list)
+    header_row_count: Mapped[int] = mapped_column(Integer, default=0)
+    caption_text: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime, default=utc_now, onupdate=utc_now
@@ -803,6 +818,13 @@ class RetrievalChunk(Base):
         Index("ix_retrieval_chunks_doc_status", "document_id", "status"),
         Index("ix_retrieval_chunks_parent", "parent_chunk_key"),
         Index("ix_retrieval_chunks_table", "table_key"),
+        Index(
+            "ix_retrieval_chunks_doc_generation",
+            "document_id",
+            "generation",
+            "status",
+        ),
+        Index("ix_retrieval_chunks_logical_key", "document_id", "logical_key"),
     )
 
     chunk_id: Mapped[int] = mapped_column(primary_key=True)
@@ -842,6 +864,21 @@ class RetrievalChunk(Base):
     content_hash: Mapped[str] = mapped_column(String(64), default="")
     index_state: Mapped[str] = mapped_column(String(16), default="fresh")
     status: Mapped[str] = mapped_column(String(16), default="active", index=True)
+    # weknora-agent-v2：generation 隔离 / 保护区 / 表行范围 / 编辑搬运
+    generation: Mapped[str] = mapped_column(String(32), default="g1")
+    chunker_version: Mapped[str] = mapped_column(
+        String(64), default="chunk-indexer-1.0.0"
+    )
+    logical_key: Mapped[str | None] = mapped_column(String(220), nullable=True)
+    node_ids: Mapped[list] = mapped_column(JSON, default=list)
+    protected_kinds: Mapped[list] = mapped_column(JSON, default=list)
+    table_row_start: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    table_row_end: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    carried_from_generation: Mapped[str | None] = mapped_column(
+        String(32), nullable=True
+    )
+    upstream_changed: Mapped[bool] = mapped_column(Boolean, default=False)
+    source_orphaned: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime, default=utc_now, onupdate=utc_now
@@ -942,3 +979,108 @@ class TranslationBinding(Base):
     translated_text: Mapped[str] = mapped_column(Text, default="")
     status: Mapped[str] = mapped_column(String(16), default="ok")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
+
+
+# ---- weknora-agent-v2 新表（契约 docs/contracts/weknora-agent-v2.md §3/§5/§8）----
+
+
+class ChunkGeneration(Base):
+    """切块代登记：新旧 generation 并存、原子激活、可回滚；同一文档至多一个 active。"""
+
+    __tablename__ = "chunk_generations"
+    __table_args__ = (
+        UniqueConstraint(
+            "document_id", "generation", name="uq_chunk_generations_doc_generation"
+        ),
+        Index("ix_chunk_generations_doc_status", "document_id", "status"),
+        Index(
+            "uq_chunk_generations_doc_active",
+            "document_id",
+            unique=True,
+            sqlite_where=text("status = 'active'"),
+        ),
+    )
+
+    generation_id: Mapped[int] = mapped_column(primary_key=True)
+    document_id: Mapped[int] = mapped_column(
+        ForeignKey("documents.document_id"), index=True
+    )
+    parse_artifact_id: Mapped[int] = mapped_column(
+        ForeignKey("parse_artifacts.parse_artifact_id"), index=True
+    )
+    schema_version: Mapped[str] = mapped_column(
+        String(32), default="chunk_generation.v2"
+    )
+    generation: Mapped[str] = mapped_column(String(32))
+    chunker_version: Mapped[str] = mapped_column(String(64))
+    status: Mapped[str] = mapped_column(String(16), default="building")
+    parent_generation: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    stats: Mapped[dict] = mapped_column(JSON, default=dict)
+    warnings: Mapped[list] = mapped_column(JSON, default=list)
+    created_by: Mapped[str] = mapped_column(String(32), default="system")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
+    activated_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    superseded_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
+class EmbeddingCache(Base):
+    """持久化向量缓存（内容寻址 + 模型/版本隔离）；只存向量与 hash，不存原文。"""
+
+    __tablename__ = "embedding_cache"
+    __table_args__ = (
+        UniqueConstraint(
+            "model", "model_version", "text_sha256",
+            name="uq_embedding_cache_identity",
+        ),
+        Index("ix_embedding_cache_model_version", "model", "model_version"),
+    )
+
+    cache_key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    model: Mapped[str] = mapped_column(String(64))
+    model_version: Mapped[str] = mapped_column(String(128))
+    text_sha256: Mapped[str] = mapped_column(String(64))
+    dim: Mapped[int] = mapped_column(Integer, default=0)
+    vector: Mapped[bytes] = mapped_column(LargeBinary)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
+    last_used_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
+    hit_count: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class VisionIngestJob(Base):
+    """视觉补读任务（queued/running → succeeded/partial/failed/cancelled）。"""
+
+    __tablename__ = "vision_ingest_jobs"
+    __table_args__ = (
+        UniqueConstraint(
+            "document_id", "idempotency_key",
+            name="uq_vision_ingest_jobs_doc_idem",
+        ),
+        Index("ix_vision_ingest_jobs_doc_status", "document_id", "status"),
+        Index("ix_vision_ingest_jobs_status_lease", "status", "lease_until"),
+    )
+
+    job_id: Mapped[int] = mapped_column(primary_key=True)
+    document_id: Mapped[int] = mapped_column(
+        ForeignKey("documents.document_id"), index=True
+    )
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    parse_artifact_id: Mapped[int | None] = mapped_column(
+        ForeignKey("parse_artifacts.parse_artifact_id"), nullable=True
+    )
+    schema_version: Mapped[str] = mapped_column(
+        String(32), default="vision_ingest_job.v2"
+    )
+    idempotency_key: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    status: Mapped[str] = mapped_column(String(16), default="queued", index=True)
+    regions: Mapped[list] = mapped_column(JSON, default=list)
+    provider: Mapped[str] = mapped_column(String(32), default="zhipu")
+    model: Mapped[str] = mapped_column(String(64), default="glm-4v-flash")
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    max_attempts: Mapped[int] = mapped_column(Integer, default=3)
+    error_code: Mapped[str | None] = mapped_column(String(48), nullable=True)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    result: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    lease_until: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)

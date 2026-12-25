@@ -1,14 +1,16 @@
 # 契约：WeKnora-style Agent/Q&A v2（`weknora-agent-v2`）
 
-- 状态：**冻结（2026-12-25，A，W0）**；代码落地由 A 在 W1 首批提交（`contracts.py` / `models.py` / `config.py`）。
+- 状态：**已冻结（2026-12-25，A，W0）；共享类型/模型/配置增量已落地（A-W1-0）**（`contracts.py` / `models.py` / `config.py` / `.env.example`）。
 - 继承：在 `decoupling-v1.1`（`docs/contracts/decoupling-v1.md`）之上**只追加**。v1 的 `Document / ParseArtifact / Table / Evidence / RetrievalChunk / RetrievalService` 字段与语义不改名、不删除；破坏性变更必须升新 `schema_version` 并由 A 审批。
-- `CONTRACT_VERSION = "weknora-v2.0"`；`SCHEMA_VERSIONS` 新增/升级：
-  - `parse_artifact`: `parse_artifact.v2`（`markdown_doc` / `structure.nodes`）
-  - `table`: `table.v2`（GFM/HTML 双表示 + spans）
-  - `retrieval_chunk`: `retrieval_chunk.v2`（generation / chunker_version / logical_key / protected spans / table row 范围）
-  - `retrieval_result`: `retrieval_result.v2`（generation / embedding_cache / parent 上下文）
-  - 新增 `chunk_generation: "chunk_generation.v2"`、`embedding_cache: "embedding_cache.v2"`、`vision_ingest_job: "vision_ingest_job.v2"`
+- `CONTRACT_VERSION = "weknora-v2.0"`；`SCHEMA_VERSIONS` **保留 v1 键与原值**（`parse_artifact.v1` / `table.v1` / `retrieval_chunk.v1` / `retrieval_result.v1` 仍是 v1 生产者的默认值），v2 以追加键提供（W1-A0 落地口径）：
+  - `markdown_doc`: `markdown.v2`
+  - `parse_artifact_v2`: `parse_artifact.v2`（`markdown_doc` / `structure.nodes`）
+  - `table_v2`: `table.v2`（GFM/HTML 双表示 + spans）
+  - `retrieval_chunk_v2`: `retrieval_chunk.v2`（generation / chunker_version / logical_key / protected spans / table row 范围）
+  - `retrieval_result_v2`: `retrieval_result.v2`（generation / embedding_cache / parent 上下文；成为 `RetrievalResult` 默认）
+  - `chunk_generation`: `chunk_generation.v2`、`embedding_cache`: `embedding_cache.v2`、`vision_ingest_job`: `vision_ingest_job.v2`
   - `document` / `evidence` / `translation` 保持 v1。
+- 常量：`WEKNORA_CONTRACT_VERSION="weknora-v2.0"`、`EMBEDDING_INPUT_VERSION="embed-input-v2"`、`CHUNKER_VERSION_V1="chunk-indexer-1.0.0"`、`CHUNKER_VERSION_V2="weknora-chunker-2.0.0"`、`DEFAULT_GENERATION_V1="g1"`。
 - 兼容原则：所有新增字段必须有默认值（旧数据/legacy 后端返回 `None`/空）；任何 v2 功能受开关控制，默认关闭；v1 行在迁移后 `generation = "g1"`、`chunker_version = "chunk-indexer-1.0.0"`。
 - 硬红线（全程）：翻译线 OCR（BabelDOC/PDFMathTranslate 结构保留翻译）不砍不改不替换；`engine/**` 不动；不合并 `main`；主库迁移与默认开关切换需负责人单独批准；Key 不入库/日志/报告；DeepSeek 仅 `deepseek-flash` 且批量调用先报批；免费模型（bge-m3 / bge-reranker-v2-m3 / glm-4v-flash）不审预算但记录调用量。
 
