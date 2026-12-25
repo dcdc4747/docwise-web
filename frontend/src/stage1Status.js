@@ -32,6 +32,108 @@ const SOURCE_LABELS = {
   vision: '视觉补读',
 }
 
+/** 表号引用校验三态（后端 `/ask` 可选 `verification.status`；只认这三个枚举）。 */
+export const VERIFICATION_STATUS = {
+  table_match: {
+    label: '表格引用已核验',
+    tone: 'ok',
+    hint: '回答引用了问题指定表格的表体块。',
+  },
+  table_unverified: {
+    label: '表格归属未核验',
+    tone: 'warn',
+    hint: '引用中未包含指定表格的表体块，请对照原文核对。',
+  },
+  table_mismatch: {
+    label: '引用校验未通过',
+    tone: 'danger',
+    hint: '回答引用了其他表格，已拒绝给出确定答案以避免串表。',
+  },
+}
+
+const VALID_VERIFICATION = new Set(Object.keys(VERIFICATION_STATUS))
+
+/** 证据状态 → 人话标签；未知/缺省返回空串（不编造）。 */
+export function evidenceStatusLabel(status) {
+  return (EVIDENCE_STATUS[status] && EVIDENCE_STATUS[status].label) || ''
+}
+
+function _stringList(value) {
+  if (!Array.isArray(value)) return []
+  return value.map((item) => String(item || '')).filter(Boolean)
+}
+
+/**
+ * 消费可选 `verification`（`/ask` 三态：table_match / table_unverified / table_mismatch）。
+ * 没有该字段或状态非法 → null（旧响应行为不变，不显示校验块）。
+ */
+export function normalizeVerification(input) {
+  const source = input && typeof input === 'object' ? input : {}
+  const raw =
+    source.verification && typeof source.verification === 'object'
+      ? source.verification
+      : null
+  if (!raw) return null
+  const status = String(raw.status || '')
+  if (!VALID_VERIFICATION.has(status)) return null
+  const meta = VERIFICATION_STATUS[status]
+  return {
+    status,
+    label: meta.label,
+    tone: meta.tone,
+    hint: meta.hint,
+    requestedTables: _stringList(raw.requested_tables),
+    citedTables: _stringList(raw.cited_tables),
+    matchedBodyTables: _stringList(raw.matched_body_tables),
+    answerReplaced: status === 'table_mismatch',
+  }
+}
+
+/**
+ * 把 `/ask` 原始响应映射成前端轮次可消费的形状（兼容旧字段名）：
+ * 旧 `answer`/`source_block_ids`/`mode`/`retrieval` 与可选 `verification`/`evidence[]`/`chunks[]`。
+ */
+export function normalizeAskResponse(payload) {
+  if (!payload || typeof payload !== 'object') return null
+  const sources = Array.isArray(payload.source_block_ids)
+    ? payload.source_block_ids.map(String)
+    : Array.isArray(payload.sources)
+      ? payload.sources.map(String)
+      : []
+  const answer = String(payload.answer ?? payload.text ?? '')
+  return {
+    text: answer,
+    answer,
+    sources,
+    mode: String(payload.mode || ''),
+    retrieval:
+      payload.retrieval && typeof payload.retrieval === 'object'
+        ? payload.retrieval
+        : null,
+    verification: normalizeVerification(payload),
+    evidence: Array.isArray(payload.evidence) ? payload.evidence : [],
+    chunks: Array.isArray(payload.chunks) ? payload.chunks : [],
+  }
+}
+
+/** 检索 `used` 词表 → 人话（兼容旧词表与 `legacy_*` / `chunk_*` 新词表）；未知不编造。 */
+const USED_LABELS = {
+  full_context: '全文上下文',
+  fts: '词法检索（FTS5）',
+  legacy_fts: '词法检索（FTS5）',
+  chunk_fts: '词法检索（FTS5）',
+  hybrid_rerank: '混合检索（重排）',
+  legacy_hybrid_rerank: '混合检索（重排）',
+  chunk_hybrid_rerank: '混合检索（重排）',
+  hybrid_rrf: '混合检索（RRF）',
+  legacy_hybrid_rrf: '混合检索（RRF）',
+  chunk_hybrid_rrf: '混合检索（RRF）',
+}
+
+export function retrievalUsedLabel(used) {
+  return USED_LABELS[String(used || '')] || ''
+}
+
 /** 页序（0 起）→ 人读页码（1 起）；显式页码优先，其次由 block_id 推导，否则 null。 */
 export function pageOf(blockId, explicitPage) {
   if (Number.isFinite(explicitPage) && explicitPage > 0) return Number(explicitPage)
@@ -158,6 +260,12 @@ const ANSWER_VIEW = {
     tone: 'muted',
     hint: '',
   },
+  verification_failed: {
+    kind: 'verification_failed',
+    label: '引用校验未通过',
+    tone: 'danger',
+    hint: '回答引用了问题指定之外的表格，已拒绝给出确定答案以避免串表。',
+  },
 }
 
 /** 推导这一轮回答的展示态（已核验 / 未核验 / 冲突 / 无依据拒答 / 服务不可用）。 */
@@ -172,6 +280,11 @@ export function deriveAnswerStatus(turn, { textSource = '', evidence = null } = 
   if (explicit === 'conflict') return { ...ANSWER_VIEW.conflict }
   if (explicit === 'refused') return { ...ANSWER_VIEW.refused }
   if (explicit === 'unavailable') return { ...ANSWER_VIEW.unavailable }
+
+  const verification = normalizeVerification(turn)
+  if (verification && verification.status === 'table_mismatch') {
+    return { ...ANSWER_VIEW.verification_failed }
+  }
 
   if (!ev.length) {
     if (!answer) {
@@ -228,10 +341,19 @@ export function deriveRetrievalStatus(turn) {
   const retrieval = turn && turn.retrieval
   const mode = String((turn && turn.mode) || '')
   if (!retrieval || typeof retrieval !== 'object') {
-    return { degraded: false, label: '', detail: '', tone: 'muted', mode, used: '' }
+    return {
+      degraded: false,
+      label: '',
+      detail: '',
+      tone: 'muted',
+      mode,
+      used: '',
+      usedLabel: '',
+    }
   }
   const used = String(retrieval.used || '')
   const reason = String(retrieval.fallback_reason || '')
+  const usedLabel = retrievalUsedLabel(used)
   if (retrieval.degraded) {
     return {
       degraded: true,
@@ -240,13 +362,30 @@ export function deriveRetrievalStatus(turn) {
       tone: 'warn',
       mode,
       used,
+      usedLabel,
       reason,
     }
   }
   if (mode === 'hybrid') {
-    return { degraded: false, label: '混合检索', detail: '', tone: 'ok', mode, used }
+    return {
+      degraded: false,
+      label: '混合检索',
+      detail: '',
+      tone: 'ok',
+      mode,
+      used,
+      usedLabel,
+    }
   }
-  return { degraded: false, label: '', detail: '', tone: 'muted', mode, used }
+  return {
+    degraded: false,
+    label: '',
+    detail: '',
+    tone: 'muted',
+    mode,
+    used,
+    usedLabel,
+  }
 }
 
 /** 可选新字段 `chunks[]` → 只读摘要（缺失时返回空数组，不编造）。 */
@@ -273,14 +412,58 @@ export function normalizeChunks(turn) {
     .filter((row) => row.chunkKey || row.blockId)
 }
 
+/**
+ * 可选 `chunks[]` 状态展示（只展示后端真实给出的字段）：
+ * `locked` / `revision` / `editable` / `indexState` 仅在响应里确实存在时才带上，
+ * 缺失不补默认值（避免把旧响应/未提供字段说成已知状态）。
+ */
+export function normalizeChunkStatuses(turn) {
+  const raw = Array.isArray(turn && turn.chunks) ? turn.chunks : []
+  return raw
+    .filter((item) => item && typeof item === 'object')
+    .map((item) => {
+      const page = Number(item.page)
+      const row = {
+        chunkKey: String(item.chunk_key || ''),
+        blockId: String(
+          item.legacy_block_id || item.block_id || item.chunk_key || '',
+        ),
+        chunkType: String(item.chunk_type || ''),
+        page: Number.isFinite(page) && page > 0 ? page : null,
+        tableNumber: item.table_number ? String(item.table_number) : '',
+        evidenceStatus: String(item.evidence_status || ''),
+        headingPath: Array.isArray(item.heading_path)
+          ? item.heading_path.map(String)
+          : [],
+      }
+      if (typeof item.locked === 'boolean') row.locked = item.locked
+      if (typeof item.editable === 'boolean') row.editable = item.editable
+      if (typeof item.index_state === 'string' && item.index_state) {
+        row.indexState = item.index_state
+      }
+      if (
+        item.revision !== null &&
+        item.revision !== undefined &&
+        item.revision !== '' &&
+        Number.isFinite(Number(item.revision))
+      ) {
+        row.revision = Number(item.revision)
+      }
+      return row
+    })
+    .filter((row) => row.chunkKey || row.blockId)
+}
+
 /** 组合视图：组件直接渲染它，纯函数可单测。 */
 export function buildAnswerView(turn, { textSource = '' } = {}) {
   const evidence = normalizeEvidence(turn, { textSource })
   return {
     answer: deriveAnswerStatus(turn, { textSource, evidence }),
     retrieval: deriveRetrievalStatus(turn),
+    verification: normalizeVerification(turn),
     evidence,
     chunks: normalizeChunks(turn),
+    chunkStatuses: normalizeChunkStatuses(turn),
   }
 }
 

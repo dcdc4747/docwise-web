@@ -7,12 +7,43 @@
     </div>
 
     <div
+      v-if="view.verification"
+      class="st1-verification"
+      :class="'st1-verification--' + view.verification.tone"
+      :data-status="view.verification.status"
+      data-role="table-verification"
+    >
+      <b class="st1-verification-label">{{ view.verification.label }}</b>
+      <span class="st1-verification-hint">{{ view.verification.hint }}</span>
+      <span
+        v-if="view.verification.requestedTables.length"
+        class="st1-verification-tables"
+      >指定：{{ tableList(view.verification.requestedTables) }}</span>
+      <span
+        v-if="view.verification.citedTables.length"
+        class="st1-verification-tables"
+      >引用：{{ tableList(view.verification.citedTables) }}</span>
+      <span
+        v-if="view.verification.matchedBodyTables.length"
+        class="st1-verification-tables"
+      >命中表体：{{ tableList(view.verification.matchedBodyTables) }}</span>
+    </div>
+
+    <div
       v-if="view.retrieval.degraded"
       class="st1-degraded"
       data-role="retrieval-degraded"
     >
       <b>{{ view.retrieval.label }}</b>
       <span>{{ view.retrieval.detail }}</span>
+    </div>
+    <div
+      v-else-if="view.retrieval.usedLabel"
+      class="st1-retrieval"
+      data-role="retrieval-status"
+      :data-used="view.retrieval.used"
+    >
+      <span class="st1-retrieval-label">{{ view.retrieval.usedLabel }}</span>
     </div>
 
     <ul v-if="view.evidence.length" class="st1-evidence">
@@ -27,13 +58,42 @@
         <span v-if="ev.sourceLabel" class="st1-evidence-source">{{ ev.sourceLabel }}</span>
       </li>
     </ul>
+
+    <ul
+      v-if="view.chunkStatuses.length"
+      class="st1-chunks"
+      data-role="chunk-status"
+    >
+      <li
+        v-for="(chunk, idx) in view.chunkStatuses"
+        :key="chunk.chunkKey || chunk.blockId + '-' + idx"
+        class="st1-chunk-item"
+        :data-chunk-type="chunk.chunkType || ''"
+      >
+        <span v-if="chunk.chunkType" class="st1-chunk-type">{{ chunk.chunkType }}</span>
+        <span v-if="chunk.tableNumber" class="st1-chunk-table">Table {{ chunk.tableNumber }}</span>
+        <span v-if="chunk.page" class="st1-chunk-page">第 {{ chunk.page }} 页</span>
+        <span v-if="chunk.evidenceStatus" class="st1-chunk-status">{{ chunkStatusLabel(chunk.evidenceStatus) }}</span>
+        <span v-if="'locked' in chunk" class="st1-chunk-lock">{{ chunk.locked ? '已锁定' : '未锁定' }}</span>
+        <span v-if="'revision' in chunk" class="st1-chunk-rev">修订 {{ chunk.revision }}</span>
+        <span v-if="chunk.indexState" class="st1-chunk-index">索引 {{ chunk.indexState }}</span>
+      </li>
+    </ul>
   </div>
 </template>
 
 <script setup>
 import { computed } from 'vue'
 
-import { buildAnswerView } from '../stage1Status'
+import { buildAnswerView, evidenceStatusLabel } from '../stage1Status'
+
+function tableList(values) {
+  return values.map((item) => `Table ${item}`).join(' / ')
+}
+
+function chunkStatusLabel(status) {
+  return evidenceStatusLabel(status) || String(status || '')
+}
 
 const props = defineProps({
   /** 一轮回答（`useAgent` 的 turn 对象；缺字段时按未核验/无出处推导）。 */
