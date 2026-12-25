@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
+from ..decouple import citation_check
 from ..deps import get_current_user, get_db, load_owned_task, settings
 from ..ledger import record_ask
 from ..llm import answer_question
@@ -196,59 +197,13 @@ def _verify_table_citations(
     source_ids: list[str],
     block_info: dict[str, tuple[str | None, bool]],
 ) -> tuple[dict | None, str, list[str]]:
-    """问题点名单张表时，校验引用是否包含该表表体、是否误引其他表。"""
-    requested = retrieval_service.requested_table_ids(question)
-    if not requested:
-        return None, answer, source_ids
-    cited_tables: set[str] = set()
-    cited_body_tables: set[str] = set()
-    for block_id in source_ids:
-        info = block_info.get(block_id)
-        if not info:
-            continue
-        table_id, is_body = info
-        if table_id:
-            cited_tables.add(table_id)
-            if is_body:
-                cited_body_tables.add(table_id)
-    mismatch = sorted(t for t in cited_tables if t not in requested)
-    matched = sorted(t for t in cited_body_tables if t in requested)
-    if mismatch:
-        requested_label = "/".join(f"Table {t}" for t in sorted(requested))
-        wrong_label = "/".join(f"Table {t}" for t in mismatch)
-        return (
-            {
-                "status": "table_mismatch",
-                "requested_tables": sorted(requested),
-                "cited_tables": sorted(cited_tables),
-                "matched_body_tables": matched,
-            },
-            f"【引用校验未通过】问题指定 {requested_label}，但回答引用了其他表格"
-            f"（{wrong_label}），为避免串表不给出确定答案。请核对原文表格后再试。",
-            [],
-        )
-    if not matched:
-        requested_label = "/".join(f"Table {t}" for t in sorted(requested))
-        return (
-            {
-                "status": "table_unverified",
-                "requested_tables": sorted(requested),
-                "cited_tables": sorted(cited_tables),
-                "matched_body_tables": [],
-            },
-            answer
-            + f"\n（注：引用中未包含 {requested_label} 的表体块，表格归属未核验。）",
-            source_ids,
-        )
-    return (
-        {
-            "status": "table_match",
-            "requested_tables": sorted(requested),
-            "cited_tables": sorted(cited_tables),
-            "matched_body_tables": matched,
-        },
-        answer,
-        source_ids,
+    """问题点名单张表时校验引用：委托冻结模块 ``decouple.citation_check``。
+
+    与阶段1 同签名/同口径（三态、文案、``source_ids`` 处理不变）；旧链路与
+    解耦链路共用这一处委托，避免两套判据漂移。
+    """
+    return citation_check.verify_table_citations(
+        question, answer, source_ids, block_info
     )
 
 
@@ -676,8 +631,10 @@ def _ask_decoupled(
     result_answer = _call_answer_question(
         hits, question, memory_hint=hint, **focus_kwargs
     )
-    merged_block_info = dict(block_info or {})
-    merged_block_info.update(api_adapter.table_verification_info(result))
+    # 命中侧表号/表体口径由冻结模块 citation_check 提供（含 table_row/续表/自动键）；
+    # 既有 block_info 最后合并（命中映射不覆盖既有 block_info）。
+    merged_block_info = citation_check.block_info_from_hits(result.items)
+    merged_block_info.update(block_info or {})
     mode = api_adapter.ask_mode(result) if hybrid_enabled else "fts"
     return _finish_ask(
         user=user,
