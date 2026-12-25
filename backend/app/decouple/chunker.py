@@ -770,7 +770,11 @@ class ChunkerV2:
                 )
                 if table is not None:
                     table_key = str(_get(table, "table_key", "") or "") or table_key
-                    emitted_tables.add(table_key or "")
+                if table_key and table_key in emitted_tables:
+                    idx += 1
+                    continue
+                if table_key:
+                    emitted_tables.add(table_key)
                 table_drafts, table_warnings = _build_table_drafts(
                     table=table,
                     node=node,
@@ -801,6 +805,7 @@ class ChunkerV2:
                 and not local_regions
                 and not region_kinds
                 and _is_merge_candidate(node, raw_text, raw_md, opts)
+                and _merge_page_consistent(node, node.get("page"))
             ):
                 group = [node]
                 merged_text = raw_text.strip()
@@ -812,6 +817,10 @@ class ChunkerV2:
                     if nxt["_node_type"] not in _PLAIN_NODE_TYPES:
                         break
                     if nxt.get("heading_path") != node.get("heading_path"):
+                        break
+                    if nxt.get("page") != node.get("page"):
+                        break
+                    if not _merge_page_consistent(nxt, node.get("page")):
                         break
                     if _local_regions(
                         protected_all,
@@ -1128,6 +1137,22 @@ def _is_merge_candidate(
     return len(body) < opts.chunk_size_min
 
 
+def _merge_page_consistent(node: dict[str, Any], page: Any) -> bool:
+    """合并候选页一致性：命中证据的页必须与节点页一致（页级出处不被跨页污染）。"""
+    ev = node.get("_ev")
+    if ev is None:
+        return True
+    ev_page = _get(ev, "page", None)
+    if ev_page is None:
+        return True
+    if not isinstance(page, int):
+        return False
+    try:
+        return int(ev_page) == page
+    except (TypeError, ValueError):
+        return False
+
+
 def _resolve_table_for_node(
     node: dict[str, Any],
     page: int | None,
@@ -1136,6 +1161,8 @@ def _resolve_table_for_node(
 ) -> Any | None:
     key = str(node.get("table_key") or "").strip()
     if key and key in tables_by_key:
+        if key in emitted:
+            return None
         return tables_by_key[key]
     if page is None:
         return None

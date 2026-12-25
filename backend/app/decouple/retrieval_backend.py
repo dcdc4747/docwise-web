@@ -184,6 +184,27 @@ def _dedup_ids(ids: Sequence[int]) -> list[int]:
     return out
 
 
+def _dedup_child_windows(
+    ids: Sequence[int],
+    chunk_map: dict[int, Any],
+    limit: int | None = None,
+) -> list[int]:
+    """同一父段落的多个子窗只保留排序最靠前的一个（父块仅作上下文）。"""
+    out: list[int] = []
+    seen_parents: set[str] = set()
+    for cid in ids:
+        row = chunk_map.get(cid)
+        if row is not None and row.chunk_level == "child" and row.parent_chunk_key:
+            parent_key = str(row.parent_chunk_key)
+            if parent_key in seen_parents:
+                continue
+            seen_parents.add(parent_key)
+        out.append(cid)
+        if limit is not None and len(out) >= limit:
+            break
+    return out
+
+
 def _top_n() -> int:
     try:
         value = int(settings.docwise_stage1_hybrid_top_n or DEFAULT_TOP_K)
@@ -393,6 +414,14 @@ class ChunksRetrievalService:
                 names.append(f":{name}")
                 params[name] = str(value)
             conditions.append(f"rc.chunk_level IN ({', '.join(names)})")
+        else:
+            # 切窗父段落只作上下文，不参与召回/重排：避免与子窗同页重复挤占 top-k
+            conditions.append(
+                "NOT (rc.chunk_level = 'paragraph' AND EXISTS ("
+                "SELECT 1 FROM retrieval_chunks c "
+                "WHERE c.parent_chunk_key = rc.chunk_key "
+                "AND c.chunk_level = 'child'))"
+            )
         return conditions, params
 
     def _load_scoped_chunks(
@@ -765,9 +794,14 @@ class ChunksRetrievalService:
                     (combined, document_id, chunk_key, chunk_id, reported)
                 )
             ranked.sort(key=lambda item: (-item[0], item[1], item[2]))
+            id_order = [item[3] for item in ranked]
+            meta_by_id = {item[3]: item for item in ranked}
+            chunk_map = self._load_chunk_map(db, id_order)
+            picked = _dedup_child_windows(
+                id_order, chunk_map, limit=max(1, int(limit))
+            )
             rows = [
-                (item[3], float(item[4]))
-                for item in ranked[: max(1, int(limit))]
+                (cid, float(meta_by_id[cid][4])) for cid in picked
             ]
             return rows, ok
 
@@ -814,9 +848,14 @@ class ChunksRetrievalService:
             fallback.items(),
             key=lambda item: (item[1][0], item[1][2], item[1][1]),
         )
+        chunk_map = self._load_chunk_map(db, [cid for cid, _ in ordered])
+        picked = _dedup_child_windows(
+            [cid for cid, _ in ordered],
+            chunk_map,
+            limit=max(1, int(limit)),
+        )
         rows = [
-            (chunk_id, float(info[3]))
-            for chunk_id, info in ordered[: max(1, int(limit))]
+            (chunk_id, float(fallback[chunk_id][3])) for chunk_id in picked
         ]
         return rows, ok
 
@@ -1309,7 +1348,9 @@ class ChunksRetrievalService:
                 ]
 
         if not hybrid_active:
-            ordered_ids = fts_order[:top_k]
+            ordered_ids = _dedup_child_windows(
+                fts_order, chunk_map, limit=top_k
+            )
             items, ctx_count, parent_v2 = self._materialize_items(
                 db,
                 query,
@@ -1501,7 +1542,21 @@ class ChunksRetrievalService:
                 )
                 if table_scope_active:
                     scored = [item for item in scored if allowed(item[0])]
-                top = scored[:top_n]
+                deduped_scored: list[
+                    tuple[models.RetrievalChunk, float]
+                ] = []
+                seen_window_parents: set[str] = set()
+                for chunk, score in scored:
+                    if (
+                        chunk.chunk_level == "child"
+                        and chunk.parent_chunk_key
+                    ):
+                        parent_key = str(chunk.parent_chunk_key)
+                        if parent_key in seen_window_parents:
+                            continue
+                        seen_window_parents.add(parent_key)
+                    deduped_scored.append((chunk, score))
+                top = deduped_scored[:top_n]
                 dense_order = [chunk.chunk_id for chunk, _ in top]
                 for rank, (chunk, score) in enumerate(top, start=1):
                     scores_map.setdefault(chunk.chunk_id, {})["dense"] = float(
@@ -1547,7 +1602,7 @@ class ChunksRetrievalService:
             items, ctx_count, parent_v2 = self._materialize_items(
                 db,
                 query,
-                fts_order[:top_k],
+                _dedup_child_windows(fts_order, chunk_map, limit=top_k),
                 chunk_map,
                 scores_map,
                 ranks_map,
@@ -1669,7 +1724,12 @@ class ChunksRetrievalService:
                         ]
                     )[:top_k]
                 else:
-                    final_ids = rerank_order[:top_k]
+                    final_ids = list(rerank_order)
+
+        if final_ids:
+            final_ids = _dedup_child_windows(
+                final_ids, chunk_map, limit=top_k
+            )
 
         if union_ids and not rerank_ok:
             reason = rerank_reason or "rerank_unavailable"
@@ -1685,7 +1745,7 @@ class ChunksRetrievalService:
             items, ctx_count, parent_v2 = self._materialize_items(
                 db,
                 query,
-                rrf_order[:top_k],
+                _dedup_child_windows(rrf_order, chunk_map, limit=top_k),
                 chunk_map,
                 scores_map,
                 ranks_map,

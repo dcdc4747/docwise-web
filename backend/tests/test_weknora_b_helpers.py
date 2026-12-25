@@ -132,9 +132,10 @@ def add_v2_artifact(
     db.add(row)
     db.flush()
     art = chunk_store.artifact_to_contract(row)
+    # 先脱离 row.structure 原字典再 attach：避免原地变更导致 SQLAlchemy 判为无变化不落库
+    art.structure = copy.deepcopy(art.structure or {})
     markdown_v2.attach_markdown_v2(art)
     if tables:
-        art.structure = copy.deepcopy(art.structure or {})
         art.structure["tables"] = tables
     row.markdown_doc = copy.deepcopy(art.markdown_doc)
     row.structure = copy.deepcopy(art.structure)
