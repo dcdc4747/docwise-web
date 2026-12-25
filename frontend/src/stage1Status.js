@@ -130,6 +130,25 @@ export function normalizeAskResponse(payload) {
       typeof payload.qa_trace_id === 'string' && payload.qa_trace_id
         ? payload.qa_trace_id
         : null,
+    // W4.7 冻结字段（可选；缺省 undefined/null，不伪造）
+    refusalReason: typeof payload.refusal_reason === 'string' ? payload.refusal_reason : '',
+    claimsAvailable:
+      typeof payload.claims_available === 'boolean' ? payload.claims_available : null,
+    validClaimIds: Array.isArray(payload.valid_claim_ids) ? payload.valid_claim_ids : null,
+    evidenceLevel: 'evidence_level' in payload ? payload.evidence_level : undefined,
+    inferenceOnly: Boolean(payload.inference_only),
+    supportingExcerpt:
+      typeof payload.supporting_excerpt === 'string' ? payload.supporting_excerpt : '',
+    unresolvedParts: Array.isArray(payload.unresolved_parts) ? payload.unresolved_parts : [],
+    questionParts: Array.isArray(payload.question_parts) ? payload.question_parts : [],
+    unresolved: Array.isArray(payload.unresolved) ? payload.unresolved : null,
+    contextRoles: 'context_roles' in payload ? payload.context_roles : undefined,
+    contextRoleSummary:
+      'context_role_summary' in payload ? payload.context_role_summary : undefined,
+    supplementaryRecall:
+      payload.supplementary_recall && typeof payload.supplementary_recall === 'object'
+        ? payload.supplementary_recall
+        : null,
   }
 }
 

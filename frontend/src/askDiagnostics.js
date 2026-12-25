@@ -73,6 +73,187 @@ export const JSON_STATUS_LABELS = {
   failed: 'JSON 解析/修复失败',
 }
 
+/** W4.7 拒答原因（前端按现有字段推导；后端 refusal_reason 缺失时才使用）。 */
+export const REFUSAL_REASON_LABELS = {
+  not_refusal: '非拒答',
+  no_hit: '无命中（未调用模型）',
+  structured_error: '结构化错误（JSON 失败 / 空答案）',
+  no_valid_claim: '证据不足：无有效 claim',
+  claims_unsupported: '证据不足：claims 均不被支持',
+  model_insufficient: '证据不足：模型声明证据不足或校验判定',
+  partial: '部分回答（未拒答）',
+  unknown: '未返回 answer_status，无法判断',
+}
+
+/** W4.7 冻结 `refusal_reason` 枚举（后端权威）。 */
+export const BACKEND_REFUSAL_REASON_LABELS = {
+  none: '非拒答',
+  no_hit: '无命中',
+  model_insufficient: '模型判证据不足',
+  no_valid_claim: '无有效 claim',
+  claims_unsupported: 'claims 均不支持',
+  recall_exhausted: '补召回后仍证据不足',
+  structured_error: '结构化错误',
+  table_mismatch: '表号引用冲突',
+}
+
+export function refusalReasonLabel(code) {
+  const key = String(code || '')
+  if (!key) return '未返回'
+  return BACKEND_REFUSAL_REASON_LABELS[key]
+    ? `${BACKEND_REFUSAL_REASON_LABELS[key]}（${key}）`
+    : `未识别的 refusal_reason：${key}`
+}
+
+export const EVIDENCE_LEVEL_LABELS = {
+  strong: '强支持',
+  weak: '弱支持',
+  none: '无有效证据',
+}
+
+export function evidenceLevelLabel(level) {
+  const key = String(level || '')
+  if (!key) return '未返回'
+  return EVIDENCE_LEVEL_LABELS[key]
+    ? `${EVIDENCE_LEVEL_LABELS[key]}（${key}）`
+    : `未识别的证据强度：${key}`
+}
+
+export const CONTEXT_ROLE_LABELS = {
+  focus: '锚点',
+  direct: '直接证据',
+  relation: '关系补充',
+  parent: '父块',
+  neighbor: '邻居',
+}
+
+export const CONTEXT_ROLE_ORDER = ['focus', 'direct', 'relation', 'parent', 'neighbor']
+
+export const UNRESOLVED_KIND_LABELS = {
+  table: '表格',
+  figure: '图',
+  formula: '公式',
+  subquestion: '子问题',
+  other: '其他',
+}
+
+export const UNRESOLVED_REASON_LABELS = {
+  ref_not_in_context: '显式引用未在上下文命中',
+  model_unresolved: '模型标注未解决',
+}
+
+export const SUPPLEMENTARY_OUTCOME_LABELS = {
+  added: '已补充新增命中',
+  no_change: '补召回后无新增',
+  failed: '补召回失败',
+  skipped: '跳过',
+}
+
+export const SUPPLEMENTARY_TRIGGER_LABELS = {
+  missing_explicit_refs: '缺显式表/图/公式引用',
+  duplicate_crowding: '重复块挤占',
+  'missing_explicit_refs+duplicate_crowding': '缺显式引用 + 重复块挤占',
+}
+
+export const SUPPLEMENTARY_REASON_LABELS = {
+  not_supported_in_agent_chain: 'Agent 链路不支持补召回',
+  no_hit: '无命中',
+}
+
+/**
+ * 按现有字段推导拒答原因（**推导值，不是后端权威枚举**）：
+ * - `no_hit` / `error` / `insufficient_evidence` / `partial` / `answered`；
+ * - `insufficient_evidence` 再按 claims 细分：无 claims、全 unsupported、其余归模型/校验判定。
+ * 缺 `answer_status` 时返回 `unknown`，不猜测。
+ */
+export function deriveRefusalReason(input) {
+  const src = input && typeof input === 'object' ? input : {}
+  const status = String(src.answerStatus || '')
+  const claims = Array.isArray(src.claims) ? src.claims : null
+  const jsonStatus = String(src.jsonStatus || '')
+  const requestCount =
+    typeof src.requestCount === 'number' && Number.isFinite(src.requestCount)
+      ? src.requestCount
+      : null
+  const retrieval = src.retrieval && typeof src.retrieval === 'object' ? src.retrieval : null
+  const retrievalBits = []
+  if (retrieval) {
+    if (retrieval.degraded) {
+      retrievalBits.push(`检索降级（${retrieval.fallback_reason || '未给原因'}）`)
+    }
+    if (retrieval.error) retrievalBits.push(`检索错误：${retrieval.error}`)
+  }
+  const suffix = retrievalBits.length ? `；${retrievalBits.join('；')}` : ''
+  const base = (code, detail) => ({
+    code,
+    label: REFUSAL_REASON_LABELS[code] || REFUSAL_REASON_LABELS.unknown,
+    detail: `${detail}${suffix}`,
+    derived: true,
+  })
+
+  if (!status) {
+    return base(
+      'unknown',
+      '响应未返回 answer_status（旧响应，或 Agent 链路尚未透出结构化字段）；拒答原因需后端 refusal_reason 字段',
+    )
+  }
+  if (status === 'no_hit') {
+    return base(
+      'no_hit',
+      requestCount === 0
+        ? 'answer_status=no_hit 且 request_count=0：上下文无 direct 证据，未调用模型'
+        : 'answer_status=no_hit：上下文无 direct 证据',
+    )
+  }
+  if (status === 'error' || jsonStatus === 'failed') {
+    return base(
+      'structured_error',
+      `answer_status=${status}${jsonStatus ? ` / json_status=${jsonStatus}` : ''}：模型输出未通过结构化解析或为空`,
+    )
+  }
+  if (status === 'insufficient_evidence') {
+    if (claims === null) {
+      return base(
+        'model_insufficient',
+        'answer_status=insufficient_evidence；claims 未返回，无法进一步细分（模型声明证据不足或校验判定）',
+      )
+    }
+    if (!claims.length) {
+      return base('no_valid_claim', 'answer_status=insufficient_evidence 且 claims 为空：无有效 claim')
+    }
+    const unsupported = claims.filter((item) => item && item.support === 'unsupported').length
+    if (unsupported === claims.length) {
+      return base(
+        'claims_unsupported',
+        `answer_status=insufficient_evidence 且 ${claims.length} 条 claims 全部 unsupported`,
+      )
+    }
+    return base(
+      'model_insufficient',
+      `answer_status=insufficient_evidence（claims ${claims.length} 条，其中 unsupported ${unsupported} 条）：模型声明证据不足或校验判定`,
+    )
+  }
+  if (status === 'partial') {
+    const weak = claims ? claims.filter((item) => item && item.support === 'weak').length : 0
+    const unsupported = claims
+      ? claims.filter((item) => item && item.support === 'unsupported').length
+      : 0
+    return base(
+      'partial',
+      `answer_status=partial：部分回答${claims ? `（弱支持 ${weak} 条 / 不支持 ${unsupported} 条）` : ''}`,
+    )
+  }
+  if (status === 'answered') {
+    return base('not_refusal', 'answer_status=answered：已回答，非拒答')
+  }
+  return {
+    code: 'unknown',
+    label: `未识别的 answer_status：${status}`,
+    detail: `后端返回了未识别的 answer_status=${status}`,
+    derived: true,
+  }
+}
+
 export function answerStatusLabel(status) {
   const key = String(status || '')
   if (!key) return '未返回'
@@ -267,16 +448,37 @@ function normalizeClaims(raw) {
     .filter((item) => item && typeof item === 'object')
     .map((item) => {
       const support = String(item.support || '')
+      const evidenceLevel = String(item.evidence_level || item.evidenceLevel || '')
       return {
         claimId: String(item.claim_id || item.claimId || ''),
         text: typeof item.text === 'string' ? item.text : '',
         sourceBlockIds: asStringList(item.source_block_ids || item.sourceBlockIds),
         support,
         supportLabel: claimSupportLabel(support),
+        evidenceLevel,
+        evidenceLevelLabel: evidenceLevel ? evidenceLevelLabel(evidenceLevel) : '未返回',
         reason: typeof item.reason === 'string' ? item.reason : '',
+        termCoverage:
+          item.term_coverage !== null &&
+          item.term_coverage !== undefined &&
+          Number.isFinite(Number(item.term_coverage))
+            ? Number(item.term_coverage)
+            : null,
         hasSupport: Boolean(support),
       }
     })
+}
+
+function normalizeDroppedDetails(raw) {
+  if (!Array.isArray(raw)) return []
+  return raw
+    .filter((item) => item && typeof item === 'object')
+    .map((item) => ({
+      sourceId: String(item.source_id || item.sourceId || ''),
+      reason: String(item.reason || ''),
+      from: String(item.from || ''),
+    }))
+    .filter((item) => item.sourceId)
 }
 
 function normalizeCitationCheck(raw) {
@@ -305,6 +507,88 @@ function normalizeCitationCheck(raw) {
     tableVerification,
     tableVerificationText: tableText,
     droppedSourceIds: asStringList(raw.dropped_source_ids || raw.droppedSourceIds),
+    dropped: normalizeDroppedDetails(raw.dropped),
+  }
+}
+
+function normalizeContextRoles(raw) {
+  if (!Array.isArray(raw)) return null
+  return raw
+    .filter((item) => item && typeof item === 'object')
+    .map((item) => {
+      const role = String(item.role || '')
+      return {
+        sourceId: String(item.source_id || item.sourceId || ''),
+        role,
+        roleLabel: CONTEXT_ROLE_LABELS[role] || role || '未标注角色',
+        relation: item.relation ? String(item.relation) : '',
+        chars: Number.isFinite(Number(item.chars)) ? Number(item.chars) : null,
+        truncated: Boolean(item.truncated),
+        reasons: asStringList(item.reasons),
+      }
+    })
+}
+
+function normalizeRoleSummary(rawSummary, roleItems) {
+  const source = rawSummary && typeof rawSummary === 'object' ? rawSummary : null
+  const counts = {}
+  for (const role of CONTEXT_ROLE_ORDER) {
+    const value = source ? Number(source[role]) : NaN
+    if (source && Number.isFinite(value)) {
+      counts[role] = value
+    } else {
+      counts[role] = roleItems.filter((item) => item.role === role).length
+    }
+  }
+  return counts
+}
+
+function normalizeUnresolved(raw) {
+  if (!Array.isArray(raw)) return null
+  return raw
+    .filter((item) => item && typeof item === 'object')
+    .map((item) => {
+      const kind = String(item.kind || 'other')
+      const reason = String(item.reason || '')
+      return {
+        kind,
+        kindLabel: UNRESOLVED_KIND_LABELS[kind] || kind || '其他',
+        value: typeof item.value === 'string' ? item.value : String(item.value ?? ''),
+        reason,
+        reasonLabel: UNRESOLVED_REASON_LABELS[reason] || reason || '未标注原因',
+      }
+    })
+}
+
+function normalizeRecallSide(raw) {
+  const side = raw && typeof raw === 'object' ? raw : {}
+  const hits = Number(side.hits)
+  const contextChars = Number(side.context_chars ?? side.contextChars)
+  return {
+    hits: Number.isFinite(hits) ? hits : null,
+    sourceIds: asStringList(side.source_ids || side.sourceIds),
+    addedSourceIds: asStringList(side.added_source_ids || side.addedSourceIds),
+    contextChars: Number.isFinite(contextChars) ? contextChars : null,
+  }
+}
+
+function normalizeSupplementaryRecall(raw) {
+  if (!raw || typeof raw !== 'object') return null
+  const outcome = String(raw.outcome || '')
+  const trigger = raw.trigger ? String(raw.trigger) : ''
+  const reason = raw.reason ? String(raw.reason) : ''
+  return {
+    attempted: Boolean(raw.attempted),
+    trigger,
+    triggerLabel: trigger
+      ? SUPPLEMENTARY_TRIGGER_LABELS[trigger] || trigger
+      : '无触发',
+    before: normalizeRecallSide(raw.before),
+    after: normalizeRecallSide(raw.after),
+    outcome,
+    outcomeLabel: SUPPLEMENTARY_OUTCOME_LABELS[outcome] || outcome || '未返回',
+    reason,
+    reasonLabel: reason ? SUPPLEMENTARY_REASON_LABELS[reason] || reason : '',
   }
 }
 
@@ -522,6 +806,242 @@ export function normalizeDiagnostics(turn) {
       ? Number(retrieval.context_expanded)
       : null
 
+  // W4.7 冻结字段（snake_case 来自 /ask 与 Agent 投影；camelCase 来自 useAgent turn）
+  const rawRefusalReason =
+    typeof t.refusalReason === 'string' && t.refusalReason
+      ? t.refusalReason
+      : typeof t.refusal_reason === 'string' && t.refusal_reason
+        ? t.refusal_reason
+        : ''
+  const claimsAvailableRaw =
+    typeof t.claimsAvailable === 'boolean'
+      ? t.claimsAvailable
+      : typeof t.claims_available === 'boolean'
+        ? t.claims_available
+        : null
+  const claimsAgentUnavailable = claimsAvailableRaw === false
+  const refusal = rawRefusalReason
+    ? {
+        code: rawRefusalReason,
+        label: refusalReasonLabel(rawRefusalReason),
+        detail: `后端 refusal_reason=${rawRefusalReason}（权威枚举）`,
+        derived: false,
+        source: 'backend',
+      }
+    : deriveRefusalReason({
+        answerStatus: answerStatusRaw,
+        claims,
+        citationCheck,
+        jsonStatus: jsonStatusString,
+        requestCount,
+        retrieval,
+      })
+
+  const rawEvidenceLevel =
+    t.evidenceLevel !== undefined ? t.evidenceLevel : t.evidence_level
+  const rawInferenceOnly =
+    t.inferenceOnly !== undefined ? t.inferenceOnly : t.inference_only
+  const inferenceOnly = rawInferenceOnly === true
+  let evidenceLevelView
+  if (typeof rawEvidenceLevel === 'string' && rawEvidenceLevel) {
+    evidenceLevelView = {
+      present: true,
+      level: rawEvidenceLevel,
+      label: evidenceLevelLabel(rawEvidenceLevel),
+      text: evidenceLevelLabel(rawEvidenceLevel),
+      agentUnavailable: false,
+      note: inferenceOnly
+        ? '仅弱支持（inference_only=true）：答案属推断，需对照原文'
+        : '证据强度来自后端 evidence_level（strong/weak/none）；逐条 claim 见 claims[].evidence_level',
+    }
+  } else if (claimsAgentUnavailable) {
+    evidenceLevelView = {
+      present: false,
+      level: null,
+      label: '未返回',
+      text: 'Agent 链路不产出证据强度（仅 /ask 提供）',
+      agentUnavailable: true,
+      note: 'Agent 链路是工具调用式问答，不做 claim 级证据分级（evidence_level=null 属如实语义）',
+    }
+  } else {
+    evidenceLevelView = {
+      present: false,
+      level: null,
+      label: '未返回',
+      text: rawEvidenceLevel === null ? '未返回（null）' : '未返回',
+      agentUnavailable: false,
+      note: '响应未返回 evidence_level（旧响应）；不伪造证据强度',
+    }
+  }
+
+  const rawContextRoles =
+    t.contextRoles !== undefined ? t.contextRoles : t.context_roles
+  const contextRoleItems = normalizeContextRoles(rawContextRoles)
+  const rawRoleSummary =
+    t.contextRoleSummary !== undefined
+      ? t.contextRoleSummary
+      : t.context_role_summary
+  const roleSummaryCounts = normalizeRoleSummary(rawRoleSummary, contextRoleItems || [])
+  const contextRoleSummaryEntries = CONTEXT_ROLE_ORDER.map((role) => ({
+    role,
+    label: CONTEXT_ROLE_LABELS[role] || role,
+    count: roleSummaryCounts[role],
+  }))
+  const contextRoleSummaryText = contextRoleSummaryEntries
+    .map((entry) => `${entry.label} ${entry.count}`)
+    .join(' · ')
+  const contextRolesView = contextRoleItems
+    ? {
+        present: true,
+        agentUnavailable: false,
+        items: contextRoleItems,
+        summary: roleSummaryCounts,
+        summaryEntries: contextRoleSummaryEntries,
+        summaryText: contextRoleSummaryText,
+        text: contextRoleItems.length
+          ? `${contextRoleItems.length} 块：${contextRoleSummaryText}`
+          : `无上下文角色块（${contextRoleSummaryText}）`,
+      }
+    : claimsAgentUnavailable
+      ? {
+          present: false,
+          agentUnavailable: true,
+          items: [],
+          summary: null,
+          summaryEntries: [],
+          summaryText: '',
+          text: 'Agent 链路不产出上下文角色（仅 /ask 提供）',
+        }
+      : {
+          present: false,
+          agentUnavailable: false,
+          items: [],
+          summary: null,
+          summaryEntries: [],
+          summaryText: '',
+          text: '未返回',
+        }
+
+  const evidenceStatusCounts = new Map()
+  let evidenceStatusMissing = 0
+  for (const cand of candidates) {
+    if (!cand.evidenceStatus) {
+      evidenceStatusMissing += 1
+      continue
+    }
+    evidenceStatusCounts.set(
+      cand.evidenceStatus,
+      (evidenceStatusCounts.get(cand.evidenceStatus) || 0) + 1,
+    )
+  }
+  const evidenceStatusEntries = [...evidenceStatusCounts.entries()].map(([status, count]) => ({
+    status,
+    label: evidenceStatusLabel(status) || `未识别的证据状态：${status}`,
+    count,
+  }))
+
+  const claimItems = claims || []
+  const rawValidClaimIds =
+    t.validClaimIds !== undefined ? t.validClaimIds : t.valid_claim_ids
+  const validClaimIdList = Array.isArray(rawValidClaimIds)
+    ? uniqueStrings(asStringList(rawValidClaimIds))
+    : null
+  const validClaimIdSet = new Set(validClaimIdList || [])
+  const validClaimItems =
+    validClaimIdList !== null
+      ? claimItems.filter((item) => validClaimIdSet.has(item.claimId))
+      : []
+  const validClaimSourceIds = uniqueStrings(
+    validClaimItems.flatMap((item) => item.sourceBlockIds),
+  )
+  const validClaimSourcesKnown = candidateSourceIds.length
+    ? validClaimSourceIds.filter((id) => candidateSourceIds.includes(id))
+    : []
+  const validClaimSourcesUnknown = candidateSourceIds.length
+    ? validClaimSourceIds.filter((id) => !candidateSourceIds.includes(id))
+    : []
+  let validClaimsSummaryText
+  let validClaimsEmptyText
+  let validClaimsPresent = false
+  let validClaimsAgentUnavailable = false
+  if (claimsAgentUnavailable) {
+    validClaimsAgentUnavailable = true
+    validClaimsSummaryText = 'Agent 链路不产出有效 claims（仅 /ask 提供）'
+    validClaimsEmptyText = 'Agent 链路不产出结构化 claims（claims_available=false，仅 /ask 提供）'
+  } else if (claims === null) {
+    validClaimsSummaryText = '未返回 claims[]'
+    validClaimsEmptyText = '未返回 claims[]'
+  } else if (validClaimIdList === null) {
+    validClaimsSummaryText = '未返回 valid_claim_ids（旧响应不推断）'
+    validClaimsEmptyText = '未返回 valid_claim_ids（旧响应不推断有效 claims）'
+  } else {
+    validClaimsPresent = true
+    validClaimsSummaryText = `有效 ${validClaimItems.length} 条（valid_claim_ids=${validClaimIdList.length}）· claims 共 ${claimItems.length} 条`
+    validClaimsEmptyText = '有效 claims 为 0（valid_claim_ids 为空）'
+  }
+
+  const unresolvedItems = normalizeUnresolved(t.unresolved)
+  const unresolvedView = unresolvedItems
+    ? {
+        present: true,
+        items: unresolvedItems,
+        text: unresolvedItems.length ? `${unresolvedItems.length} 项未解决` : '无未解决项',
+      }
+    : {
+        present: false,
+        items: [],
+        text: '未返回（旧响应未返回 unresolved）',
+      }
+
+  const rawSupplementaryRecall =
+    t.supplementaryRecall !== undefined
+      ? t.supplementaryRecall
+      : t.supplementary_recall
+  const supplementaryRecall = normalizeSupplementaryRecall(rawSupplementaryRecall)
+  let supplementaryRecallView
+  if (supplementaryRecall) {
+    const agentSkipped =
+      supplementaryRecall.outcome === 'skipped' &&
+      supplementaryRecall.reason === 'not_supported_in_agent_chain'
+    let summaryText
+    if (agentSkipped) {
+      summaryText = 'Agent 链路不执行作答前补召回（skipped：not_supported_in_agent_chain）'
+    } else if (supplementaryRecall.outcome === 'skipped') {
+      summaryText = `未执行（skipped${supplementaryRecall.reason ? `：${supplementaryRecall.reason}` : ''}）`
+    } else {
+      summaryText = `${supplementaryRecall.attempted ? '已尝试' : '未尝试'} · 触发：${supplementaryRecall.triggerLabel} · 结果：${supplementaryRecall.outcomeLabel}（${supplementaryRecall.outcome || '未返回'}）`
+    }
+    supplementaryRecallView = {
+      present: true,
+      agentUnavailable: agentSkipped,
+      ...supplementaryRecall,
+      summaryText,
+    }
+  } else {
+    supplementaryRecallView = {
+      present: false,
+      agentUnavailable: false,
+      summaryText: '未返回',
+    }
+  }
+
+  const rawSupportingExcerpt =
+    typeof t.supportingExcerpt === 'string'
+      ? t.supportingExcerpt
+      : typeof t.supporting_excerpt === 'string'
+        ? t.supporting_excerpt
+        : ''
+  const rawUnresolvedParts = Array.isArray(t.unresolvedParts)
+    ? t.unresolvedParts
+    : Array.isArray(t.unresolved_parts)
+      ? t.unresolved_parts
+      : []
+  const rawQuestionParts = Array.isArray(t.questionParts)
+    ? t.questionParts
+    : Array.isArray(t.question_parts)
+      ? t.question_parts
+      : []
+
   const hasAny = Boolean(
     retrieval ||
       chunks.length ||
@@ -537,6 +1057,13 @@ export function normalizeDiagnostics(turn) {
       jsonStatus ||
       requestCount !== null ||
       qaTraceId ||
+      rawRefusalReason ||
+      claimsAvailableRaw !== null ||
+      rawEvidenceLevel !== undefined ||
+      rawContextRoles !== undefined ||
+      rawValidClaimIds !== undefined ||
+      unresolvedItems !== null ||
+      supplementaryRecall !== null ||
       (Array.isArray(t.steps) && t.steps.length),
   )
 
@@ -630,6 +1157,8 @@ export function normalizeDiagnostics(turn) {
     },
     claims: {
       present: claims !== null,
+      available: claimsAvailableRaw !== false,
+      agentUnavailable: claimsAgentUnavailable,
       items: claims || [],
       counts: {
         supported: (claims || []).filter((c) => c.support === 'supported').length,
@@ -643,6 +1172,7 @@ export function normalizeDiagnostics(turn) {
       statusLabel: citationCheckText,
       tableVerificationText: citationTableText,
       droppedSourceIds: citationDropped,
+      dropped: citationCheck ? citationCheck.dropped : [],
       claims: citationCheck ? citationCheck.claims : null,
       raw: rawCitationCheck,
     },
@@ -667,6 +1197,36 @@ export function normalizeDiagnostics(turn) {
         '旧 verification 形状不变；新增 answer_status / claims / citation_check / json_status / request_count / qa_trace_id 缺失时显示"未返回"；qa_trace 全文不在产品界面展示',
     },
     errors,
+    w47: {
+      refusal,
+      evidenceLevel: evidenceLevelView,
+      inferenceOnly,
+      contextRoles: contextRolesView,
+      evidenceStatus: {
+        entries: evidenceStatusEntries,
+        missingCount: evidenceStatusMissing,
+        present: evidenceStatusEntries.length > 0,
+        summaryText: evidenceStatusEntries.length
+          ? evidenceStatusEntries.map((entry) => `${entry.label} × ${entry.count}`).join('；')
+          : '未返回',
+        note: '现有 evidence_status 分布（文字核验/视觉/OCR 等）；W4.7 证据强度看 evidence_level，上下文角色看 context_roles',
+      },
+      validClaims: {
+        present: validClaimsPresent,
+        agentUnavailable: validClaimsAgentUnavailable,
+        missing: !validClaimsPresent && !validClaimsAgentUnavailable,
+        items: validClaimItems,
+        counts: { valid: validClaimItems.length },
+        summaryText: validClaimsSummaryText,
+        emptyText: validClaimsEmptyText,
+        sourceIds: validClaimSourceIds,
+        knownSourceIds: validClaimSourcesKnown,
+        unknownSourceIds: validClaimSourcesUnknown,
+      },
+      unresolved: unresolvedView,
+      supplementaryRecall: supplementaryRecallView,
+      note: 'W4.7 冻结字段：refusal_reason（权威）优先，缺失才前端推导并标 derived；evidence_level 为证据强度，context_roles 为上下文角色；有效 claims 读 valid_claim_ids；supplementary_recall 为作答前补召回；Agent 链路 claims_available=false / evidence_level=null / context_roles=null / skipped 属如实语义。',
+    },
     raw: {
       retrieval,
       chunks,
@@ -675,7 +1235,19 @@ export function normalizeDiagnostics(turn) {
       sources: verifiedSources,
       dropped: droppedSources,
       answer_status: answerStatusRaw,
+      refusal_reason: rawRefusalReason || null,
       claims,
+      claims_available: claimsAvailableRaw,
+      valid_claim_ids: validClaimIdList,
+      evidence_level: rawEvidenceLevel === undefined ? null : rawEvidenceLevel,
+      inference_only: rawInferenceOnly === undefined ? null : Boolean(rawInferenceOnly),
+      supporting_excerpt: rawSupportingExcerpt,
+      unresolved_parts: rawUnresolvedParts,
+      question_parts: rawQuestionParts,
+      unresolved: unresolvedItems,
+      context_roles: contextRoleItems,
+      context_role_summary: rawRoleSummary ?? null,
+      supplementary_recall: supplementaryRecall,
       citation_check: rawCitationCheck,
       json_status: jsonStatus,
       request_count: requestCount,

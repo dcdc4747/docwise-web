@@ -171,6 +171,19 @@ export async function sendAgent(question, scope = {}) {
     jsonStatus: '',
     requestCount: null,
     qaTraceId: null,
+    // W4.7 冻结字段（缺省 undefined/null；Agent 投影的 null/false 为如实语义）
+    refusalReason: '',
+    claimsAvailable: null,
+    validClaimIds: null,
+    evidenceLevel: undefined,
+    inferenceOnly: false,
+    supportingExcerpt: '',
+    unresolvedParts: [],
+    questionParts: [],
+    unresolved: null,
+    contextRoles: undefined,
+    contextRoleSummary: undefined,
+    supplementaryRecall: null,
   })
   thread.messages.push(turn)
   thread.busy = true
@@ -254,6 +267,19 @@ export async function sendAgentStream(question, scope = {}) {
     jsonStatus: '',
     requestCount: null,
     qaTraceId: null,
+    // W4.7 冻结字段（缺省 undefined/null；Agent 投影的 null/false 为如实语义）
+    refusalReason: '',
+    claimsAvailable: null,
+    validClaimIds: null,
+    evidenceLevel: undefined,
+    inferenceOnly: false,
+    supportingExcerpt: '',
+    unresolvedParts: [],
+    questionParts: [],
+    unresolved: null,
+    contextRoles: undefined,
+    contextRoleSummary: undefined,
+    supplementaryRecall: null,
   })
   thread.messages.push(turn)
   thread.busy = true
@@ -383,6 +409,43 @@ function applyStage1Fields(turn, payload) {
   }
   if (typeof payload.qa_trace_id === 'string' && payload.qa_trace_id) {
     turn.qaTraceId = payload.qa_trace_id
+  }
+  // W4.7 冻结响应字段（只追加；用 in 判断保留 Agent 投影的 null/false 如实语义）
+  if (typeof payload.refusal_reason === 'string') {
+    turn.refusalReason = payload.refusal_reason
+  }
+  if (typeof payload.claims_available === 'boolean') {
+    turn.claimsAvailable = payload.claims_available
+  }
+  if (Array.isArray(payload.valid_claim_ids)) {
+    turn.validClaimIds = payload.valid_claim_ids
+  }
+  if ('evidence_level' in payload) {
+    turn.evidenceLevel = payload.evidence_level
+  }
+  if (typeof payload.inference_only === 'boolean') {
+    turn.inferenceOnly = payload.inference_only
+  }
+  if (typeof payload.supporting_excerpt === 'string') {
+    turn.supportingExcerpt = payload.supporting_excerpt
+  }
+  if (Array.isArray(payload.unresolved_parts)) {
+    turn.unresolvedParts = payload.unresolved_parts
+  }
+  if (Array.isArray(payload.question_parts)) {
+    turn.questionParts = payload.question_parts
+  }
+  if (Array.isArray(payload.unresolved)) {
+    turn.unresolved = payload.unresolved
+  }
+  if ('context_roles' in payload) {
+    turn.contextRoles = payload.context_roles
+  }
+  if ('context_role_summary' in payload) {
+    turn.contextRoleSummary = payload.context_role_summary
+  }
+  if ('supplementary_recall' in payload) {
+    turn.supplementaryRecall = payload.supplementary_recall
   }
 }
 

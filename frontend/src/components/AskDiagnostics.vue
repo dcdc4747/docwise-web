@@ -215,8 +215,20 @@
               </dd>
             </div>
           </dl>
+          <ul
+            v-if="view.citationCheck.dropped.length"
+            class="ask-diag-errors"
+            data-role="diag-citation-dropped-detail"
+          >
+            <li v-for="(item, idx) in view.citationCheck.dropped" :key="'cdd' + idx">
+              {{ item.sourceId }}（reason={{ item.reason || '未给' }}，from={{ item.from || '未给' }}）
+            </li>
+          </ul>
           <p class="ask-diag-meta" data-role="diag-claims-summary">
             <template v-if="!view.claims.present">claims：未返回</template>
+            <template v-else-if="view.claims.agentUnavailable">
+              claims：Agent 链路不产出结构化 claims（claims_available=false，仅 /ask 提供）
+            </template>
             <template v-else>
               claims：{{ view.claims.items.length }} 条 · 已支持 {{ view.claims.counts.supported }} ·
               弱支持 {{ view.claims.counts.weak }} · 不支持 {{ view.claims.counts.unsupported }}
@@ -224,6 +236,9 @@
           </p>
           <p v-if="!view.claims.present" class="ask-diag-muted" data-role="diag-claims-empty">
             响应未返回 claims[]（旧响应或未启用结构化答案）。
+          </p>
+          <p v-else-if="view.claims.agentUnavailable" class="ask-diag-muted" data-role="diag-claims-empty">
+            Agent 链路不产出结构化 claims（claims_available=false，仅 /ask 提供）；不显示为 0 条。
           </p>
           <p v-else-if="!view.claims.items.length" class="ask-diag-muted" data-role="diag-claims-empty">
             claims 为空（0 条）。
@@ -243,6 +258,11 @@
                   :class="'claim-support-' + (claim.support || 'missing')"
                   data-role="diag-claim-support"
                 >{{ claim.supportLabel }}</span>
+                <span
+                  v-if="claim.evidenceLevel"
+                  class="ask-diag-chip"
+                  data-role="diag-claim-evidence-level"
+                >{{ claim.evidenceLevelLabel }}</span>
               </div>
               <p class="ask-diag-claim-text" data-role="diag-claim-text">
                 {{ claim.text || '未返回 claim 文本' }}
@@ -263,6 +283,204 @@
               </p>
             </li>
           </ol>
+        </section>
+
+        <section class="ask-diag-sec" aria-label="W4.7 拒答与证据诊断" data-role="diag-w47">
+          <h5 class="ask-diag-h">W4.7 拒答原因 / 证据强度 / 上下文角色 / 有效 claims / unresolved / 作答前补召回</h5>
+          <dl class="ask-diag-grid">
+            <div>
+              <dt>拒答原因（refusal_reason）</dt>
+              <dd data-role="diag-refusal-reason">{{ view.w47.refusal.label }}</dd>
+            </div>
+            <div>
+              <dt>证据强度（evidence_level）</dt>
+              <dd data-role="diag-evidence-level">{{ view.w47.evidenceLevel.text }}</dd>
+            </div>
+            <div>
+              <dt>有效 claims（valid_claim_ids）</dt>
+              <dd data-role="diag-valid-claims">{{ view.w47.validClaims.summaryText }}</dd>
+            </div>
+            <div>
+              <dt>unresolved（未解决项）</dt>
+              <dd data-role="diag-unresolved">{{ view.w47.unresolved.text }}</dd>
+            </div>
+            <div>
+              <dt>作答前补召回（supplementary_recall）</dt>
+              <dd data-role="diag-supplementary-recall">{{ view.w47.supplementaryRecall.summaryText }}</dd>
+            </div>
+          </dl>
+          <p class="ask-diag-muted" data-role="diag-refusal-detail">{{ view.w47.refusal.detail }}</p>
+          <p class="ask-diag-muted" data-role="diag-evidence-level-note">{{ view.w47.evidenceLevel.note }}</p>
+          <p v-if="view.w47.inferenceOnly" class="ask-diag-muted" data-role="diag-inference-only">
+            仅弱支持（inference_only=true）：答案属推断，需对照原文。
+          </p>
+
+          <div class="ask-diag-roles" data-role="diag-context-roles">
+            <p class="ask-diag-meta">
+              <strong>上下文角色（context_roles）：</strong>
+              <span data-role="diag-context-role-summary">{{ view.w47.contextRoles.text }}</span>
+            </p>
+            <p
+              v-if="view.w47.contextRoles.present && view.w47.contextRoles.items.length"
+              class="ask-diag-meta"
+              data-role="diag-context-role-chips"
+            >
+              <span
+                v-for="entry in view.w47.contextRoles.summaryEntries"
+                :key="entry.role"
+                class="ask-diag-chip"
+                :data-role="entry.role"
+              >{{ entry.label }} × {{ entry.count }}</span>
+            </p>
+            <ol
+              v-if="view.w47.contextRoles.items.length"
+              class="ask-diag-claims"
+              data-role="diag-context-role-list"
+            >
+              <li
+                v-for="(item, idx) in view.w47.contextRoles.items"
+                :key="'role-' + (item.sourceId || idx)"
+                class="ask-diag-claim"
+                data-role="diag-context-role"
+              >
+                <div class="ask-diag-claim-head">
+                  <span class="ask-diag-chip" data-role="diag-context-role-source">{{ item.sourceId || '无来源 ID' }}</span>
+                  <span class="ask-diag-chip">{{ item.roleLabel }}（{{ item.role || '未标注' }}）</span>
+                  <span v-if="item.relation" class="ask-diag-chip">relation={{ item.relation }}</span>
+                  <span v-if="item.chars !== null" class="ask-diag-chip">{{ item.chars }} 字</span>
+                  <span v-if="item.truncated" class="ask-diag-chip">已截断</span>
+                </div>
+                <p v-if="item.reasons.length" class="ask-diag-muted">
+                  reasons：{{ item.reasons.join('、') }}
+                </p>
+              </li>
+            </ol>
+          </div>
+
+          <p class="ask-diag-meta" data-role="diag-evidence-status">
+            <strong>现有 evidence_status 分布：</strong>
+            <template v-if="view.w47.evidenceStatus.present">
+              <span
+                v-for="entry in view.w47.evidenceStatus.entries"
+                :key="entry.status"
+                class="ask-diag-chip"
+                :data-status="entry.status"
+              >{{ entry.label }} × {{ entry.count }}</span>
+            </template>
+            <span v-else class="ask-diag-muted">未返回</span>
+          </p>
+          <p class="ask-diag-muted" data-role="diag-evidence-status-note">{{ view.w47.evidenceStatus.note }}</p>
+
+          <template v-if="view.w47.validClaims.present">
+            <p
+              v-if="view.w47.validClaims.sourceIds.length"
+              class="ask-diag-meta"
+              data-role="diag-valid-claim-sources"
+            >
+              <span>有效 claim 引用来源：</span>
+              <span
+                v-for="id in view.w47.validClaims.sourceIds"
+                :key="'vc' + id"
+                class="ask-diag-chip"
+              >{{ id }}</span>
+              <span v-if="view.w47.validClaims.unknownSourceIds.length" class="ask-diag-muted">
+                其中不在候选列表：{{ view.w47.validClaims.unknownSourceIds.join('、') }}
+              </span>
+            </p>
+            <p v-if="!view.w47.validClaims.items.length" class="ask-diag-muted" data-role="diag-valid-claims-empty">
+              {{ view.w47.validClaims.emptyText }}
+            </p>
+            <ol v-else class="ask-diag-claims">
+              <li
+                v-for="(claim, idx) in view.w47.validClaims.items"
+                :key="'valid-' + (claim.claimId || idx)"
+                class="ask-diag-claim"
+                data-role="diag-valid-claim"
+              >
+                <div class="ask-diag-claim-head">
+                  <strong>{{ claim.claimId || `claim ${idx + 1}` }}</strong>
+                  <span v-if="claim.evidenceLevel" class="ask-diag-chip">
+                    {{ claim.evidenceLevelLabel }}
+                  </span>
+                </div>
+                <p class="ask-diag-claim-text">
+                  {{ claim.text || '未返回 claim 文本' }}
+                </p>
+              </li>
+            </ol>
+          </template>
+          <p v-else class="ask-diag-muted" data-role="diag-valid-claims-empty">
+            {{ view.w47.validClaims.emptyText }}
+          </p>
+
+          <ul
+            v-if="view.w47.unresolved.items.length"
+            class="ask-diag-claims"
+            data-role="diag-unresolved-list"
+          >
+            <li
+              v-for="(item, idx) in view.w47.unresolved.items"
+              :key="'unresolved-' + idx"
+              class="ask-diag-claim"
+              data-role="diag-unresolved-item"
+              :data-kind="item.kind"
+              :data-reason="item.reason"
+            >
+              <div class="ask-diag-claim-head">
+                <span class="ask-diag-chip">{{ item.kindLabel }}（{{ item.kind }}）</span>
+                <span class="ask-diag-chip">{{ item.reasonLabel }}</span>
+              </div>
+              <p class="ask-diag-claim-text">{{ item.value || '未返回内容' }}</p>
+            </li>
+          </ul>
+
+          <dl
+            v-if="view.w47.supplementaryRecall.present"
+            class="ask-diag-grid"
+            data-role="diag-supplementary-recall-detail"
+          >
+            <div>
+              <dt>attempted</dt>
+              <dd>{{ view.w47.supplementaryRecall.attempted ? '是' : '否' }}</dd>
+            </div>
+            <div>
+              <dt>trigger</dt>
+              <dd>{{ view.w47.supplementaryRecall.triggerLabel }}（{{ view.w47.supplementaryRecall.trigger || 'null' }}）</dd>
+            </div>
+            <div>
+              <dt>before</dt>
+              <dd>
+                {{ view.w47.supplementaryRecall.before.hits ?? '—' }} 命中 ·
+                {{ view.w47.supplementaryRecall.before.contextChars ?? '—' }} 字
+                <template v-if="view.w47.supplementaryRecall.before.sourceIds.length">
+                  · {{ view.w47.supplementaryRecall.before.sourceIds.join('、') }}
+                </template>
+              </dd>
+            </div>
+            <div>
+              <dt>after</dt>
+              <dd>
+                {{ view.w47.supplementaryRecall.after.hits ?? '—' }} 命中 ·
+                {{ view.w47.supplementaryRecall.after.contextChars ?? '—' }} 字
+                <template v-if="view.w47.supplementaryRecall.after.addedSourceIds.length">
+                  · 新增：{{ view.w47.supplementaryRecall.after.addedSourceIds.join('、') }}
+                </template>
+              </dd>
+            </div>
+            <div>
+              <dt>outcome</dt>
+              <dd>{{ view.w47.supplementaryRecall.outcomeLabel }}（{{ view.w47.supplementaryRecall.outcome || '未返回' }}）</dd>
+            </div>
+            <div>
+              <dt>reason</dt>
+              <dd>
+                {{ view.w47.supplementaryRecall.reason || '无' }}
+                <template v-if="view.w47.supplementaryRecall.reasonLabel">（{{ view.w47.supplementaryRecall.reasonLabel }}）</template>
+              </dd>
+            </div>
+          </dl>
+
+          <p class="ask-diag-muted" data-role="diag-w47-note">{{ view.w47.note }}</p>
         </section>
 
         <section class="ask-diag-sec" aria-label="JSON 与结构化状态" data-role="diag-json">
