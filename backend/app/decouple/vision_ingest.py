@@ -16,6 +16,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 from sqlalchemy import select
@@ -158,6 +159,7 @@ def ingest_vision_region(
     parent_table_key: str | None = None,
     artifact: ParseArtifact | None = None,
     commit: bool = True,
+    before_persist: Callable[[], bool] | None = None,
 ) -> dict[str, Any]:
     """视觉补读单区域 → 草稿落库（幂等）；失败如实降级不落库、不抛 500。
 
@@ -172,7 +174,10 @@ def ingest_vision_region(
     - `parent_table_key`：视觉表作为某根表的续表/分区时传入，落库时沿父表继承
       根表表头（`persist_vision_drafts` → `resolve_header_rows`，取不到保持 `[]`）；
     - `artifact`：可选直接传入 `ParseArtifact`（免查库）；`commit=False` 时只 flush
-      不提交，由调用方决定事务。
+      不提交，由调用方决定事务；
+    - `before_persist`：可选回调（W3 视觉 worker 取消检查用）；在视觉补读完成、
+      落库前调用，返回 False（或抛异常）→ 不落库、返回 `status="cancelled"` 的降级结果
+      （不写草稿、不伪造证据）。
     """
     doc_id = int(document_id)
     pid = int(parse_artifact_id)
@@ -263,6 +268,21 @@ def ingest_vision_region(
         _reuse_existing_table_header(
             db, table, document_id=doc_id, parse_artifact_id=pid
         )
+
+    # 5.5) 落库前取消检查（W3 视觉 worker）：不允许时不落库、返回 cancelled 降级
+    if before_persist is not None:
+        try:
+            allowed = bool(before_persist())
+        except Exception:  # noqa: BLE001 - 检查失败按不可落库处理
+            allowed = False
+        if not allowed:
+            return _degraded(
+                status="cancelled",
+                document_id=doc_id,
+                parse_artifact_id=pid,
+                warnings=["视觉补读任务已取消，落库前检查未通过；未落库（不伪造证据）"],
+                vision=out.vision,
+            )
 
     # 6) 落库（B 的幂等写入路径；失败回滚并降级，不抛 500）
     try:
