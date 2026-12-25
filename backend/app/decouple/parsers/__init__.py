@@ -17,6 +17,7 @@ from __future__ import annotations
 from ..contracts import Document, ParseArtifact, ParseOptions
 from .base import Parser, ParserError
 from .docling_parser import DoclingParser
+from .docx_parser import DocxParser
 from .evidence_draft import (
     EvidenceDraft,
     VisionDraftResult,
@@ -64,6 +65,7 @@ from .vision_parser import VisionParser
 
 PARSER_CLASSES: dict[str, type] = {
     "pymupdf": PyMuPDFParser,
+    "docx": DocxParser,
     "ocr": OcrParser,
     "docling": DoclingParser,
     "mineru": MinerUParser,
@@ -101,6 +103,7 @@ def parse_document(
 __all__ = [
     "PARSER_CLASSES",
     "DoclingParser",
+    "DocxParser",
     "EvidenceDraft",
     "MinerUParser",
     "OcrParser",
