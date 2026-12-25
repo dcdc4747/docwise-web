@@ -44,7 +44,7 @@ from .routers.tasks import router as tasks_router
 from .routers.vision import router as vision_router
 from .routers.vision_jobs import router as vision_jobs_router
 from .timeutil import utc_now
-from .worker import TaskEventBus, TranslationWorker
+from .worker import TaskEventBus, TranslationWorker, VisionWorkerRuntime
 
 setup_logging()
 logger = logging.getLogger(__name__)
@@ -227,7 +227,11 @@ async def lifespan(app: FastAPI):
     app.state.event_bus = TaskEventBus()
     app.state.worker = TranslationWorker(app.state.event_bus)
     await app.state.worker.start()
+    # WeKnora v2 视觉补读 worker（默认关闭；双开关同 true 才起后台线程，不阻塞启动）
+    app.state.vision_worker = VisionWorkerRuntime()
+    app.state.vision_worker.start()
     yield
+    app.state.vision_worker.stop()
     await app.state.worker.stop()
 
 

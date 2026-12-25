@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
+import threading
 import time
 from pathlib import Path
 
@@ -817,3 +818,76 @@ class TranslationWorker:
 
         if self._decouple_enabled():
             self._record_decouple_terminal(task_id, "已取消", cancelled=True)
+
+
+class VisionWorkerRuntime:
+    """WeKnora v2 视觉补读 worker 的生命周期管理（A-W3 接线；默认关闭）。
+
+    仅当 `docwise_weknora_v2_enabled` 与 `docwise_weknora_vision_worker_enabled`
+    同时为 true 时才启动后台轮询线程；任一为 false 时 `start()` 直接返回 False
+    （不建线程、不阻塞启动）。重复 `start()` 有防护，`stop()` 幂等且优雅退出。
+    """
+
+    def __init__(self, *, poll_interval: float = 2.0, lease_seconds: int = 120) -> None:
+        self._poll_interval = poll_interval
+        self._lease_seconds = lease_seconds
+        self._lock = threading.Lock()
+        self._thread: threading.Thread | None = None
+        self._stop_event: threading.Event | None = None
+
+    @staticmethod
+    def _enabled() -> bool:
+        from .config import settings
+
+        return bool(
+            getattr(settings, "docwise_weknora_v2_enabled", False)
+            and getattr(settings, "docwise_weknora_vision_worker_enabled", False)
+        )
+
+    @property
+    def running(self) -> bool:
+        thread = self._thread
+        return bool(thread is not None and thread.is_alive())
+
+    def start(self) -> bool:
+        """按开关启动轮询线程；已启动或开关关闭返回 False。"""
+        with self._lock:
+            if self._thread is not None and self._thread.is_alive():
+                return False
+            if not self._enabled():
+                return False
+            try:
+                from .decouple.vision_worker import VisionIngestWorker
+
+                worker = VisionIngestWorker(
+                    poll_interval=self._poll_interval,
+                    lease_seconds=self._lease_seconds,
+                )
+                stop_event = threading.Event()
+                thread = threading.Thread(
+                    target=worker.poll_forever,
+                    kwargs={"stop_event": stop_event},
+                    name="weknora-vision-ingest-worker",
+                    daemon=True,
+                )
+                thread.start()
+            except Exception:  # noqa: BLE001 - 启动失败不能拖垮主服务
+                logger.exception("视觉补读 worker 启动失败（忽略，不影响主服务）")
+                return False
+            self._stop_event = stop_event
+            self._thread = thread
+            logger.info("视觉补读 worker 已启动（轮询间隔 %.1fs）", self._poll_interval)
+            return True
+
+    def stop(self, timeout: float = 5.0) -> None:
+        """通知轮询线程退出并等待收敛（幂等）。"""
+        with self._lock:
+            thread, stop_event = self._thread, self._stop_event
+            self._thread = None
+            self._stop_event = None
+        if stop_event is not None:
+            stop_event.set()
+        if thread is not None and thread.is_alive():
+            thread.join(timeout=timeout)
+            if thread.is_alive():
+                logger.warning("视觉补读 worker 未在 %.1fs 内退出", timeout)
