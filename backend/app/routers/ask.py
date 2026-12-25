@@ -14,13 +14,22 @@ import logging
 import re
 import time
 from sqlite3 import OperationalError
+from types import SimpleNamespace
+from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
-from ..decouple import citation_check
+from ..decouple import answer_validation, citation_check, qa_trace
+from ..decouple import query_analysis as query_analysis_lib
+from ..decouple.adapters import api_adapter
+from ..decouple.context_packer import (
+    ContextPacker,
+    DbRelationResolver,
+    NullRelationResolver,
+)
 from ..deps import get_current_user, get_db, load_owned_task, settings
 from ..ledger import record_ask
 from ..llm import answer_question
@@ -47,6 +56,8 @@ class AskRequest(BaseModel):
     # 提问锚点：用户在阅读区划词选中的段落（形态：提问锚点与出处是同一个坐标系）。
     # 只接受本任务里真实存在的块——块编号跨任务会重名，不校验就会拿别篇文献的段当锚点。
     focus_block_ids: list[str] = Field(default_factory=list, max_length=20)
+    # W4.6：为 true 时响应内联 qa_trace（仅所有者；诊断用，不改变旧字段）
+    debug: bool = False
 
 
 def _query_tokens(question: str) -> list[str]:
@@ -212,12 +223,17 @@ def _call_answer_question(
     question: str,
     *,
     memory_hint: str = "",
+    return_meta: bool = False,
     **focus_kwargs,
 ) -> dict:
     """调 DeepSeek 问答；Provider 失败统一映射为中文 503，不把异常栈/Key 抛给前端。"""
     try:
         return answer_question(
-            items, question, memory_hint=memory_hint, **focus_kwargs
+            items,
+            question,
+            memory_hint=memory_hint,
+            return_meta=return_meta,
+            **focus_kwargs,
         )
     except ProviderError as exc:
         logger.warning(
@@ -241,6 +257,9 @@ def _finish_ask(
     retrieval: dict | None = None,
     block_info: dict | None = None,
     append: dict | None = None,
+    structured: dict | None = None,
+    qa_trace_obj: dict | None = None,
+    debug: bool = False,
 ) -> dict:
     """问答收尾：**落一条台账**（N15 的服务端写入路径），再按契约形状返回。
 
@@ -270,7 +289,322 @@ def _finish_ask(
         payload["verification"] = verification
     if append:
         payload.update(append)
+    if structured is not None:
+        structured = answer_validation.apply_table_verification(
+            structured, verification
+        )
+        payload.update(structured)
+    if debug and qa_trace_obj is not None:
+        payload["qa_trace"] = qa_trace_obj
     return payload
+
+
+def _answer_direct_text(hit, block_by_id: dict | None) -> str:
+    """直接证据文本：legacy 旧块沿用 `translated or text` + 布局标注；
+    v2 命中用 hit.text。"""
+    if not str(getattr(hit, "parent_text", "") or "").strip():
+        block = None
+        legacy_id = getattr(hit, "legacy_block_id", None)
+        if legacy_id and block_by_id:
+            block = block_by_id.get(legacy_id)
+        if block is not None:
+            raw = getattr(block, "translated", None) or getattr(block, "text", None)
+            text = str(raw or "").strip() or str(
+                getattr(hit, "text", None) or ""
+            ).strip()
+            return _annotate_text(text, getattr(block, "layout", None))
+        text = str(getattr(hit, "text", None) or "").strip()
+        if getattr(hit, "chunk_type", None) == "table" and getattr(
+            hit, "table_number", None
+        ):
+            return f"【Table {hit.table_number} 表体】\n{text}"
+        return text
+    return str(getattr(hit, "text", None) or "").strip()
+
+
+def _pack_from_items(
+    items: list[tuple[str, str]],
+    question: str,
+    qa: dict,
+    focus_ids: list[str],
+    *,
+    budget_chars: int | None = None,
+):
+    """把已选定的 (block_id, text) 列表装进 ContextPack（保持顺序与文本不变）。"""
+    hits = [
+        SimpleNamespace(
+            legacy_block_id=bid,
+            chunk_key=bid,
+            text=text,
+            page=None,
+            chunk_type="paragraph",
+            chunk_level="paragraph",
+            parent_text=None,
+            parent_chunk_key=None,
+            protected_kinds=[],
+            table_key=None,
+        )
+        for bid, text in items
+    ]
+    budget = int(
+        budget_chars
+        if budget_chars is not None
+        else getattr(settings, "docwise_qa_context_max_chars", 12000)
+    )
+    return ContextPacker().pack(
+        question=question,
+        hits=hits,
+        query_analysis=qa,
+        relation_resolver=NullRelationResolver(),
+        focus_block_ids=focus_ids,
+        known_source_ids={bid for bid, _ in items},
+        budget_chars=budget,
+        max_item_chars=int(
+            getattr(settings, "docwise_qa_context_item_max_chars", 4000)
+        ),
+        max_relations=0,
+    )
+
+
+def _pack_from_decoupled(
+    *,
+    db: Session,
+    task_id: int,
+    question: str,
+    qa: dict,
+    result,
+    focus_ids: list[str],
+    items: list[tuple[str, str]],
+    block_by_id: dict | None,
+):
+    document_id = None
+    try:
+        document_id = api_adapter.resolve_document_id(db, task_id)
+    except Exception:  # noqa: BLE001 - 无文档映射时退回空关系解析
+        document_id = None
+    resolver = (
+        DbRelationResolver(db, document_id)
+        if document_id is not None
+        else NullRelationResolver()
+    )
+    focus_set = {str(item) for item in (focus_ids or []) if str(item)}
+    focus_texts = {bid: txt for bid, txt in items if bid in focus_set}
+    known: set[str] = {bid for bid, _ in items}
+    pack_hits: list[Any] = []
+    for hit in result.items or []:
+        sid = api_adapter.source_id_of(hit)
+        parent_text = str(getattr(hit, "parent_text", None) or "").strip()
+        text = _answer_direct_text(hit, block_by_id)
+        if parent_text:
+            # 兼容 §16.2：父块上下文已按规则并入该证据文本（不重复再加父块），
+            # 出处 id 仍为原 hit；避免父块重复淹没子块并保持 source_id 可引用。
+            composed = api_adapter.compose_hit_context(hit).strip()
+            if composed:
+                text = composed
+        if sid:
+            known.add(sid)
+        chunk_key = getattr(hit, "chunk_key", None)
+        if chunk_key:
+            known.add(str(chunk_key))
+        parent_key = getattr(hit, "parent_chunk_key", None)
+        if parent_key:
+            known.add(str(parent_key))
+        pack_hits.append(
+            SimpleNamespace(
+                legacy_block_id=getattr(hit, "legacy_block_id", None),
+                chunk_key=chunk_key,
+                text=text,
+                markdown=getattr(hit, "markdown", None),
+                page=getattr(hit, "page", None),
+                chunk_type=getattr(hit, "chunk_type", None),
+                chunk_level=getattr(hit, "chunk_level", None),
+                parent_text=None,
+                parent_chunk_key=parent_key,
+                protected_kinds=list(getattr(hit, "protected_kinds", None) or []),
+                table_key=getattr(hit, "table_key", None),
+            )
+        )
+    return ContextPacker().pack(
+        question=question,
+        hits=pack_hits,
+        query_analysis=qa,
+        relation_resolver=resolver,
+        focus_block_ids=focus_ids,
+        focus_texts=focus_texts,
+        known_source_ids=known,
+        budget_chars=int(getattr(settings, "docwise_qa_context_max_chars", 12000)),
+        max_item_chars=int(
+            getattr(settings, "docwise_qa_context_item_max_chars", 4000)
+        ),
+        max_relations=int(
+            getattr(settings, "docwise_qa_context_max_relations", 6)
+        ),
+    )
+
+
+def _retrieval_trace_dict(result) -> dict:
+    candidates = []
+    for rank, hit in enumerate(list(getattr(result, "items", None) or []), start=1):
+        candidates.append(
+            {
+                "rank": rank,
+                "source_id": api_adapter.source_id_of(hit),
+                "chunk_key": getattr(hit, "chunk_key", None),
+                "page": getattr(hit, "page", None),
+                "chunk_type": getattr(hit, "chunk_type", None),
+                "chunk_level": getattr(hit, "chunk_level", None),
+                "scores": dict(getattr(hit, "scores", None) or {}),
+                "ranks": dict(getattr(hit, "ranks", None) or {}),
+                "flags": list(getattr(hit, "flags", None) or []),
+                "evidence_key": getattr(hit, "evidence_key", None),
+                "table_key": getattr(hit, "table_key", None),
+            }
+        )
+    return {
+        "requested": getattr(result, "requested", None),
+        "used": getattr(result, "used", None),
+        "degraded": bool(getattr(result, "degraded", False)),
+        "fallback_reason": getattr(result, "fallback_reason", None),
+        "generation": getattr(result, "generation", None),
+        "chunker_version": getattr(result, "chunker_version", None),
+        "stages": list(getattr(result, "stages", None) or []),
+        "candidates": candidates,
+        "error": getattr(result, "error", None),
+    }
+
+
+def _no_hit_structured() -> dict:
+    return {
+        "answer_status": "no_hit",
+        "claims": [],
+        "citation_check": {
+            "status": "no_claim",
+            "claims": [],
+            "table_verification": None,
+            "dropped_source_ids": [],
+        },
+        "json_status": None,
+        "request_count": 0,
+        "qa_trace_id": None,
+    }
+
+
+def _run_answer(
+    *,
+    user: User,
+    task_id: int,
+    question: str,
+    mode: str,
+    pack,
+    retrieval_info: dict | None,
+    hint: str,
+    focus_kwargs: dict,
+    block_info: dict | None,
+    focus_ids: list[str],
+    debug: bool,
+    retrieval_trace: dict | None = None,
+    append: dict | None = None,
+    known_ids: set[str] | None = None,
+    memory_hint_chars: int = 0,
+) -> dict:
+    """统一问答收口：调模型（结构化 meta）→ 引用支持校验 → trace → 旧字段兼容。"""
+    started = time.perf_counter()
+    qa = query_analysis_lib.analyze_query(question, focus_block_ids=focus_ids)
+    items = pack.items()
+    result = _call_answer_question(
+        items, question, memory_hint=hint, return_meta=True, **focus_kwargs
+    )
+    is_structured = isinstance(result, dict) and (
+        "json_status" in result or "answer_status" in result
+    )
+    if not is_structured:
+        known = known_ids if known_ids is not None else {bid for bid, _ in items}
+        return _finish_ask(
+            user=user,
+            task_id=task_id,
+            question=question,
+            answer=result["answer"],
+            source_ids=_keep_known_sources(
+                list(result.get("source_block_ids") or []), known
+            ),
+            mode=mode,
+            retrieval=retrieval_info,
+            block_info=block_info,
+            append=append,
+        )
+    json_status = str(result.get("json_status") or "ok")
+    request_count = int(result.get("request_count", 0) or 0)
+    repair_attempts = int(result.get("repair_attempts", 0) or 0)
+    raw_output = str(result.get("raw_output") or "")
+    json_mode = bool(result.get("json_mode", True))
+    validation = answer_validation.build_structured_payload(
+        question=question,
+        result=result,
+        context_sources=pack.text_by_source(),
+        json_status=json_status,
+        request_count=request_count,
+        repair_attempts=repair_attempts,
+        raw_output=raw_output,
+        json_mode=json_mode,
+    )
+    answer_text = str(result.get("answer") or validation.get("answer") or "")
+    source_ids = list(validation.get("source_ids") or [])
+    if known_ids is not None:
+        # 旧 API 语义：source_block_ids 只保留本任务真实块（补充块/父块键不进顶层出处）
+        source_ids = _keep_known_sources(source_ids, known_ids)
+    claims = list(validation.get("claims") or [])
+    citation = dict(validation.get("citation_check") or {})
+    answer_status = str(validation.get("answer_status") or "answered")
+    latency_ms = int((time.perf_counter() - started) * 1000)
+    trace = qa_trace.build_trace(
+        task_id=task_id,
+        question=question,
+        mode=mode,
+        query_analysis=qa,
+        retrieval=retrieval_trace if retrieval_trace is not None else retrieval_info,
+        context_pack=pack.to_dict(),
+        context_text=pack.labeled_context(),
+        source_ids=list(pack.source_ids),
+        model_meta={
+            "answer_model": settings.deepseek_model or "deepseek-flash",
+            "json_mode": json_mode,
+            "repair_attempts": repair_attempts,
+            "request_count": request_count,
+            "json_status": json_status,
+            "raw_output": raw_output,
+            "provider_error": result.get("error_code"),
+        },
+        answer=answer_text,
+        answer_status=answer_status,
+        claims=claims,
+        citation_check=citation,
+        latency_ms=latency_ms,
+        error_code=result.get("error_code"),
+        memory_hint_chars=memory_hint_chars,
+    )
+    qa_trace.record_trace(trace)
+    structured = {
+        "answer_status": answer_status,
+        "claims": claims,
+        "citation_check": citation,
+        "json_status": json_status,
+        "request_count": request_count,
+        **qa_trace.trace_response_fields(trace, debug=debug),
+    }
+    return _finish_ask(
+        user=user,
+        task_id=task_id,
+        question=question,
+        answer=answer_text,
+        source_ids=source_ids,
+        mode=mode,
+        retrieval=retrieval_info,
+        block_info=block_info,
+        append=append,
+        structured=structured,
+        qa_trace_obj=trace,
+        debug=debug,
+    )
 
 
 def _hybrid_retrieval_info(
@@ -304,6 +638,7 @@ def _ask_hybrid_fallback(
     reason: str,
     block_by_id: dict | None = None,
     block_info: dict | None = None,
+    debug: bool = False,
 ) -> dict:
     """混合检索内部异常 → 降级走旧 FTS5 路径；FTS 也异常 → 诚实无命中。"""
     started = time.perf_counter()
@@ -335,6 +670,7 @@ def _ask_hybrid_fallback(
                 ],
                 error="fts_unavailable",
             ),
+            structured=_no_hit_structured(),
         )
     elapsed = round((time.perf_counter() - started) * 1000.0, 2)
     retrieval_info = _hybrid_retrieval_info(
@@ -356,6 +692,7 @@ def _ask_hybrid_fallback(
             mode="fts",
             called_model=False,
             retrieval=retrieval_info,
+            structured=_no_hit_structured(),
         )
     if block_by_id:
         hits = [
@@ -372,18 +709,23 @@ def _ask_hybrid_fallback(
         row for row in items if row[0] in focus_ids and row[0] not in hit_ids
     ]
     hits = anchor_rows + hits
-    result = _call_answer_question(hits, question, memory_hint=hint, **focus_kwargs)
-    return _finish_ask(
+    qa = query_analysis_lib.analyze_query(question, focus_block_ids=focus_ids)
+    pack = _pack_from_items(hits, question, qa, focus_ids)
+    return _run_answer(
         user=user,
         task_id=task_id,
         question=question,
-        answer=result["answer"],
-        source_ids=_keep_known_sources(
-            result["source_block_ids"], {block_id for block_id, _ in hits}
-        ),
         mode="fts",
-        retrieval=retrieval_info,
+        pack=pack,
+        retrieval_info=retrieval_info,
+        hint=hint,
+        focus_kwargs=focus_kwargs,
         block_info=block_info,
+        focus_ids=focus_ids,
+        debug=debug,
+        retrieval_trace=retrieval_info,
+        known_ids={block_id for block_id, _ in hits},
+        memory_hint_chars=len(hint or ""),
     )
 
 
@@ -399,6 +741,7 @@ def _ask_hybrid(
     hint: str,
     block_by_id: dict | None = None,
     block_info: dict | None = None,
+    debug: bool = False,
 ) -> dict:
     """混合检索问答路径（开关开启时，超全量阈值走这里）。"""
     try:
@@ -423,6 +766,7 @@ def _ask_hybrid(
             reason="hybrid_unavailable",
             block_by_id=block_by_id,
             block_info=block_info,
+            debug=debug,
         )
 
     retrieval_info = result.public_dict()
@@ -441,6 +785,7 @@ def _ask_hybrid(
             mode="fts",
             called_model=False,
             retrieval=retrieval_info,
+            structured=_no_hit_structured(),
         )
     # 锚点必须真的进上下文（与旧 FTS 路径同一口径）
     hit_ids = {block_id for block_id, _ in hits}
@@ -448,21 +793,24 @@ def _ask_hybrid(
         row for row in items if row[0] in focus_ids and row[0] not in hit_ids
     ]
     hits = anchor_rows + hits
-    result_answer = _call_answer_question(
-        hits, question, memory_hint=hint, **focus_kwargs
-    )
+    qa = query_analysis_lib.analyze_query(question, focus_block_ids=focus_ids)
+    pack = _pack_from_items(hits, question, qa, focus_ids)
     mode = "hybrid" if result.used in {"hybrid_rerank", "hybrid_rrf"} else "fts"
-    return _finish_ask(
+    return _run_answer(
         user=user,
         task_id=task_id,
         question=question,
-        answer=result_answer["answer"],
-        source_ids=_keep_known_sources(
-            result_answer["source_block_ids"], {block_id for block_id, _ in hits}
-        ),
         mode=mode,
-        retrieval=retrieval_info,
+        pack=pack,
+        retrieval_info=retrieval_info,
+        hint=hint,
+        focus_kwargs=focus_kwargs,
         block_info=block_info,
+        focus_ids=focus_ids,
+        debug=debug,
+        retrieval_trace=retrieval_info,
+        known_ids={block_id for block_id, _ in hits},
+        memory_hint_chars=len(hint or ""),
     )
 
 
@@ -478,6 +826,7 @@ def _ask_fts_legacy(
     hint: str,
     block_by_id: dict | None = None,
     block_info: dict | None = None,
+    debug: bool = False,
 ) -> dict:
     """旧 FTS5 路径（默认现网行为；解耦路径异常时也回落到这里）。"""
     hits = _fts_search(db, task_id, question)
@@ -501,6 +850,7 @@ def _ask_fts_legacy(
             source_ids=[],
             mode="fts",
             called_model=False,
+            structured=_no_hit_structured(),
         )
     # 锚点必须真的进上下文：用户明确指着这一段问，检索没召回就补进来
     # （否则"锚点"只是一句空话）
@@ -509,17 +859,22 @@ def _ask_fts_legacy(
         row for row in items if row[0] in focus_ids and row[0] not in hit_ids
     ]
     hits = anchor_rows + hits
-    result = _call_answer_question(hits, question, memory_hint=hint, **focus_kwargs)
-    return _finish_ask(
+    qa = query_analysis_lib.analyze_query(question, focus_block_ids=focus_ids)
+    pack = _pack_from_items(hits, question, qa, focus_ids)
+    return _run_answer(
         user=user,
         task_id=task_id,
         question=question,
-        answer=result["answer"],
-        source_ids=_keep_known_sources(
-            result["source_block_ids"], {block_id for block_id, _ in hits}
-        ),
         mode="fts",
+        pack=pack,
+        retrieval_info=None,
+        hint=hint,
+        focus_kwargs=focus_kwargs,
         block_info=block_info,
+        focus_ids=focus_ids,
+        debug=debug,
+        known_ids={block_id for block_id, _ in hits},
+        memory_hint_chars=len(hint or ""),
     )
 
 
@@ -535,6 +890,7 @@ def _ask_decoupled(
     hint: str,
     block_by_id: dict | None = None,
     block_info: dict | None = None,
+    debug: bool = False,
 ) -> dict:
     """解耦开关开启后的检索路径：经 `RetrievalService` facade（默认 legacy）。
 
@@ -579,6 +935,7 @@ def _ask_decoupled(
                 reason="decouple_retrieval_unavailable",
                 block_by_id=block_by_id,
                 block_info=block_info,
+                debug=debug,
             )
         return _ask_fts_legacy(
             db=db,
@@ -591,6 +948,7 @@ def _ask_decoupled(
             hint=hint,
             block_by_id=block_by_id,
             block_info=block_info,
+            debug=debug,
         )
 
     # 适配器把异常收敛成 degraded 空结果：混合路径按旧口径再降级一次 FTS
@@ -607,13 +965,24 @@ def _ask_decoupled(
             reason=result.fallback_reason or "hybrid_unavailable",
             block_by_id=block_by_id,
             block_info=block_info,
+            debug=debug,
         )
 
     retrieval_info = (
         api_adapter.result_to_ask_retrieval(result) if hybrid_enabled else None
     )
-    hits = api_adapter.hits_to_ask_items(result, block_by_id=block_by_id)
-    if not hits:
+    qa = query_analysis_lib.analyze_query(question, focus_block_ids=focus_ids)
+    pack = _pack_from_decoupled(
+        db=db,
+        task_id=task_id,
+        question=question,
+        qa=qa,
+        result=result,
+        focus_ids=focus_ids,
+        items=items,
+        block_by_id=block_by_id,
+    )
+    if not pack.items():
         return _finish_ask(
             user=user,
             task_id=task_id,
@@ -623,33 +992,34 @@ def _ask_decoupled(
             mode="fts",
             called_model=False,
             retrieval=retrieval_info,
+            structured=_no_hit_structured(),
         )
-    # 锚点必须真的进上下文（与旧路径同一口径）
-    hit_ids = {block_id for block_id, _ in hits}
-    anchor_rows = [
-        row for row in items if row[0] in focus_ids and row[0] not in hit_ids
-    ]
-    hits = anchor_rows + hits
-    result_answer = _call_answer_question(
-        hits, question, memory_hint=hint, **focus_kwargs
-    )
     # 命中侧表号/表体口径由冻结模块 citation_check 提供（含 table_row/续表/自动键）；
     # 既有 block_info 最后合并（命中映射不覆盖既有 block_info）。
     merged_block_info = citation_check.block_info_from_hits(result.items)
     merged_block_info.update(block_info or {})
     mode = api_adapter.ask_mode(result) if hybrid_enabled else "fts"
-    return _finish_ask(
+    known_ids = {
+        block.source_id
+        for block in pack.blocks
+        if block.role in ("focus", "direct")
+    }
+    return _run_answer(
         user=user,
         task_id=task_id,
         question=question,
-        answer=result_answer["answer"],
-        source_ids=_keep_known_sources(
-            result_answer["source_block_ids"], {block_id for block_id, _ in hits}
-        ),
         mode=mode,
-        retrieval=retrieval_info,
+        pack=pack,
+        retrieval_info=retrieval_info,
+        hint=hint,
+        focus_kwargs=focus_kwargs,
         block_info=merged_block_info,
+        focus_ids=focus_ids,
+        debug=debug,
+        retrieval_trace=_retrieval_trace_dict(result),
         append=api_adapter.ask_append_payload(result),
+        known_ids=known_ids,
+        memory_hint_chars=len(hint or ""),
     )
 
 
@@ -693,17 +1063,31 @@ def ask_paper(
     mem = resolve_active(db, user.id)
     hint = enrich(mem["terms"], mem["cite"], "\n".join(text for _, text in items))
     if total_chars <= settings.docwise_ask_full_context_max_chars:
-        result = _call_answer_question(
-            items, question, memory_hint=hint, **focus_kwargs
+        qa = query_analysis_lib.analyze_query(question, focus_block_ids=focus_ids)
+        pack = _pack_from_items(
+            items,
+            question,
+            qa,
+            focus_ids,
+            budget_chars=max(
+                total_chars,
+                int(getattr(settings, "docwise_qa_context_max_chars", 12000)),
+            ),
         )
-        return _finish_ask(
+        return _run_answer(
             user=user,
             task_id=task_id,
             question=question,
-            answer=result["answer"],
-            source_ids=_keep_known_sources(result["source_block_ids"], known_ids),
             mode="full_context",
+            pack=pack,
+            retrieval_info=None,
+            hint=hint,
+            focus_kwargs=focus_kwargs,
             block_info=block_info,
+            focus_ids=focus_ids,
+            debug=body.debug,
+            known_ids=known_ids,
+            memory_hint_chars=len(hint or ""),
         )
 
     if settings.docwise_decouple_enabled:
@@ -718,6 +1102,7 @@ def ask_paper(
             hint=hint,
             block_by_id=block_by_id,
             block_info=block_info,
+            debug=body.debug,
         )
 
     if settings.docwise_stage1_hybrid_retrieval:
@@ -732,6 +1117,7 @@ def ask_paper(
             hint=hint,
             block_by_id=block_by_id,
             block_info=block_info,
+            debug=body.debug,
         )
 
     return _ask_fts_legacy(
@@ -745,4 +1131,5 @@ def ask_paper(
         hint=hint,
         block_by_id=block_by_id,
         block_info=block_info,
+        debug=body.debug,
     )

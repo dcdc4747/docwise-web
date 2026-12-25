@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import contextvars
 import json
 import logging
 import math
@@ -58,10 +59,19 @@ _QA_SYSTEM_PROMPT = (
     "你是一个学术文献问答助手。你会收到文献的分段文字，每段以 [block_id] 开头标记。"
     "请仅依据给定文本回答用户的问题，不要编造文本中没有的内容。"
     "只输出一个 JSON 对象，不要任何额外文字。JSON 结构：\n"
-    '{"answer": "回答（中文，简洁准确）", "source_block_ids": ["b1", "b5"]}\n'
+    '{"answer": "回答（中文，简洁准确）", "source_block_ids": ["b1", "b5"], '
+    '"claims": [{"text": "可独立核验的断言", "source_block_ids": ["b1"]}], '
+    '"insufficient_evidence": false}\n'
     "要点：source_block_ids 必须是确实支撑该回答的段标记；"
-    "如果给定文本不足以回答，answer 里诚实说明文本中没有相关信息，"
+    "claims 列出可核验的关键断言并逐条给支撑段标记"
+    "（数值/单位/符号必须与原文一致，不得改写或编造）；"
+    "如果给定文本不足以回答，insufficient_evidence 置 true，"
+    "answer 里诚实说明文本中没有相关信息，"
     "source_block_ids 为空数组。"
+)
+
+_JSON_MODE_CTX: contextvars.ContextVar[bool] = contextvars.ContextVar(
+    "docwise_llm_json_mode", default=False
 )
 
 
@@ -78,6 +88,7 @@ def _chat(
         temperature=temperature,
         timeout=180.0,
         retry=2,
+        json_mode=bool(_JSON_MODE_CTX.get()),
     )
     return response.content
 
@@ -171,6 +182,43 @@ def _parse_answer_json(text: str) -> dict:
         raise ProviderBadResponseError(
             "模型返回了空答案。", code="schema_invalid", detail="empty answer"
         )
+    claims = data.get("claims")
+    if claims is not None:
+        if not isinstance(claims, list):
+            raise ProviderBadResponseError(
+                "claims 必须是数组。", code="schema_invalid", detail="bad claims"
+            )
+        normalized_claims: list[dict] = []
+        for item in claims:
+            if not isinstance(item, dict):
+                raise ProviderBadResponseError(
+                    "claims 元素必须是对象。",
+                    code="schema_invalid",
+                    detail="bad claim item",
+                )
+            text_value = item.get("text")
+            sids = item.get("source_block_ids")
+            if not isinstance(text_value, str) or not isinstance(sids, list):
+                raise ProviderBadResponseError(
+                    "claim 缺少 text/source_block_ids。",
+                    code="schema_invalid",
+                    detail="bad claim fields",
+                )
+            normalized_claims.append(
+                {
+                    "text": text_value,
+                    "source_block_ids": [str(x) for x in sids],
+                }
+            )
+        data["claims"] = normalized_claims
+    if "insufficient_evidence" in data and not isinstance(
+        data.get("insufficient_evidence"), bool
+    ):
+        raise ProviderBadResponseError(
+            "insufficient_evidence 必须是布尔值。",
+            code="schema_invalid",
+            detail="bad insufficient_evidence",
+        )
     return data
 
 
@@ -180,21 +228,68 @@ def _chat_json(
     max_tokens: int,
     temperature: float,
     parser: object | None = None,
+    json_mode: bool = False,
+    want_meta: bool = False,
 ) -> dict:
     """调模型 + 解析 JSON；坏 JSON 仅在 `DOCWISE_STAGE1_DEEPSEEK_JSON_REPAIR=true`
-    时重试一次（有限、不无限重试），仍失败则明确抛出。"""
+    时重试一次（有限、不无限重试），仍失败则明确抛出
+    （want_meta 时返回 failed 元数据）。"""
     parse = parser or _extract_json
+    token = _JSON_MODE_CTX.set(bool(json_mode))
     try:
-        return parse(_chat(messages, max_tokens=max_tokens, temperature=temperature))
-    except ProviderBadResponseError as exc:
-        if not _json_repair_enabled():
+        try:
+            raw = _chat(messages, max_tokens=max_tokens, temperature=temperature)
+            data = parse(raw)
+            meta = {
+                "json_mode": bool(json_mode),
+                "repair_attempts": 0,
+                "request_count": 1,
+                "json_status": "ok",
+                "raw_output": raw,
+                "error_code": None,
+            }
+            return (data, meta) if want_meta else data
+        except ProviderBadResponseError as exc:
+            if not _json_repair_enabled():
+                if want_meta:
+                    return None, {
+                        "json_mode": bool(json_mode),
+                        "repair_attempts": 0,
+                        "request_count": 1,
+                        "json_status": "failed",
+                        "raw_output": "",
+                        "error_code": getattr(exc, "code", None) or "bad_json",
+                    }
+                raise
+            logger.warning("LLM JSON 解析失败（%s），按开关重试一次", exc.code)
+        repair_messages = list(messages) + [
+            {"role": "user", "content": _JSON_REPAIR_PROMPT}
+        ]
+        raw2 = _chat(repair_messages, max_tokens=max_tokens, temperature=temperature)
+        try:
+            data2 = parse(raw2)
+        except ProviderBadResponseError as exc2:
+            if want_meta:
+                return None, {
+                    "json_mode": bool(json_mode),
+                    "repair_attempts": 1,
+                    "request_count": 2,
+                    "json_status": "failed",
+                    "raw_output": raw2,
+                    "error_code": getattr(exc2, "code", None) or "bad_json",
+                }
             raise
-        logger.warning("LLM JSON 解析失败（%s），按开关重试一次", exc.code)
-    repair_messages = list(messages) + [
-        {"role": "user", "content": _JSON_REPAIR_PROMPT}
-    ]
-    content = _chat(repair_messages, max_tokens=max_tokens, temperature=temperature)
-    return parse(content)
+        meta2 = {
+            "json_mode": bool(json_mode),
+            "repair_attempts": 1,
+            "request_count": 2,
+            "json_status": "repaired",
+            "raw_output": raw2,
+            "error_code": None,
+        }
+        return (data2, meta2) if want_meta else data2
+    finally:
+        _JSON_MODE_CTX.reset(token)
 
 
 def _sample_blocks(
@@ -261,6 +356,7 @@ def answer_question(
     question: str,
     focus_block_ids: list[str] | None = None,
     memory_hint: str = "",
+    return_meta: bool = False,
 ) -> dict:
     """基于 (block_id, text) 片段回答论文问题，返回 {answer, source_block_ids}。
 
@@ -290,7 +386,8 @@ def answer_question(
             "并让出处包含该段的块标记；确实与它无关时再引用其他段落。"
         )
     user_msg = f"文献分段文字：\n\n{labeled}{focus_hint}\n\n问题：{question}"
-    data = _chat_json(
+    json_mode = bool(getattr(settings, "docwise_qa_json_mode", True))
+    data, meta = _chat_json(
         [
             {"role": "system", "content": _QA_SYSTEM_PROMPT + memory_hint},
             {"role": "user", "content": user_msg},
@@ -298,8 +395,45 @@ def answer_question(
         max_tokens=1500,
         temperature=0.2,
         parser=_parse_answer_json,
+        json_mode=json_mode,
+        want_meta=True,
     )
-    return {
+    if data is None:
+        if not return_meta:
+            raise ProviderBadResponseError(
+                "模型返回的内容不是合法 JSON（修复后仍失败）。",
+                provider="deepseek",
+                model=settings.deepseek_model or "deepseek-flash",
+                code=str((meta or {}).get("error_code") or "bad_json"),
+                detail="json_parse_failed",
+            )
+        return {
+            "answer": "抱歉，模型返回格式异常，无法给出可靠答案。",
+            "source_block_ids": [],
+            "claims": [],
+            "insufficient_evidence": False,
+            "answer_status": "error",
+            "json_status": "failed",
+            "repair_attempts": int((meta or {}).get("repair_attempts", 0) or 0),
+            "request_count": int((meta or {}).get("request_count", 0) or 0),
+            "raw_output": str((meta or {}).get("raw_output") or ""),
+            "json_mode": bool((meta or {}).get("json_mode", json_mode)),
+            "error_code": str((meta or {}).get("error_code") or "bad_json"),
+        }
+    base = {
         "answer": str(data.get("answer") or ""),
         "source_block_ids": [str(x) for x in data.get("source_block_ids") or []],
+    }
+    if not return_meta:
+        return base
+    return {
+        **base,
+        "claims": list(data.get("claims") or []),
+        "insufficient_evidence": bool(data.get("insufficient_evidence", False)),
+        "json_status": str((meta or {}).get("json_status") or "ok"),
+        "repair_attempts": int((meta or {}).get("repair_attempts", 0) or 0),
+        "request_count": int((meta or {}).get("request_count", 0) or 0),
+        "raw_output": str((meta or {}).get("raw_output") or ""),
+        "json_mode": bool((meta or {}).get("json_mode", json_mode)),
+        "error_code": None,
     }

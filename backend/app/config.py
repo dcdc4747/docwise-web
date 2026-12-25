@@ -52,6 +52,13 @@ class Settings(BaseSettings):
     # 导读/术语单次回复的最大 token：给小了会在 terms 中途被截断（上面那个坑的直接原因）
     docwise_understanding_max_tokens: int = 4000
 
+    # ---- W4.6 问答主链路（契约 §19；默认值冻结，不随开关变化）----
+    docwise_qa_context_max_chars: int = 12000
+    docwise_qa_context_item_max_chars: int = 4000
+    docwise_qa_context_max_relations: int = 6
+    docwise_qa_trace_enabled: bool = False
+    docwise_qa_json_mode: bool = True
+
     # ---- 账号体系 ----
     # 会话有效期（天）：登录签发的令牌多久过期（访问时滑动续期）
     docwise_session_days: int = 30
