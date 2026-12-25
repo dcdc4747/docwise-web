@@ -444,6 +444,32 @@ task_id (可为 null), block_id, deleted_at, created_at
 - `VisionResult` 字段与状态枚举见契约 §4；失败 `text=""`、中文 `error`、`evidence_status="unverified"`、不伪造视觉证据。
 - 新端点必须先更新本节与 `backend/.contract/api.json`（anchors + `declared_endpoint_count`），否则契约闸会红。
 
+---
+
+### 2.13 WeKnora v2 · 块管理 / 视觉补读任务 / 解耦状态（W3，2026-12-25；13 条路由）
+
+> 详细语义与错误码以 `docs/contracts/weknora-agent-v2.md` §8.3 / §9 / §15.6 / §15.7 / §15.8 / §16.2 为准；D-W3-1 交付单（`docs/weknora/D_W3_1_delivery.md`）含逐端点错误码表。
+> 业务错误体统一 `{"detail": "<中文人话>", "error_code": "<code>"}`；仅所有者可见，非本人与不存在一律 404（不暴露存在性）。
+> 检查顺序：认证 401 → 文档/块 404 → 开关 409（`feature_disabled` / `vision_disabled`）→ 表/列缺失 409 `not_migrated` → 校验 422 → 业务。
+
+| # | 方法 | 路径 | 说明 |
+|---|---|---|---|
+| W3-1 | GET | `/api/chunks` | 块列表（`document_id` 必填；`generation/chunk_type/status/page/limit/cursor`）→ `{items,next_cursor,generation}` |
+| W3-2 | GET | `/api/chunks/{chunk_key}` | 块详情（`?generation=` 可访问历史代） |
+| W3-3 | GET | `/api/chunks/{chunk_key}/revisions` | 修订历史（按 revision 倒序，`?limit` 1–200） |
+| W3-4 | PATCH | `/api/chunks/{chunk_key}` | 编辑块 `{text,note?,expected_revision?,reindex=true}` → `{chunk,reindex:{synced,index_state,embedding_status}}` |
+| W3-5 | POST | `/api/chunks/{chunk_key}/rollback` | 回滚到更早修订 `{revision,expected_revision?}` → `{chunk,reindex}` |
+| W3-6 | POST | `/api/chunks/{chunk_key}/lock` | 锁定/解锁 `{locked:bool}` → `RetrievalChunk` |
+| W3-7 | POST | `/api/chunks/{chunk_key}/archive` | 软归档 → `RetrievalChunk`（status=archived） |
+| W3-8 | POST | `/api/chunks/{chunk_key}/restore` | 恢复归档 → `RetrievalChunk`（status=active） |
+| W3-9 | POST | `/api/vision/ingest-jobs` | 提交视觉补读任务 `{document_id,parse_artifact_id?,regions[1–20],idempotency_key?}` → 202 queued（幂等重复 200 原 job）；provider/model 固定 `zhipu`/`glm-4v-flash` |
+| W3-10 | GET | `/api/vision/ingest-jobs` | 本人视觉任务列表（不受开关门控；`?document_id/status/limit/cursor`）→ `{items,next_cursor}` |
+| W3-11 | GET | `/api/vision/ingest-jobs/{job_id}` | 视觉任务详情（不受开关门控；非本人/不存在 404 `job_not_found`） |
+| W3-12 | POST | `/api/vision/ingest-jobs/{job_id}/cancel` | 取消 queued/running → cancelled；终态 409 `job_terminal`；不受开关门控 |
+| W3-13 | GET | `/api/decouple/status` | 解耦只读状态（`contract_version`/`schema_versions`/开关生效值；无鉴权、无敏感信息） |
+
+- 开关：`docwise_weknora_v2_enabled=false`（默认）时块管理全部 409 `feature_disabled`、视觉 POST 409 `vision_disabled`（GET/cancel 仍可读/取消既有任务）。
+- 契约闸：`backend/.contract/api.json` 的 `declared_endpoint_count` 同步 90 → **103**（13 条 anchors = 12 新端点 + `/api/decouple/status`）。
 
 ---
 

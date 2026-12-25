@@ -26,9 +26,11 @@ from .routers.auth import router as auth_router
 from .routers.bibliography import router as bibliography_router
 from .routers.block_events import router as block_events_router
 from .routers.check import router as check_router
+from .routers.chunks import router as chunks_router
 from .routers.collections import router as collections_router
 from .routers.collections import task_router as collections_task_router
 from .routers.connectors import router as connectors_router
+from .routers.decouple import router as decouple_router
 from .routers.draft_export import router as draft_export_router
 from .routers.drafts import router as drafts_router
 from .routers.ledger import router as ledger_router
@@ -40,6 +42,7 @@ from .routers.tags import router as tags_router
 from .routers.tags import task_router as tags_task_router
 from .routers.tasks import router as tasks_router
 from .routers.vision import router as vision_router
+from .routers.vision_jobs import router as vision_jobs_router
 from .timeutil import utc_now
 from .worker import TaskEventBus, TranslationWorker
 
@@ -293,6 +296,12 @@ app.include_router(vision_router)
 # Zotero 只读连接器（阶段1 / D2，契约 §7 / N53–N55）。默认关闭；无授权时如实
 # 返回 not_configured/disabled，不影响基础问答。同样必须在挂载前端之前。
 app.include_router(connectors_router)
+# WeKnora v2 块管理（8 端点）、视觉补读任务（4 端点）、解耦状态（1 端点）。
+# 默认关闭 docwise_weknora_v2_enabled；关闭时如实 409 feature_disabled/vision_disabled。
+# 同样必须在挂载前端之前。
+app.include_router(chunks_router)
+app.include_router(vision_jobs_router)
+app.include_router(decouple_router)
 
 
 def _database_writable() -> tuple[bool, str | None]:

@@ -14,7 +14,7 @@
     "真实性来源：本清单的 anchors 是由 backend/scripts/check_contract.py --print 打出来的真实路由表逐条核对的，",
     "  不是从文档抄的 —— 手抄文档正是第一版把 25 个端点写成 23 个的原因。"
   ],
-  "declared_endpoint_count": 90,
+  "declared_endpoint_count": 103,
   "anchors": [
     {
       "method": "GET",
@@ -465,6 +465,71 @@
       "method": "POST",
       "path": "/api/drafts/{param}/versions/{param}/restore",
       "note": "回滚到该版本；回滚前先把当前正文存一版（不丢中间稿）"
+    },
+    {
+      "method": "GET",
+      "path": "/api/chunks",
+      "note": "W3 WeKnora v2 块列表（需登录；document_id 必填；?generation/chunk_type/status/page/limit/cursor → {items,next_cursor,generation}）；404 隐藏所有权 / 409 feature_disabled / 409 not_migrated"
+    },
+    {
+      "method": "GET",
+      "path": "/api/chunks/{param}",
+      "note": "W3 块详情（?generation= 可访问历史代）；非本人/不存在 404 chunk_not_found"
+    },
+    {
+      "method": "GET",
+      "path": "/api/chunks/{param}/revisions",
+      "note": "W3 修订历史（按 revision 倒序，?limit 1–200）"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/chunks/{param}",
+      "note": "W3 编辑块 body {text,note?,expected_revision?,reindex=true} → {chunk,reindex:{synced,index_state,embedding_status}}；409 chunk_not_editable/revision_conflict；422 invalid_text"
+    },
+    {
+      "method": "POST",
+      "path": "/api/chunks/{param}/rollback",
+      "note": "W3 回滚到更早修订 body {revision,expected_revision?} → {chunk,reindex}；409 invalid_rollback/revision_conflict"
+    },
+    {
+      "method": "POST",
+      "path": "/api/chunks/{param}/lock",
+      "note": "W3 锁定/解锁 body {locked:bool} → RetrievalChunk（表格父块允许锁）"
+    },
+    {
+      "method": "POST",
+      "path": "/api/chunks/{param}/archive",
+      "note": "W3 软归档 → RetrievalChunk（status=archived）；表格/受保护块 409 chunk_not_editable"
+    },
+    {
+      "method": "POST",
+      "path": "/api/chunks/{param}/restore",
+      "note": "W3 恢复归档 → RetrievalChunk（status=active）"
+    },
+    {
+      "method": "POST",
+      "path": "/api/vision/ingest-jobs",
+      "note": "W3 提交视觉补读任务 body {document_id,parse_artifact_id?,regions[1–20],idempotency_key?} → 202 queued（幂等重复 200 原 job）；provider=zhipu/model=glm-4v-flash 固定；409 vision_disabled/not_migrated"
+    },
+    {
+      "method": "GET",
+      "path": "/api/vision/ingest-jobs",
+      "note": "W3 本人视觉任务列表（不受开关门控）?document_id/status/limit/cursor → {items,next_cursor}"
+    },
+    {
+      "method": "GET",
+      "path": "/api/vision/ingest-jobs/{param}",
+      "note": "W3 视觉任务详情（不受开关门控）；非本人/不存在 404 job_not_found"
+    },
+    {
+      "method": "POST",
+      "path": "/api/vision/ingest-jobs/{param}/cancel",
+      "note": "W3 取消视觉任务（queued/running → cancelled，清 lease_until）；终态 409 job_terminal；不受开关门控"
+    },
+    {
+      "method": "GET",
+      "path": "/api/decouple/status",
+      "note": "W3 解耦只读状态（contract_version/schema_versions/开关生效值；无鉴权、无敏感信息）"
     }
   ],
   "expected_new": []
