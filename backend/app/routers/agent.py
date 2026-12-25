@@ -43,6 +43,27 @@ class ChatIn(BaseModel):
 
 
 _SCOPE_KEYS = {"task_id", "draft_id", "selection", "page"}
+# W4.7 P0：Agent 链路结构化诊断投影（只追加；旧字段不变）
+_AGENT_DIAG_KEYS = (
+    "answer_status",
+    "refusal_reason",
+    "claims",
+    "claims_available",
+    "valid_claim_ids",
+    "citation_check",
+    "json_status",
+    "request_count",
+    "qa_trace_id",
+    "evidence_level",
+    "inference_only",
+    "supporting_excerpt",
+    "unresolved_parts",
+    "question_parts",
+    "unresolved",
+    "context_roles",
+    "context_role_summary",
+    "supplementary_recall",
+)
 
 
 @router.get("/scenes")
@@ -199,6 +220,10 @@ async def chat(
     # 解耦期只追加可选字段（retrieval/evidence/chunks）；旧字段与缺省行为不变
     for key in ("retrieval", "evidence", "chunks"):
         if result.get(key) is not None:
+            response[key] = result[key]
+    # W4.7 P0：Agent 链路结构化诊断字段（只追加，旧字段不变）
+    for key in _AGENT_DIAG_KEYS:
+        if key in result:
             response[key] = result[key]
     return response
 

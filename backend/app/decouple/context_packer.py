@@ -49,6 +49,57 @@ def _get(obj: Any, key: str, default: Any = None) -> Any:
     return getattr(obj, key, default)
 
 
+def _ref_present(kind: str, ref: str, text: str) -> bool:
+    token = str(ref or "").strip()
+    if not token:
+        return True
+    escaped = re.escape(token)
+    if kind == "table":
+        pattern = rf"(?:table|tab\.?|表)\s*{escaped}(?![0-9A-Za-z])"
+    elif kind == "figure":
+        pattern = rf"(?:figure|fig\.?|图)\s*{escaped}(?![0-9A-Za-z])"
+    else:
+        pattern = (
+            rf"(?:eq\.?|equation|公式|式)\s*[\(（]?\s*{escaped}\s*[\)）]?"
+            rf"|[\(（]\s*{escaped}\s*[\)）]"
+        )
+    return bool(re.search(pattern, text, re.IGNORECASE))
+
+
+def missing_explicit_refs(
+    query_analysis: dict[str, Any], texts: Sequence[str]
+) -> list[str]:
+    """表/图/公式被问题明确点名但上下文里找不到对应标记时，返回缺失标签列表。
+
+    纯函数、确定性；标签形如 ``table:1`` / ``figure:4`` / ``formula:11``。
+    """
+    joined = "\n".join(str(item or "") for item in texts)
+    missing: list[str] = []
+    for kind, key in (
+        ("table", "table_refs"),
+        ("figure", "figure_refs"),
+        ("formula", "formula_refs"),
+    ):
+        for ref in (query_analysis or {}).get(key) or []:
+            token = str(ref or "").strip()
+            if not token:
+                continue
+            if not _ref_present(kind, token, joined):
+                missing.append(f"{kind}:{token}")
+    return missing
+
+
+def duplicate_candidate_count(hits: Sequence[Any]) -> int:
+    """候选命中里重复文本的多余条数（去重后可腾出的名额）。"""
+    counts: dict[str, int] = {}
+    for hit in hits or []:
+        text = _norm_text(_get(hit, "text", ""))
+        if not text:
+            continue
+        counts[text] = counts.get(text, 0) + 1
+    return sum(count - 1 for count in counts.values() if count > 1)
+
+
 def truncate_at_sentence(text: str, max_chars: int) -> tuple[str, bool]:
     """按句末边界截断（保头）；返回 (截断后文本, 是否截断)。"""
     raw = str(text or "")

@@ -380,6 +380,16 @@ async def run_scene(
     verified = [sid for sid in sources if sid in seen]
 
     usage = result.usage
+    from ..decouple.answer_validation import build_agent_diagnostics
+
+    diagnostics = build_agent_diagnostics(
+        answer=answer,
+        sources=verified,
+        dropped_sources=[sid for sid in sources if sid not in verified],
+        question=question,
+        usage={"requests": getattr(usage, "requests", None)},
+        collected=collected,
+    )
     return {
         "answer": answer,
         "claim_without_write": claim_unbacked,
@@ -398,6 +408,7 @@ async def run_scene(
         },
         "history_json": result.all_messages_json().decode("utf-8"),
         **_decouple_payload(collected),
+        **diagnostics,
     }
 
 
@@ -616,6 +627,20 @@ async def stream_scene(
                         )
                         if claim_unbacked:
                             answer_now = _UNBACKED_NOTE + answer_now
+                        verified_now = [sid for sid in sources if sid in seen]
+                        dropped_now = [sid for sid in sources if sid not in seen]
+                        from ..decouple.answer_validation import (
+                            build_agent_diagnostics,
+                        )
+
+                        diagnostics_now = build_agent_diagnostics(
+                            answer=answer_now,
+                            sources=verified_now,
+                            dropped_sources=dropped_now,
+                            question=question,
+                            usage={"requests": getattr(usage, "requests", None)},
+                            collected=collected,
+                        )
                         yield {
                             "type": "final",
                             "model": cfg.model,
@@ -624,10 +649,8 @@ async def stream_scene(
                             "notes": verify_notes,
                             "answer": answer_now,
                             "claim_without_write": claim_unbacked,
-                            "sources": [sid for sid in sources if sid in seen],
-                            "dropped_sources": [
-                                sid for sid in sources if sid not in seen
-                            ],
+                            "sources": verified_now,
+                            "dropped_sources": dropped_now,
                             "steps": steps,
                             # 改过版式就让前端重拉草稿（撤销走版本历史）
                             "draft_changed": draft_touched,
@@ -636,6 +659,7 @@ async def stream_scene(
                                 "tool_calls": getattr(usage, "tool_calls", None),
                             },
                             **_decouple_payload(collected),
+                            **diagnostics_now,
                         }
     except Exception as exc:  # noqa: BLE001 —— 流式失败要**说人话**，不是静默断流
         logger.warning("流式跑场景 %s 失败：%s", scene.id, exc)
