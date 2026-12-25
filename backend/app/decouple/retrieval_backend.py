@@ -34,6 +34,7 @@ import re
 import time
 import uuid
 from collections.abc import Sequence
+from types import SimpleNamespace
 from typing import Any
 
 from sqlalchemy import and_, or_, select, text
@@ -169,6 +170,77 @@ def _requested_table_ids(question: str) -> set[str]:
     return out
 
 
+# W4.6-B2：图表引用补充召回（通用规则：Fig./Figure/Table/Tab./图/表 + 编号）
+_REF_TABLE_RE = re.compile(
+    r"(?:(?<![A-Za-z])(?:table|tab)\.?|表)\s*([A-Za-z]?\.?\s?\d+(?:\.\d+)?)",
+    re.IGNORECASE,
+)
+_REF_FIGURE_RE = re.compile(
+    r"(?:(?<![A-Za-z])fig(?:ure)?\.?|图)\s*([A-Za-z]?\.?\s?\d+(?:\.\d+)?)",
+    re.IGNORECASE,
+)
+_REF_TABLE_PREFIX_RE = re.compile(
+    r"^\s*[\[\(]?(?:(?:table|tab)\.?|表)\s*([A-Za-z]?\.?\s?\d+(?:\.\d+)?)",
+    re.IGNORECASE,
+)
+_REF_FIGURE_PREFIX_RE = re.compile(
+    r"^\s*[\[\(]?(?:(?<![A-Za-z])fig(?:ure)?\.?|图)\s*([A-Za-z]?\.?\s?\d+(?:\.\d+)?)",
+    re.IGNORECASE,
+)
+_REF_SUPPLEMENT_LIMIT = 8
+
+
+def _normalize_ref_number(value: Any) -> str:
+    raw = re.sub(r"\s+", "", str(value or ""))
+    return raw.strip(".,;:，。；：)]）").lower()
+
+
+def _extract_reference_refs(question: str) -> tuple[set[str], set[str]]:
+    table_refs = {
+        _normalize_ref_number(m.group(1))
+        for m in _REF_TABLE_RE.finditer(question or "")
+        if _normalize_ref_number(m.group(1))
+    }
+    figure_refs = {
+        _normalize_ref_number(m.group(1))
+        for m in _REF_FIGURE_RE.finditer(question or "")
+        if _normalize_ref_number(m.group(1))
+    }
+    return table_refs, figure_refs
+
+
+def _reference_match_strength(
+    chunk: Any, table_refs: set[str], figure_refs: set[str]
+) -> int | None:
+    """块是否匹配查询中的图表引用；返回强度（0=表体/表行，1=题注/图注），不匹配 None。
+
+    仅匹配题注前缀/表体/图注，正文中顺带提及编号不误召。
+    """
+    if not table_refs and not figure_refs:
+        return None
+    chunk_type = str(getattr(chunk, "chunk_type", "") or "")
+    if table_refs and chunk_type in ("table", "table_row"):
+        number = _normalize_ref_number(_effective_table_number(chunk) or "")
+        if number and number in table_refs:
+            return 0
+    if chunk_type == "caption":
+        number = _normalize_ref_number(_effective_table_number(chunk) or "")
+        if number and number in table_refs:
+            return 1
+    head = str(getattr(chunk, "text", "") or "").lstrip("#*> \t\r\n")
+    if not head:
+        return None
+    if table_refs:
+        match = _REF_TABLE_PREFIX_RE.match(head)
+        if match and _normalize_ref_number(match.group(1)) in table_refs:
+            return 1
+    if figure_refs:
+        match = _REF_FIGURE_PREFIX_RE.match(head)
+        if match and _normalize_ref_number(match.group(1)) in figure_refs:
+            return 1
+    return None
+
+
 def _dedup_flags(flags: list[str]) -> list[str]:
     out: list[str] = []
     for flag in flags:
@@ -260,6 +332,9 @@ def _embed_text(chunk: Any, translation: str | None = None) -> str:
     body = (chunk.text or "").strip()
     translated = (translation or "").strip()
     combined = body + ("\n" + translated if translated else "")
+    header = (getattr(chunk, "header_context", None) or "").strip()
+    if header and header not in combined:
+        combined = f"表头: {header}\n{combined}"
     if not combined.strip():
         return ""
     path = " > ".join(
@@ -470,6 +545,66 @@ class ChunksRetrievalService:
                 )
             ).all()
         }
+
+    def _reference_supplement_ids(
+        self,
+        db: Session,
+        query: RetrievalQuery,
+        allowed_doc_ids: set[int],
+        *,
+        existing_ids: Sequence[int] = (),
+        limit: int = _REF_SUPPLEMENT_LIMIT,
+    ) -> list[int]:
+        """图表引用补充候选：同文档题注/表体/图注块（不直达最终 top-k）。"""
+        table_refs, figure_refs = _extract_reference_refs(query.query)
+        if not table_refs and not figure_refs:
+            return []
+        docs = sorted(
+            {int(doc_id) for doc_id in allowed_doc_ids if doc_id is not None}
+        )
+        if not docs:
+            return []
+        conditions, params = self._scope_sql(query)
+        names: list[str] = []
+        for index, doc_id in enumerate(docs):
+            name = f"supdoc{index}"
+            names.append(f":{name}")
+            params[name] = int(doc_id)
+        sql = (
+            "SELECT rc.chunk_id, rc.chunk_type, rc.table_key, rc.table_number, "
+            "rc.text, rc.ordinal FROM retrieval_chunks rc "
+            "JOIN documents d ON d.document_id = rc.document_id "
+            "JOIN parse_artifacts pa "
+            "ON pa.parse_artifact_id = rc.parse_artifact_id "
+            f"WHERE {' AND '.join(conditions)} "
+            f"AND rc.document_id IN ({', '.join(names)})"
+        )
+        rows = db.execute(text(sql), params).fetchall()
+        existing = {int(cid) for cid in existing_ids}
+        matched: list[tuple[int, int, int]] = []
+        for row in rows:
+            chunk_id = int(row[0])
+            if chunk_id in existing:
+                continue
+            stub = SimpleNamespace(
+                chunk_type=row[1],
+                table_key=row[2],
+                table_number=row[3],
+                text=row[4] or "",
+            )
+            strength = _reference_match_strength(
+                stub, table_refs, figure_refs
+            )
+            if strength is None:
+                continue
+            matched.append((strength, int(row[5] or 0), chunk_id))
+        matched.sort(key=lambda item: (item[0], item[1], item[2]))
+        return [
+            chunk_id
+            for _strength, _ordinal, chunk_id in matched[
+                : max(1, int(limit))
+            ]
+        ]
 
     def _matching_table_ids(
         self,
@@ -947,7 +1082,7 @@ class ChunksRetrievalService:
         node_ids = list(getattr(chunk, "node_ids", None) or [])
         generation_value = getattr(chunk, "generation", None) or None
         version_value = getattr(chunk, "chunker_version", None) or None
-        return RetrievalHit(
+        hit = RetrievalHit(
             chunk_key=chunk.chunk_key,
             document_id=chunk.document_id,
             text=chunk.text or "",
@@ -980,6 +1115,15 @@ class ChunksRetrievalService:
             parent_page=parent_page,
             parent_truncated=parent_truncated,
         )
+        # W4.6-B2：在共享契约未加字段前，先在 B 独占代码内透传已有 chunk 字段；
+        # 提案字段：RetrievalHit.header_context: str | None = None（等 A 裁决冻结）。
+        try:
+            hit.header_context = (
+                getattr(chunk, "header_context", None) or None
+            )
+        except Exception:  # noqa: BLE001 - 只读透传失败不影响命中
+            pass
+        return hit
 
     def _fetch_parents(
         self,
@@ -1358,6 +1502,35 @@ class ChunksRetrievalService:
                 cid for cid in fts_order if allowed(chunk_map[cid])
             ]
             fts_order = _dedup_ids(matching_table_ids + fts_order)
+        allowed_sup_docs: set[int] = set()
+        if query.document_ids:
+            allowed_sup_docs = {
+                int(doc_id)
+                for doc_id in query.document_ids
+                if doc_id is not None
+            }
+        elif fts_order:
+            allowed_sup_docs = {
+                chunk_map[cid].document_id
+                for cid in fts_order
+                if cid in chunk_map
+            }
+        if allowed_sup_docs:
+            supplement_ids = self._reference_supplement_ids(
+                db, query, allowed_sup_docs, existing_ids=fts_order
+            )
+            if supplement_ids:
+                if scoped_chunks is None:
+                    extra_map = self._load_chunk_map(db, supplement_ids)
+                    chunk_map.update(extra_map)
+                    supplement_ids = [
+                        cid for cid in supplement_ids if cid in chunk_map
+                    ]
+                if table_scope_active:
+                    supplement_ids = [
+                        cid for cid in supplement_ids if allowed(chunk_map[cid])
+                    ]
+                fts_order = _dedup_ids(fts_order + supplement_ids)
         if v2_context:
             stages[0]["n_out"] = (
                 len(scoped_chunks) if scoped_chunks is not None else len(fts_order)
