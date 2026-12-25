@@ -30,6 +30,7 @@ import re
 import unicodedata
 from typing import Any
 
+from ...services.structured_parser import sanitize_text
 from .markdown_builder import heading_level
 
 MARKDOWN_DOC_SCHEMA_VERSION = "markdown.v2"
@@ -619,8 +620,8 @@ def build_markdown_v2(
                     "node_id": node_id,
                     "node_type": node_type,
                     "level": level,
-                    "text": _node_text(block, node_type, md),
-                    "markdown": md,
+                    "text": sanitize_text(_node_text(block, node_type, md)),
+                    "markdown": sanitize_text(md),
                     "page": page_no,
                     "bbox": _normalize_bbox(block.get("bbox")),
                     "anchor": node_id,
@@ -747,6 +748,7 @@ def build_markdown_v2(
         }
         for rec in records
     ]
+    document = sanitize_text(document)
     markdown_doc = {
         "schema_version": MARKDOWN_DOC_SCHEMA_VERSION,
         "markdown": document,

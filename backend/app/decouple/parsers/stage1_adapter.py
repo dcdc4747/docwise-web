@@ -282,7 +282,7 @@ def build_artifact_from_stage1(
                 block_type = "body"
             block_entry = {
                 "block_id": rb.get("block_id") or "",
-                "text": rb.get("text") or "",
+                "text": sp.sanitize_text(rb.get("text") or ""),
                 "bbox": rb.get("bbox"),
                 "block_type": block_type,
                 "source_channel": channel,
@@ -297,13 +297,36 @@ def build_artifact_from_stage1(
                 "caption_of_block_id",
             ):
                 if rb.get(extra_key) is not None:
-                    block_entry[extra_key] = rb.get(extra_key)
+                    val = rb.get(extra_key)
+                    if extra_key in ("markdown", "latex") and isinstance(val, str):
+                        val = sp.sanitize_text(val)
+                    block_entry[extra_key] = val
             blocks.append(block_entry)
         caption_blocks = [b for b in blocks if b["block_type"] == "caption"]
+        clean_tables: list[dict[str, Any]] = []
+        for rt in raw_page.get("tables") or []:
+            if not isinstance(rt, dict):
+                continue
+            rt2 = dict(rt)
+            for key in ("caption", "markdown", "raw_text"):
+                if isinstance(rt2.get(key), str):
+                    rt2[key] = sp.sanitize_text(rt2[key])
+            for key in ("rows", "header_rows", "raw_rows"):
+                if isinstance(rt2.get(key), list):
+                    rt2[key] = [
+                        [
+                            None if c is None else sp.sanitize_text(c)
+                            for c in row
+                        ]
+                        if isinstance(row, (list, tuple))
+                        else sp.sanitize_text(row)
+                        for row in rt2[key]
+                    ]
+            clean_tables.append(rt2)
         table_drafts = _build_table_drafts(
             document_id=document.document_id,
             page_no=page_no,
-            raw_tables=list(raw_page.get("tables") or []),
+            raw_tables=clean_tables,
             caption_blocks=caption_blocks,
             channel=channel,
             v2=table_v2_enabled,
@@ -371,8 +394,8 @@ def build_artifact_from_stage1(
             if not isinstance(rf, dict):
                 continue
             fid = rf.get("block_id") or f"p{page_no - 1}_f{fidx}"
-            latex = rf.get("latex")
-            raw_text = rf.get("text") or latex or ""
+            latex = sp.sanitize_text(rf.get("latex") or "") or None
+            raw_text = sp.sanitize_text(rf.get("text") or latex or "")
             formulas.append(
                 {
                     "block_id": fid,
