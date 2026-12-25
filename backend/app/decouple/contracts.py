@@ -55,6 +55,7 @@ class SourceChannel(StrEnum):
     DOCLING = "docling"
     MINERU = "mineru"
     LEGACY_TASK_BLOCKS = "legacy-task-blocks"
+    DOCX = "docx"
 
 
 class EvidenceStatus(StrEnum):
@@ -167,6 +168,7 @@ class VisionErrorCode(StrEnum):
     RATE_LIMITED = "rate_limited"
     PARSE_FAILED = "parse_failed"
     BUDGET_EXCEEDED = "budget_exceeded"
+    WORKER_ABANDONED = "worker_abandoned"
     CANCELLED = "cancelled"
 
 
@@ -361,6 +363,46 @@ class VisionIngestJob:
     created_at: str | None = None
     started_at: str | None = None
     finished_at: str | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        return _jsonable(self)
+
+
+class DecoupleContractError(RuntimeError):
+    """v2 契约级错误基类（供服务层抛出、D 路由统一映射为 HTTP）。"""
+
+
+class ChunkAdminUnavailableError(DecoupleContractError):
+    """当前检索后端/开关不提供该管理能力（路由映射 409 not_migrated）。"""
+
+
+class ChunkMigrationRequiredError(DecoupleContractError):
+    """v2 表/列尚未迁移（路由映射 409 not_migrated）。"""
+
+
+class FeatureDisabledError(DecoupleContractError):
+    """功能开关未开启（路由映射 409 feature_disabled / vision_disabled）。"""
+
+
+class ChunkInvalidRequestError(DecoupleContractError):
+    """请求参数非法（路由映射 422）。"""
+
+
+class ChunkRevisionConflictError(DecoupleContractError):
+    """expected_revision 与当前修订不一致（路由映射 409 revision_conflict）。"""
+
+
+class ChunkGenerationNotFoundError(DecoupleContractError):
+    """generation 不存在或不属于当前文档（路由映射 404 / 409 invalid_generation）。"""
+
+
+@dataclass
+class ChunkListPage:
+    """GET /api/chunks 分页结果（cursor 不透明：base64url("{ordinal}:{chunk_id}")）。"""
+
+    items: list[RetrievalChunk] = field(default_factory=list)
+    next_cursor: str | None = None
+    generation: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return _jsonable(self)
@@ -741,6 +783,10 @@ class IndexOptions:
     table_row_group_max_chars: int = 600
     protect_spans: bool = False
     embedding_input_version: str = EMBEDDING_INPUT_VERSION
+    chunk_size_max: int = 900
+    chunk_size_min: int = 120
+    overlap_chars: int = 80
+    breadcrumb_separator: str = " > "
 
 
 @dataclass

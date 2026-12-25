@@ -6,13 +6,18 @@
 
 from __future__ import annotations
 
+import inspect
 from typing import Any, Protocol, runtime_checkable
 
 from ..config import settings
 from .contracts import (
     CONTRACT_VERSION,
+    ChunkAdminUnavailableError,
+    ChunkGeneration,
+    ChunkListPage,
     IndexReport,
     RetrievalChunk,
+    RetrievalChunkRevision,
     RetrievalHit,
     RetrievalQuery,
     RetrievalResult,
@@ -60,6 +65,74 @@ class RetrievalService(Protocol):
         chunk_key: str,
         revision: int,
     ) -> RetrievalChunk: ...
+
+
+@runtime_checkable
+class ChunkAdminService(Protocol):
+    """v2 可选管理能力协议（B 的 ChunksRetrievalService / Dual 实现）。
+
+    facade 以可选方法转发；旧后端未实现时抛 `ChunkAdminUnavailableError`
+    （D 路由映射 409 `not_migrated`）。不加入 `RetrievalService` 主协议，
+    避免破坏 legacy 适配器/既有测试的 isinstance 检查。
+    """
+
+    def list_chunks(
+        self, *, user_id: int, document_id: int, generation: str | None = None,
+        chunk_type: str | None = None, status: str | None = None,
+        page: int | None = None, limit: int = 50, cursor: str | None = None,
+    ) -> ChunkListPage: ...
+
+    def get_chunk(
+        self, *, user_id: int, chunk_key: str, generation: str | None = None,
+    ) -> RetrievalChunk: ...
+
+    def list_chunk_revisions(
+        self, *, user_id: int, chunk_key: str, limit: int = 200,
+    ) -> list[RetrievalChunkRevision]: ...
+
+    def set_chunk_locked(
+        self, *, user_id: int, chunk_key: str, locked: bool,
+        generation: str | None = None,
+    ) -> RetrievalChunk: ...
+
+    def archive_chunk(
+        self, *, user_id: int, chunk_key: str, generation: str | None = None,
+    ) -> RetrievalChunk: ...
+
+    def restore_chunk(
+        self, *, user_id: int, chunk_key: str, generation: str | None = None,
+    ) -> RetrievalChunk: ...
+
+    def list_generations(
+        self, *, user_id: int, document_id: int,
+    ) -> list[ChunkGeneration]: ...
+
+    def build_generation(
+        self, *, user_id: int, document_id: int,
+        parse_artifact_id: int | None = None,
+        chunker_version: str | None = None,
+    ) -> IndexReport: ...
+
+    def rollback_generation(
+        self, *, user_id: int, document_id: int, generation: str,
+    ) -> ChunkGeneration: ...
+
+
+def _call_with_optional_kwargs(fn: Any, required: dict[str, Any],
+                               optional: dict[str, Any]) -> Any:
+    """仅向支持的后端方法转发新增可选参数（旧 fake/适配器签名保持兼容）。"""
+    try:
+        params = inspect.signature(fn).parameters
+    except (TypeError, ValueError):
+        params = {}
+    accepts_var_kw = any(
+        p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values()
+    )
+    kwargs = dict(required)
+    for key, value in optional.items():
+        if accepts_var_kw or key in params:
+            kwargs[key] = value
+    return fn(**kwargs)
 
 
 class RetrievalServiceFacade:
@@ -114,9 +187,16 @@ class RetrievalServiceFacade:
         chunk_key: str,
         text: str,
         note: str | None = None,
+        expected_revision: int | None = None,
+        reindex: bool = True,
+        generation: str | None = None,
     ) -> RetrievalChunk:
-        return self.backend.edit_chunk(
-            user_id=user_id, chunk_key=chunk_key, text=text, note=note
+        return _call_with_optional_kwargs(
+            self.backend.edit_chunk,
+            {"user_id": user_id, "chunk_key": chunk_key, "text": text,
+             "note": note},
+            {"expected_revision": expected_revision, "reindex": reindex,
+             "generation": generation},
         )
 
     def rollback_chunk(
@@ -125,9 +205,136 @@ class RetrievalServiceFacade:
         user_id: int,
         chunk_key: str,
         revision: int,
+        expected_revision: int | None = None,
+        reindex: bool = True,
+        generation: str | None = None,
     ) -> RetrievalChunk:
-        return self.backend.rollback_chunk(
-            user_id=user_id, chunk_key=chunk_key, revision=revision
+        return _call_with_optional_kwargs(
+            self.backend.rollback_chunk,
+            {"user_id": user_id, "chunk_key": chunk_key,
+             "revision": revision},
+            {"expected_revision": expected_revision, "reindex": reindex,
+             "generation": generation},
+        )
+
+    # ---- v2 可选管理能力（P6 冻结签名；旧后端缺失时抛
+    # ChunkAdminUnavailableError） ----
+
+    def _require_method(self, name: str) -> Any:
+        fn = getattr(self.backend, name, None)
+        if fn is None or not callable(fn):
+            raise ChunkAdminUnavailableError(
+                f"当前检索后端不支持 {name}（需 chunks 后端且已迁移 v2）"
+            )
+        return fn
+
+    def list_chunks(
+        self,
+        *,
+        user_id: int,
+        document_id: int,
+        generation: str | None = None,
+        chunk_type: str | None = None,
+        status: str | None = None,
+        page: int | None = None,
+        limit: int = 50,
+        cursor: str | None = None,
+    ) -> ChunkListPage:
+        fn = self._require_method("list_chunks")
+        return fn(
+            user_id=user_id, document_id=document_id, generation=generation,
+            chunk_type=chunk_type, status=status, page=page, limit=limit,
+            cursor=cursor,
+        )
+
+    def get_chunk(
+        self,
+        *,
+        user_id: int,
+        chunk_key: str,
+        generation: str | None = None,
+    ) -> RetrievalChunk:
+        fn = self._require_method("get_chunk")
+        return fn(user_id=user_id, chunk_key=chunk_key, generation=generation)
+
+    def list_chunk_revisions(
+        self,
+        *,
+        user_id: int,
+        chunk_key: str,
+        limit: int = 200,
+    ) -> list[RetrievalChunkRevision]:
+        fn = self._require_method("list_chunk_revisions")
+        return fn(user_id=user_id, chunk_key=chunk_key, limit=limit)
+
+    def set_chunk_locked(
+        self,
+        *,
+        user_id: int,
+        chunk_key: str,
+        locked: bool,
+        generation: str | None = None,
+    ) -> RetrievalChunk:
+        fn = self._require_method("set_chunk_locked")
+        return fn(
+            user_id=user_id, chunk_key=chunk_key, locked=locked,
+            generation=generation,
+        )
+
+    def archive_chunk(
+        self,
+        *,
+        user_id: int,
+        chunk_key: str,
+        generation: str | None = None,
+    ) -> RetrievalChunk:
+        fn = self._require_method("archive_chunk")
+        return fn(user_id=user_id, chunk_key=chunk_key, generation=generation)
+
+    def restore_chunk(
+        self,
+        *,
+        user_id: int,
+        chunk_key: str,
+        generation: str | None = None,
+    ) -> RetrievalChunk:
+        fn = self._require_method("restore_chunk")
+        return fn(user_id=user_id, chunk_key=chunk_key, generation=generation)
+
+    def list_generations(
+        self,
+        *,
+        user_id: int,
+        document_id: int,
+    ) -> list[ChunkGeneration]:
+        fn = self._require_method("list_generations")
+        return fn(user_id=user_id, document_id=document_id)
+
+    def build_generation(
+        self,
+        *,
+        user_id: int,
+        document_id: int,
+        parse_artifact_id: int | None = None,
+        chunker_version: str | None = None,
+    ) -> IndexReport:
+        fn = self._require_method("build_generation")
+        return fn(
+            user_id=user_id, document_id=document_id,
+            parse_artifact_id=parse_artifact_id,
+            chunker_version=chunker_version,
+        )
+
+    def rollback_generation(
+        self,
+        *,
+        user_id: int,
+        document_id: int,
+        generation: str,
+    ) -> ChunkGeneration:
+        fn = self._require_method("rollback_generation")
+        return fn(
+            user_id=user_id, document_id=document_id, generation=generation
         )
 
 
@@ -177,6 +384,7 @@ def result_to_legacy_ask(result: RetrievalResult) -> dict[str, Any]:
 
 
 __all__ = [
+    "ChunkAdminService",
     "RetrievalService",
     "RetrievalServiceFacade",
     "VALID_BACKENDS",

@@ -825,6 +825,7 @@ class RetrievalChunk(Base):
             "status",
         ),
         Index("ix_retrieval_chunks_logical_key", "document_id", "logical_key"),
+        Index("ix_retrieval_chunks_chunk_key", "chunk_key"),
     )
 
     chunk_id: Mapped[int] = mapped_column(primary_key=True)
@@ -899,6 +900,8 @@ class RetrievalChunkRevision(Base):
     chunk_key: Mapped[str] = mapped_column(String(220), index=True)
     revision: Mapped[int] = mapped_column(Integer, default=1)
     action: Mapped[str] = mapped_column(String(16), default="create")
+    # weknora-agent-v2：修订所属切块代（旧数据为 NULL；P1 裁决）
+    generation: Mapped[str | None] = mapped_column(String(32), nullable=True)
     before_json: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     after_json: Mapped[dict] = mapped_column(JSON, default=dict)
     actor: Mapped[str] = mapped_column(String(16), default="system")

@@ -53,6 +53,7 @@ def test_v2_enums_and_registries() -> None:
     assert "superseded" in contracts.CHUNK_GENERATION_STATUSES
     assert "partial" in contracts.VISION_JOB_STATUSES
     assert "budget_exceeded" in contracts.VISION_ERROR_CODES
+    assert "worker_abandoned" in contracts.VISION_ERROR_CODES
     assert "carry" in contracts.CHUNK_REVISION_ACTIONS
     assert "reference" in contracts.STRUCTURE_NODE_TYPES
 
@@ -175,6 +176,10 @@ def test_existing_contract_objects_keep_v1_defaults_and_add_v2_fields() -> None:
     assert opts.table_row_group_max_chars == 600
     assert opts.protect_spans is False
     assert opts.embedding_input_version == "embed-input-v2"
+    assert opts.chunk_size_max == 900
+    assert opts.chunk_size_min == 120
+    assert opts.overlap_chars == 80
+    assert opts.breadcrumb_separator == " > "
 
     report = contracts.IndexReport()
     rpd = report.to_dict()
@@ -340,7 +345,144 @@ def test_v2_switch_defaults_closed() -> None:
 def test_existing_v1_enum_values_unchanged() -> None:
     assert contracts.SOURCE_CHANNELS == (
         "text-layer", "ocr", "engine", "text-layer-backfill",
-        "vision", "docling", "mineru", "legacy-task-blocks",
+        "vision", "docling", "mineru", "legacy-task-blocks", "docx",
     )
     assert "table" in contracts.CHUNK_TYPES and "child" in contracts.CHUNK_TYPES
     assert "sentence" in contracts.CHUNK_LEVELS
+
+
+def test_revision_generation_column_and_chunk_key_index(tmp_path) -> None:
+    engine = _fresh_engine(tmp_path)
+    insp = inspect(engine)
+    cols = {c["name"] for c in insp.get_columns("retrieval_chunk_revisions")}
+    assert "generation" in cols
+    idx_names = {
+        idx["name"] for idx in insp.get_indexes("retrieval_chunks")
+    }
+    assert "ix_retrieval_chunks_chunk_key" in idx_names
+    with Session(engine) as db:
+        doc = models.Document(user_id=1, filename="a.pdf")
+        db.add(doc)
+        db.flush()
+        art = models.ParseArtifact(
+            document_id=doc.document_id, parser="pymupdf"
+        )
+        db.add(art)
+        db.flush()
+        chunk = models.RetrievalChunk(
+            document_id=doc.document_id,
+            parse_artifact_id=art.parse_artifact_id,
+            chunk_key="chk2:1:g2:paragraph:1:1:abcd",
+            text="t",
+        )
+        db.add(chunk)
+        db.flush()
+        rev = models.RetrievalChunkRevision(
+            chunk_key=chunk.chunk_key, revision=1, action="create",
+            after_json={"text": "t"},
+        )
+        db.add(rev)
+        db.commit()
+        assert rev.generation is None
+        rev.generation = "g2"
+        db.commit()
+        assert rev.generation == "g2"
+
+
+def test_v2_contract_errors_and_chunk_list_page() -> None:
+    from app.decouple.contracts import (
+        ChunkAdminUnavailableError,
+        ChunkGenerationNotFoundError,
+        ChunkInvalidRequestError,
+        ChunkListPage,
+        ChunkMigrationRequiredError,
+        ChunkRevisionConflictError,
+        DecoupleContractError,
+        FeatureDisabledError,
+    )
+    for cls in (
+        ChunkAdminUnavailableError, ChunkMigrationRequiredError,
+        FeatureDisabledError, ChunkInvalidRequestError,
+        ChunkRevisionConflictError, ChunkGenerationNotFoundError,
+    ):
+        assert issubclass(cls, DecoupleContractError)
+    page = ChunkListPage(generation="g2")
+    assert page.to_dict() == {
+        "items": [], "next_cursor": None, "generation": "g2",
+    }
+
+
+def test_facade_optional_admin_methods_delegate_or_raise() -> None:
+    from app.decouple.contracts import ChunkAdminUnavailableError
+    from app.decouple.retrieval_service import RetrievalServiceFacade
+
+    class OldBackend:
+        def retrieve(self, query):
+            raise AssertionError
+
+        def get_chunks(self, **kwargs):
+            return []
+
+        def rebuild_index(self, **kwargs):
+            raise AssertionError
+
+        def edit_chunk(self, *, user_id, chunk_key, text, note=None):
+            from app.decouple.contracts import RetrievalChunk
+            return RetrievalChunk(
+                document_id=1, parse_artifact_id=1, chunk_key=chunk_key,
+                text=text,
+            )
+
+        def rollback_chunk(self, *, user_id, chunk_key, revision):
+            raise AssertionError
+
+    old = RetrievalServiceFacade(OldBackend(), name="legacy")
+    chunk = old.edit_chunk(
+        user_id=1, chunk_key="k", text="t", expected_revision=1,
+        reindex=True, generation="g2",
+    )
+    assert chunk.text == "t"  # 旧签名后端忽略新增可选参数、不报错
+    for call in (
+        lambda: old.list_chunks(user_id=1, document_id=1),
+        lambda: old.get_chunk(user_id=1, chunk_key="k"),
+        lambda: old.list_chunk_revisions(user_id=1, chunk_key="k"),
+        lambda: old.set_chunk_locked(user_id=1, chunk_key="k", locked=True),
+        lambda: old.archive_chunk(user_id=1, chunk_key="k"),
+        lambda: old.restore_chunk(user_id=1, chunk_key="k"),
+        lambda: old.list_generations(user_id=1, document_id=1),
+        lambda: old.build_generation(user_id=1, document_id=1),
+        lambda: old.rollback_generation(
+            user_id=1, document_id=1, generation="g2"
+        ),
+    ):
+        try:
+            call()
+        except ChunkAdminUnavailableError:
+            pass
+        else:  # pragma: no cover
+            raise AssertionError("expected ChunkAdminUnavailableError")
+
+    seen: dict[str, object] = {}
+
+    class NewBackend(OldBackend):
+        def edit_chunk(
+            self, *, user_id, chunk_key, text, note=None,
+            expected_revision=None, reindex=True, generation=None,
+        ):
+            seen["edit"] = (expected_revision, reindex, generation)
+            return super().edit_chunk(
+                user_id=user_id, chunk_key=chunk_key, text=text, note=note
+            )
+
+        def list_chunks(self, **kwargs):
+            from app.decouple.contracts import ChunkListPage
+            seen["list"] = kwargs
+            return ChunkListPage(generation="g2")
+
+    new = RetrievalServiceFacade(NewBackend(), name="chunks")
+    new.edit_chunk(
+        user_id=1, chunk_key="k", text="t", expected_revision=3,
+        reindex=False, generation="g2",
+    )
+    assert seen["edit"] == (3, False, "g2")
+    assert new.list_chunks(user_id=1, document_id=1, limit=10).generation == "g2"

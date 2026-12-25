@@ -370,11 +370,13 @@ def test_attach_markdown_v2_to_artifact() -> None:
     assert artifact.structure["outline"] == result["outline"]
     assert artifact.structure["markdown_doc"] == md_doc
     assert artifact.markdown == md_doc["markdown"]
-    assert "markdown_v2" in artifact.structure["parser_supports"]
+    if hasattr(artifact, "parser_supports"):
+        # A-W1-0 落地后优先写顶层 parser_supports（契约 §1.1）
+        assert "markdown_v2" in artifact.parser_supports
+    else:
+        assert "markdown_v2" in artifact.structure["parser_supports"]
     # 页级 markdown 保持 v1 视图不动
     assert artifact.pages[0].markdown == "# t"
-    if hasattr(artifact, "parser_supports"):
-        assert "markdown_v2" in artifact.parser_supports
 
 
 def test_document_roundtrip_without_pages() -> None:
