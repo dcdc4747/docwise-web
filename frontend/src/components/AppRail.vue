@@ -93,8 +93,10 @@ const FOOT_ITEMS = [
 </script>
 
 <template>
-  <!-- 上段与下段包在一个滚动容器里（`.rail-foot` 用 `margin-top:auto` 沉到底） -->
+  <!-- `.rail-main` 是纵向 flex：上面的导航区可滚，底部账号区固定在可视区底部，
+       矮屏（笔记本演示）也能看到「记忆 / 处理过程 / 账号」 -->
   <div class="rail-main">
+    <div class="rail-scroll">
     <!-- 顶栏（品牌 + 收起按钮）：不是 <header>，左栏本来就是一个 <aside> -->
     <div class="rail-head">
       <div class="rail-brand">
@@ -143,6 +145,8 @@ const FOOT_ITEMS = [
         <Icon :name="item.icon" />
         <span class="rail-lbl">{{ item.label }}</span>
       </button>
+    </div>
+
     </div>
 
     <div class="rail-foot">

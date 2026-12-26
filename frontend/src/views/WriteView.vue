@@ -218,7 +218,7 @@
       </div>
 
       <AssistPane
-        root-class="wr-helper"
+        root-class="wr-helper assist"
         body-class="wr-helper-body"
         :tabs="HELPER_TABS"
         :active-key="helperTab"
@@ -1030,8 +1030,8 @@ const HELPER_KEY = 'docwise_write_helper_w'
 const MATS_MIN = 240
 const MATS_MAX = 520
 const HELPER_MIN = 300
-const HELPER_MAX = 700
-const DOC_MIN = 380
+const HELPER_MAX = 760
+const DOC_MIN = 520
 
 function readWidth(key, min, max, fallback) {
   const saved = Number(localStorage.getItem(key) || 0)
@@ -1061,7 +1061,8 @@ function clampPaneWidth(kind, px) {
     const room = total - helperWidth.value - DOC_MIN - 12
     return Math.round(Math.min(Math.max(px, MATS_MIN), Math.min(MATS_MAX, room)))
   }
-  const room = total - matsWidth.value - DOC_MIN - 12
+  // 助手栏只受"写作区至少留 DOC_MIN"约束（素材栏已并入助手，不再扣一份宽度）
+  const room = total - DOC_MIN - 12
   return Math.round(Math.min(Math.max(px, HELPER_MIN), Math.min(HELPER_MAX, room)))
 }
 
@@ -2364,30 +2365,37 @@ async function focusOutline(item) {
   color: var(--wr-accent-ink);
 }
 
-/* ---------------- 助手侧栏：#F0EFEC ---------------- */
-.wr .wr-helper { background: var(--wr-side); }
+/* ---------------- 助手侧栏：与「读懂」右栏同一套（白底 + 顶部页签 + 通高细线分隔） ---------------- */
+.wr .wr-helper { background: #FFFFFF; }
 @media (min-width: 1024px) {
-  .wr .wr-helper { border-left: 1px solid var(--wr-line); }
+  .wr .wr-helper { border-left: 0; }
 }
 .wr :deep(.wr-helper .tabs) {
-  gap: 2px;
-  padding: 10px 10px 0;
-  background: var(--wr-side);
-  border-bottom: 1px solid var(--wr-line);
+  flex: 0 0 auto;
+  min-height: 52px;
+  align-items: flex-end;
+  gap: 4px;
+  padding: 12px 16px 0;
+  background: #FFFFFF;
+  border-bottom: 1px solid #E7E5E1;
 }
 .wr :deep(.wr-helper .tabs > button) {
-  padding: 8px 8px 9px;
-  border-radius: 8px 8px 0 0;
-  font-size: 13px;
-  color: var(--wr-ink-2);
+  padding: 8px 12px 10px;
+  border-radius: 10px 10px 0 0;
+  font-size: 14px;
+  color: #777782;
 }
-.wr :deep(.wr-helper .tabs > button:hover) { color: var(--wr-ink); }
+.wr :deep(.wr-helper .tabs > button:hover) { color: #34343D; }
 .wr :deep(.wr-helper .tabs > button.on) {
-  color: var(--wr-accent-ink);
-  border-bottom-color: var(--wr-accent);
+  color: #5E569E;
+  border-bottom-color: #8B83C9;
   font-weight: 600;
 }
-.wr :deep(.wr-helper-body) { padding: 14px 14px 18px; }
+.wr :deep(.wr-helper-body) { padding: 14px 14px 18px; background: #FFFFFF; }
+/* 对话页签：问答组件自带内边距（与读懂页一致），外层不再叠一层 padding，避免内容被挤窄 */
+.wr :deep(.wr-helper-body:has(.wr-chat)) { padding: 0; }
+.wr .wr-chat { flex: 1 1 auto; display: flex; min-height: 0; min-width: 0; }
+.wr .wr-chat > :deep(.agent-pane) { flex: 1 1 auto; min-height: 0; min-width: 0; }
 .wr .wr-colhead {
   padding: 12px 14px;
   font-size: 13px;
@@ -2557,10 +2565,33 @@ async function focusOutline(item) {
 .wr .wr-checkhist-list button:hover { border-color: var(--wr-accent-line); background: var(--wr-accent-soft); }
 .wr .wr-checkexport { gap: 8px; }
 
-/* 分隔条：悬停/拖拽用浅紫强调 */
-.wr .wr-split-helper i { background: var(--wr-line); }
-.wr .wr-split-helper:hover::before,
-.wr .wr-split-helper.dragging::before { background: var(--wr-accent); }
+/* 分隔条：照「读懂」页——通高 1px 细线，7px 可拖热区，不再画中间小圆角块 */
+.wr .wr-body { grid-template-columns: minmax(0, 1fr) 7px var(--helper-w, 340px); }
+.wr .wr-body > .wr-split-helper {
+  position: relative;
+  flex: 0 0 7px;
+  align-self: stretch;
+  height: auto;
+  background: transparent;
+}
+.wr .wr-body > .wr-split-helper::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 3px;
+  width: 1px;
+  border-radius: 0;
+  background: #E4E1DB;
+  opacity: 1;
+  transition: background 140ms ease;
+}
+.wr .wr-body > .wr-split-helper:hover::before,
+.wr .wr-body > .wr-split-helper.dragging::before {
+  background: #8B83C9;
+  opacity: 0.8;
+}
+.wr .wr-body > .wr-split-helper i { display: none; }
 
 /* ---------------- 响应式 ---------------- */
 @media (max-width: 1279px) {

@@ -3276,3 +3276,32 @@
   .dw .me-form-row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .dw .me-form-row > .me-hint { grid-column: 1; }
 }
+
+/* ============================================================================
+   [DW-RAIL] 左栏：导航区可滚 + 底部账号区固定可见（矮屏笔记本演示也能看到个人中心）
+   ============================================================================ */
+.dw .rail-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+.dw .rail-scroll {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #cfcbc4 transparent;
+}
+.dw .rail-foot {
+  flex: 0 0 auto;
+  margin-top: 0;
+  padding-top: 0;
+}
+.dw .rail-min .rail-main .rail-scroll {
+  align-items: center;
+}
