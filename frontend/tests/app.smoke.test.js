@@ -415,18 +415,15 @@ describe('App.vue 页面渲染', () => {
     expect(upload.find('.drop-hint').exists()).toBe(false)
     expect(upload.find('input[type="file"]').exists()).toBe(false) // 文件框是隐藏的，不在卡里
 
-    // 档位只有一个写法（形态硬约定）
+    // 语言选择保留；档位选择已移除（当前只有一套翻译引擎，中档未配置时回退快档）
     const segText = upload.findAll('.seg span').map((s) => s.text())
-    expect(segText).toContain('快档 · 最快')
-    expect(segText).toContain('中档 · 平衡')
-    // 精档**不可选**：registry 里它一直映射到中档引擎，摆出来就是骗人（见 App.vue 的注释）
-    expect(segText).not.toContain('精档 · 最准')
+    expect(segText).toContain('外文文献')
+    expect(segText).toContain('中文文献')
+    expect(segText.join('')).not.toContain('快档')
+    expect(segText.join('')).not.toContain('中档')
     expect(segText.join('')).not.toContain('精档')
-    // 第二轮文案标准：未开放档位不展示，上传区不再常驻说明
+    expect(upload.text()).not.toContain('翻译档位')
     expect(upload.find('.tier-note').exists()).toBe(false)
-    expect(upload.text()).not.toContain('精档')
-    expect(upload.text()).not.toContain('多一道审校，适合定稿引用')
-    expect(upload.text()).not.toContain('慢档')
 
     // 空库不出论文网格；标题行**在**（2026-10-17 起历史记录页一直有标题行，
     // 只是标题文案是「我的文献」，不带篇数）
@@ -448,7 +445,7 @@ describe('App.vue 页面渲染', () => {
     wrapper = mountApp()
     await flushPromises()
 
-    expect(wrapper.find('.rh-hero h1').text()).toBe('精读文献，理清关键')
+    expect(wrapper.find('.rh-hero h1').text()).toBe('翻译文献')
     expect(wrapper.findAll('.rh-pills button.pill').length).toBe(3)
     expect(
       wrapper.findAll('.rh-pills button.pill').every((b) => b.attributes('disabled') === undefined),
@@ -467,13 +464,13 @@ describe('App.vue 页面渲染', () => {
     expect(wrapper.find('.screen-reader').exists()).toBe(false)
   })
 
-  it('空库态上传卡里：选「中文文献」后翻译档位消失（中文文献不翻译）', async () => {
+  it('空库态上传卡里：只有文献语言选择，没有虚假的档位选择', async () => {
     globalThis.fetch = stubFetch({ tasks: [] })
     wrapper = mountApp()
     await flushPromises()
 
     expect(wrapper.text()).toContain('文献语言')
-    expect(wrapper.text()).toContain('翻译档位')
+    expect(wrapper.text()).not.toContain('翻译档位')
 
     const zh = wrapper.findAll('.seg span').find((s) => s.text() === '中文文献')
     expect(zh, '上传区没有"中文文献"选项').toBeTruthy()

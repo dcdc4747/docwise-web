@@ -5,7 +5,7 @@
        现在它是一张**常驻的页**：上传 / 示例 / 继续读 / 最近三篇，跟"有几篇论文"无关。 -->
   <section class="rh">
     <header class="rh-hero">
-      <h1 class="rh-h1">精读文献，理清关键</h1>
+      <h1 class="rh-h1">翻译文献</h1>
       <p class="rh-lede">上传 PDF，逐段对照、提问并追溯原文。</p>
     </header>
 
@@ -36,20 +36,6 @@
           </span>
         </div>
 
-        <template v-if="selectedLang !== 'zh'">
-          <div class="tier-label rh-tier-gap">翻译档位</div>
-          <div class="seg">
-            <span
-              v-for="tier in tierOptions"
-              :key="tier.value"
-              :class="{ on: selectedTier === tier.value }"
-              :title="tier.note"
-              @click="selectedTier = tier.value"
-            >
-              {{ tier.label }}
-            </span>
-          </div>
-        </template>
       </div>
     </div>
 
@@ -128,8 +114,6 @@ import {
   openExample,
   pickFile,
   selectedLang,
-  selectedTier,
-  tierOptions,
   uploading,
   uploadError,
 } from '../stores/useLibrary'
@@ -348,7 +332,7 @@ function retryLoad() {
   .dw .rh .rh-upload {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 240px;
-    align-items: start;
+    align-items: center;
     gap: 20px;
     margin-top: 16px;
     padding: 20px;

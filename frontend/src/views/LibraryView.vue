@@ -55,20 +55,6 @@
           </span>
         </div>
 
-        <template v-if="selectedLang !== 'zh'">
-          <div class="tier-label tier-gap">翻译档位</div>
-          <div class="seg">
-            <span
-              v-for="tier in tierOptions"
-              :key="tier.value"
-              :class="{ on: selectedTier === tier.value }"
-              :title="tier.note"
-              @click="selectedTier = tier.value"
-            >
-              {{ tier.label }}
-            </span>
-          </div>
-        </template>
       </div>
     </div>
 
@@ -269,12 +255,10 @@ import {
   pickFile,
   retryTask,
   selectedLang,
-  selectedTier,
   showUpload,
   taskActionBusy,
   taskActionError,
   taskCards,
-  tierOptions,
   uploading,
   uploadError,
 } from '../stores/useLibrary'
@@ -583,7 +567,7 @@ async function assignCollection(task, value) {
   .dw .lib-wrap .upload-card {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 240px;
-    align-items: start;
+    align-items: center;
     gap: 20px;
     padding: 20px;
   }

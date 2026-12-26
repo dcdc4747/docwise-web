@@ -198,7 +198,7 @@ describe('左栏与外壳接线（结构断言）', () => {
 
   it('⭐ 开工页常驻：上传 / 示例 / 继续读 / 最近三篇，一个都不少', () => {
     const view = readSrc('src/views/ReadHomeView.vue')
-    expect(view).toContain('精读文献，理清关键')
+    expect(view).toContain('翻译文献')
     expect(view).toContain("openExample('guide')")
     // 第二轮：继续读并入「最近读过」纵向大卡，不再单独占一条 banner
     expect(view).toContain('rh-recent-list')
