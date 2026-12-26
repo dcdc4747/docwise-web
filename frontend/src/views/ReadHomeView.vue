@@ -123,7 +123,12 @@
       </div>
     </div>
 
-    <div v-else-if="!historyLoading" class="rh-empty">
+    <div v-if="historyError" class="card rh-error">
+      <span>文献列表暂时取不到：{{ historyError }}</span>
+      <button type="button" class="btn sm" style="margin-left: 10px" @click="retryLoad">重试</button>
+    </div>
+
+    <div v-else-if="!historyLoading && !tasks.length" class="rh-empty">
       还没有文献。上面拖一份 PDF 进来，或者
       <button type="button" class="rh-link" @click="goHistory">去历史记录看看</button>。
     </div>
@@ -146,6 +151,7 @@ import { computed } from 'vue'
 import {
   dropHinting,
   langOptions,
+  loadTasksAndSync,
   onDrop,
   openExample,
   pickFile,
@@ -156,7 +162,7 @@ import {
   uploadError,
 } from '../stores/useLibrary'
 import { openTask } from '../stores/useReader'
-import { historyLoading, statusChipMap, statusTextMap, tasks } from '../stores/useTasks'
+import { historyError, historyLoading, statusChipMap, statusTextMap, tasks } from '../stores/useTasks'
 import { navigate } from '../router'
 
 const total = computed(() => tasks.value.length)
@@ -169,5 +175,10 @@ const recent = computed(() => tasks.value.slice(0, 3))
 
 function goHistory() {
   navigate('library')
+}
+
+/** W4 / F-20：列表失败时给重试（以前这里只显示「还没有文献」，把「取不到」说成「没有」）。 */
+function retryLoad() {
+  loadTasksAndSync()
 }
 </script>

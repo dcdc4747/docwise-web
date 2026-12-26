@@ -50,13 +50,16 @@
 
     <!-- 筛选项取不到：不影响看素材，但**要说清为什么下拉是空的**（不假装"你还没有集合"） -->
     <HonestNote v-if="filtersNote" class="mats-filters-note" :text="filtersNote" />
-    <HonestNote v-if="materialsError" class="mats-error" :text="materialsError" />
+    <div v-if="materialsError" class="mats-error-row">
+      <HonestNote class="mats-error" :text="materialsError" />
+      <button type="button" class="btn sm mats-retry" @click="load">重试</button>
+    </div>
 
     <p v-if="loading" class="mats-loading">正在读素材卡…</p>
 
-    <p v-else-if="!items.length" class="mats-empty">{{ emptyText({ hasFilters }) }}</p>
+    <p v-else-if="!items.length && !materialsError" class="mats-empty">{{ emptyText({ hasFilters }) }}</p>
 
-    <ul v-else class="mats-grid">
+    <ul v-else-if="items.length" class="mats-grid">
       <li v-for="m in items" :key="m.id" class="mats-cell">
         <MaterialCard :material="m" @locate="locate(m)" />
       </li>

@@ -125,7 +125,12 @@
     </div>
 
     <div v-else-if="!taskCards.length" class="card muted">
-      这个筛选下没有可读的文献——上面点「清除筛选」回到全部。
+      <template v-if="activeTasks.length && !hasFilters">
+        目前只有进行中的文献——翻译完成后会出现在这里，进度看上面那条。
+      </template>
+      <template v-else>
+        这个筛选下没有可读的文献——上面点「清除筛选」回到全部。
+      </template>
     </div>
 
     <div v-else class="grid3">
@@ -263,6 +268,7 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import {
   activeBars,
   activeTaskQuery,
+  activeTasks,
   bannerMeta,
   cancelTask,
   completedBannerTask,
@@ -307,12 +313,19 @@ onMounted(() => {
   loadKnowledge()
 })
 
-/** 标题：没筛 = 共 N 篇；筛了 = 本筛选 N 篇（与"共"分开，避免两个数字打架）。 */
+/** 当前有没有筛选条件（与 countsText / 空态共用同一判据）。 */
+const hasFilters = computed(() => Object.keys(activeTaskQuery.value || {}).length > 0)
+
+/**
+ * 标题：没筛 = 共 N 篇（全部任务，含进行中）；筛了 = 本筛选 N 篇。
+ * ⚠️ 既有用例逐字断言「我的文献 · 3 篇」（2 篇已完成 + 1 篇进行中），所以这里不改口径；
+ * F-12 的矛盾点在**网格空态**：只有进行中任务时以前仍提示「点清除筛选」——
+ * 现在按「有进行中 / 筛空」分开说（见模板 v-else-if="!taskCards.length"）。
+ */
 const countsText = computed(() => {
   const n = tasks.value.length
-  const hasFilters = Object.keys(activeTaskQuery.value || {}).length > 0
-  if (!n && !hasFilters) return '我的文献'
-  return hasFilters ? `本筛选 ${n} 篇` : `我的文献 · ${n} 篇`
+  if (!n && !hasFilters.value) return '我的文献'
+  return hasFilters.value ? `本筛选 ${n} 篇` : `我的文献 · ${n} 篇`
 })
 
 /** 筛选条没画出来的条件（`unfiled`），在这里补一句人话。 */

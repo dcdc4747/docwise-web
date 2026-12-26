@@ -19,7 +19,10 @@
       </div>
     </header>
 
-    <HonestNote v-if="error" class="mem-error" :text="error" />
+    <div v-if="error" class="mem-error-row">
+      <HonestNote class="mem-error" :text="error" />
+      <button type="button" class="btn sm mem-retry" @click="load">重试</button>
+    </div>
 
     <!-- ⚠️ 取不到就如实说、**不拿假数据顶**（这一屏的意义就是"你的偏好在这里"，掺假比空着更糟） -->
     <p v-if="loading" class="mem-loading">正在读你的记忆…</p>
@@ -31,11 +34,11 @@
         <span class="mem-count-inline">{{ termItems.length }} 条</span>
       </h2>
 
-      <p v-if="!termItems.length && !loading" class="mem-empty">
+      <p v-if="!termItems.length && !loading && !error" class="mem-empty">
         {{ emptyTextFor('term') }}
       </p>
 
-      <ul v-else class="mem-list">
+      <ul v-else-if="termItems.length" class="mem-list">
         <li
           v-for="item in termItems"
           :key="item.id"
@@ -122,7 +125,7 @@
     <!-- ───────────── 引用习惯 ───────────── -->
     <section class="mem-block">
       <h2 class="mem-h">引用习惯</h2>
-      <p v-if="!citeItem && !loading" class="mem-empty">{{ emptyTextFor('cite') }}</p>
+      <p v-if="!citeItem && !loading && !error" class="mem-empty">{{ emptyTextFor('cite') }}</p>
       <div v-else-if="citeItem" class="mem-cite">
         <label class="mem-field">
           <span>插引文默认用</span>

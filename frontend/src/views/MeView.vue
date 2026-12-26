@@ -77,12 +77,12 @@
            实测一个账号攒到 132 条、页面一屏放不下。后端现在按用户封顶 20 条，
            这里把"一共几台"和"只显示最近的"说清楚，免得以为丢了设备。 -->
       <p v-if="sessions.length" class="me-line me-sessions-sum">
-        共 {{ sessionsTotal }} 台设备在线<template v-if="sessionsTotal > sessions.length"
+        共 {{ sessionsTotal }} 台设备在线（30 天内有效登录会话）<template v-if="sessionsTotal > sessions.length"
           >，下面只显示最近 {{ sessions.length }} 台</template
         >。标着<b>本机</b>的那条是<b>你现在用的这个浏览器</b>。
       </p>
       <HonestNote v-if="errors.sessions" :text="errors.sessions" />
-      <table v-else-if="sessions.length" class="me-table me-sessions">
+      <table v-if="sessions.length" class="me-table me-sessions">
         <thead>
           <tr>
             <th scope="col">设备</th>
@@ -112,7 +112,10 @@
           </tr>
         </tbody>
       </table>
-      <p v-else class="me-line">当前没有可吊销的登录会话。</p>
+      <p v-else-if="!sessions.length && !errors.sessions" class="me-line">
+        当前没有可吊销的登录会话——重新登录后这里会出现一条。
+        <button type="button" class="btn ghost sm" @click="goReadHome">去读懂一篇</button>
+      </p>
     </section>
 
     <!-- ========================= ③ 我的数据 ========================= -->
@@ -294,6 +297,8 @@
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 
 import { apiJson, authFetch, clearToken } from '../auth'
+import { navigate } from '../router'
+import { humanizeError } from '../userError'
 import { actorText, stageText } from '../ledgerText'
 import HonestNote from '../components/HonestNote.vue'
 import Stage1ServiceStatus from '../components/Stage1ServiceStatus.vue'
@@ -485,10 +490,20 @@ async function changePassword() {
 async function revoke(id) {
   try {
     await apiJson(`/api/me/sessions/${id}`, { method: 'DELETE' })
+    const before = sessions.value.length
     sessions.value = sessions.value.filter((item) => item.id !== id)
+    // W4 / F-13：吊销成功后总数跟着减（以前只减列表、不减总数，出现「共 3 台、表里 2 行」）
+    if (sessions.value.length < before) {
+      sessionsTotal.value = Math.max(sessions.value.length, sessionsTotal.value - 1)
+    }
   } catch (error) {
     errors.sessions = `吊销失败（${error.message}）`
   }
+}
+
+/** 会话空态的出口：去读懂开工页。 */
+function goReadHome() {
+  navigate('readHome')
 }
 
 // ---------------------------------------------------------------- ③ 我的数据
@@ -520,7 +535,10 @@ async function download(path, filename) {
   downloadHint.value = ''
   try {
     const response = await authFetch(path)
-    if (!response.ok) throw new Error(`HTTP ${response.status}`)
+    if (!response.ok) {
+      const body = await response.json().catch(() => ({}))
+      throw Object.assign(new Error('download'), { status: response.status, detail: body.detail })
+    }
     const blob = await response.blob()
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
@@ -532,7 +550,7 @@ async function download(path, filename) {
     URL.revokeObjectURL(url)
     downloadHint.value = `已开始下载 ${filename}`
   } catch (error) {
-    downloadHint.value = `导出失败（${error.message}）`
+    downloadHint.value = `导出失败（${humanizeError(error, '请稍后重试')}）`
   }
 }
 

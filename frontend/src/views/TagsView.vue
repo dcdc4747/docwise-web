@@ -16,7 +16,10 @@
       </div>
     </header>
 
-    <p v-if="error" class="kn-note kn-note-err">{{ error }}</p>
+    <p v-if="loadError" class="kn-note kn-note-err">
+      {{ loadError }}
+      <button type="button" class="btn ghost sm kn-retry" @click="load">重试</button>
+    </p>
 
     <ul v-if="tags.length" class="kn-list">
       <li v-for="item in tags" :key="item.name" class="card kn-row">
@@ -34,7 +37,7 @@
       </li>
     </ul>
 
-    <div v-else-if="!loading" class="kn-empty">
+    <div v-else-if="!loading && !loadError" class="kn-empty">
       还没有标签。标签是在文献上加的（阅读页 / 详情里），加过之后这里就会出现；
       你点一个标签，就能筛出贴了它的那些文献。删除标签只移除标记，不会删文献。
     </div>
@@ -58,12 +61,18 @@ import { computed, onMounted, ref } from 'vue'
 import { apiJson } from '../auth'
 import { navigate } from '../router'
 import { loadTasksAndSync } from '../stores/useLibrary'
-import { loadKnowledge, tags } from '../stores/useKnowledge'
+import { errors as knowledgeErrors, loadKnowledge, tags } from '../stores/useKnowledge'
 
 const loading = ref(false)
 const error = ref('')
 
-const countsText = computed(() => (tags.value.length ? `${tags.value.length} 个标签` : '还没有标签'))
+/** W4 / F-20：初始加载失败在 useKnowledge.errors.tags 里（allSettled 不抛），不能显示成「还没有标签」。 */
+const loadError = computed(() => error.value || knowledgeErrors.value.tags || '')
+
+const countsText = computed(() => {
+  if (tags.value.length) return `${tags.value.length} 个标签`
+  return loadError.value ? '暂时取不到' : '还没有标签'
+})
 
 const KIND_LABEL = { topic: '主题', method: '方法', status: '状态' }
 

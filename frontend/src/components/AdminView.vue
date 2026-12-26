@@ -155,6 +155,7 @@ onMounted(load)
 
       <n-alert v-if="error" type="error" :show-icon="true" class="admin-error">
         {{ error }}
+        <n-button size="tiny" quaternary class="admin-retry" @click="load">重试</n-button>
       </n-alert>
 
       <div class="admin-section-title">账号（{{ users.length }}）</div>
@@ -181,7 +182,7 @@ onMounted(load)
             </n-button>
           </n-space>
         </div>
-        <n-text v-if="!users.length" depth="3">暂无账号</n-text>
+        <n-text v-if="!users.length && !error" depth="3">还没有账号——注册第一个账号后会出现在这里。</n-text>
       </div>
 
       <div class="admin-section-title">全部任务（最近 {{ tasks.length }} 条）</div>
@@ -193,7 +194,7 @@ onMounted(load)
         :row-key="(row) => row.id"
       >
         <template #empty>
-          <n-text depth="3">暂无任务</n-text>
+          <n-text depth="3">{{ error ? '列表暂时取不到（见上方提示，可点重试）' : '还没有任务——上传第一篇文献后会出现在这里。' }}</n-text>
         </template>
       </n-data-table>
 

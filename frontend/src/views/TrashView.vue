@@ -16,7 +16,10 @@
       </div>
     </header>
 
-    <p v-if="error" class="kn-note kn-note-err">{{ error }}</p>
+    <p v-if="error" class="kn-note kn-note-err">
+      {{ error }}
+      <button type="button" class="btn ghost sm kn-retry" :disabled="loading" @click="load">重试</button>
+    </p>
     <p v-if="toast" class="kn-note">{{ toast }}</p>
 
     <ul v-if="rows.length" class="kn-list">
@@ -46,7 +49,7 @@
       </li>
     </ul>
 
-    <div v-else-if="!loading" class="kn-empty">
+    <div v-else-if="!loading && !error" class="kn-empty">
       回收站是空的。删掉的文献会先到这里——<strong>不会直接消失</strong>。
     </div>
   </section>
@@ -65,6 +68,7 @@
 import { onMounted, ref } from 'vue'
 
 import { apiJson, authFetch } from '../auth'
+import { humanizeError, humanizeStatus } from '../userError'
 import { loadTasksAndSync } from '../stores/useLibrary'
 
 const rows = ref([])
@@ -96,11 +100,16 @@ async function load() {
   error.value = ''
   try {
     const res = await authFetch('/api/tasks?trashed=1')
-    if (!res.ok) throw new Error(`回收站加载失败（HTTP ${res.status}）`)
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}))
+      error.value = humanizeStatus(res.status, body.detail, '回收站加载失败，请稍后重试')
+      rows.value = []
+      return
+    }
     const data = await res.json()
     rows.value = Array.isArray(data) ? data : []
   } catch (err) {
-    error.value = messageOf(err, '回收站加载失败')
+    error.value = humanizeError(err, '回收站加载失败，请稍后重试')
     rows.value = []
   } finally {
     loading.value = false

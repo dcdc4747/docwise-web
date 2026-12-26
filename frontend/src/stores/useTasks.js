@@ -13,6 +13,7 @@
 import { ref } from 'vue'
 
 import { authFetch } from '../auth'
+import { humanizeError, humanizeStatus } from '../userError'
 
 /** 当前账号的论文列表（后端已按归属过滤，最多 50 条、新的在前、归档的不返回）。 */
 export const tasks = ref([])
@@ -60,10 +61,14 @@ export async function loadTasks(params = null) {
   historyError.value = ''
   try {
     const res = await authFetch(`/api/tasks${tasksQuery(params)}`)
-    if (!res.ok) throw new Error(`历史任务加载失败（HTTP ${res.status}）`)
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}))
+      historyError.value = humanizeStatus(res.status, body.detail, '历史任务加载失败，请稍后重试')
+      return
+    }
     tasks.value = await res.json()
   } catch (err) {
-    historyError.value = err.message || '历史任务加载失败'
+    historyError.value = humanizeError(err, '历史任务加载失败，请稍后重试')
   } finally {
     historyLoading.value = false
   }

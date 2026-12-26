@@ -24,7 +24,10 @@
       <button type="button" :class="{ on: tab === 'smart' }" @click="tab = 'smart'">智能集合</button>
     </div>
 
-    <p v-if="error" class="kn-note kn-note-err">{{ error }}</p>
+    <p v-if="loadError" class="kn-note kn-note-err">
+      {{ loadError }}
+      <button type="button" class="btn ghost sm kn-retry" @click="load">重试</button>
+    </p>
 
     <template v-if="tab === 'tree'">
     <!-- 新建 / 改名：就地一个输入行，不做弹窗（少一层，键盘也能用） -->
@@ -129,7 +132,7 @@
       <span class="kn-hint">还没放进任何集合的文献。删除集合不会删文献——它们会回到这里。</span>
     </div>
 
-    <div v-if="!treeRows.length && !loading" class="kn-empty">
+    <div v-if="!treeRows.length && !loading && !loadError" class="kn-empty">
       还没有集合。点右上角「＋ 新建集合」，然后用「历史记录」卡片上的「归集」把文献放进来。
     </div>
 
@@ -158,7 +161,7 @@
           <button v-else type="button" class="btn ghost sm" @click="removeSmart(item)">删除</button>
         </li>
       </ul>
-      <p v-else class="kn-empty">还没有智能集合——下面建一条。</p>
+      <p v-else-if="!loadError" class="kn-empty">还没有智能集合——下面建一条。</p>
 
       <form class="kn-editor" @submit.prevent="createSmart">
         <input
@@ -201,13 +204,20 @@ import { computed, onMounted, ref } from 'vue'
 import { apiJson } from '../auth'
 import { navigate } from '../router'
 import { loadTasksAndSync } from '../stores/useLibrary'
-import { collections, loadKnowledge, smartCollections } from '../stores/useKnowledge'
+import { collections, errors as knowledgeErrors, loadKnowledge, smartCollections } from '../stores/useKnowledge'
 
 const loading = ref(false)
 const tab = ref('tree')
 const busy = ref(false)
 const error = ref('')
 const toast = ref('')
+
+/** W4 / F-20：初始加载失败落在 useKnowledge.errors（allSettled 不抛），以前页面只读本地 error → 显示成「还没有集合」。 */
+const loadError = computed(() => {
+  if (error.value) return error.value
+  if (tab.value === 'smart') return knowledgeErrors.value.smart || knowledgeErrors.value.collections || ''
+  return knowledgeErrors.value.collections || ''
+})
 
 /** `'new'` = 正在建；数字 = 正在改那条的 id；`null` = 没在编辑 */
 const editing = ref(null)
@@ -217,9 +227,10 @@ const draftParent = ref('')
 const confirmingId = ref(null)
 const unfiledCount = ref(null)
 
-const countsText = computed(() =>
-  collections.value.length ? `${collections.value.length} 个集合` : '还没有集合',
-)
+const countsText = computed(() => {
+  if (collections.value.length) return `${collections.value.length} 个集合`
+  return knowledgeErrors.value.collections ? '暂时取不到' : '还没有集合'
+})
 
 function messageOf(err, fallback) {
   return err && err.message ? String(err.message) : fallback

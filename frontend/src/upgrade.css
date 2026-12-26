@@ -295,3 +295,68 @@
   color: var(--up-ink-2);
   border-top: 1px solid var(--up-line-soft);
 }
+
+/* ============================================================================
+   [UP-W4] 文献库 / 个人中心 / 后台（F-20 / F-21③）
+   ============================================================================ */
+
+/* 错误提示与重试按钮并排（重试是按钮、不是一句「请稍后重试」） */
+.dw .mats-error-row,
+.dw .mem-error-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--up-sp-2);
+  margin: var(--up-sp-2) 0;
+}
+.dw .mats-error-row > .hnote,
+.dw .mem-error-row > .hnote {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.dw .kn-retry {
+  margin-left: var(--up-sp-2);
+}
+.dw .rh-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--up-sp-2);
+  margin-bottom: var(--up-sp-3);
+  color: var(--up-danger);
+}
+
+/* F-21③：手机端集合行操作 / 个人中心数据三列 / 顶部操作区不横向溢出 */
+@media (max-width: 719px) {
+  .dw .kn-top,
+  .dw .kn-ops {
+    flex-wrap: wrap;
+  }
+  .dw .kn-row {
+    flex-wrap: wrap;
+  }
+  .dw .kn-row-main {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  .dw .kn-row-ops {
+    flex-wrap: wrap;
+    width: 100%;
+    justify-content: flex-end;
+  }
+  .dw .kn-move {
+    max-width: 100%;
+    flex: 1 1 140px;
+    min-width: 0;
+  }
+  .dw .kn-name {
+    overflow-wrap: anywhere;
+  }
+  .dw .me-kind {
+    grid-template-columns: minmax(0, 1fr) 64px auto;
+    gap: var(--up-sp-2);
+  }
+  .dw .me-ops {
+    flex-wrap: wrap;
+  }
+}
