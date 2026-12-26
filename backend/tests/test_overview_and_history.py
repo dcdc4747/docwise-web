@@ -213,3 +213,31 @@ def test_check_history_limit_is_capped() -> None:
         _check_run(None)
     items = client.get("/api/check?limit=9999").json()["items"]
     assert len(items) <= 50
+
+
+def test_overview_excludes_trashed_tasks_blocks_and_materials() -> None:
+    """P1 计数 12/16 返工：回收站里的任务 / 块 / 素材不算进概况（与列表页同一口径）。"""
+    before = client.get("/api/me/overview").json()
+
+    trashed = _task("trashed.pdf", deleted_at=utc_now())
+    _block(trashed, "p0_b0")
+    with SessionLocal() as session:
+        session.add(
+            Material(
+                user_id=TEST_USER_ID,
+                task_id=trashed,
+                block_id="b0",
+                text_quote="回收站里的素材",
+                page=1,
+                note="",
+                source_name="trashed.pdf",
+                deleted_at=utc_now(),
+            )
+        )
+        session.commit()
+
+    after = client.get("/api/me/overview").json()
+    assert after["tasks"] == before["tasks"], "软删文献不该算进 tasks"
+    assert after["blocks"] == before["blocks"], "软删文献的块不该算进 blocks"
+    assert after["materials"] == before["materials"], "软删素材不该算进 materials"
+    assert after["archived_tasks"] == before["archived_tasks"]

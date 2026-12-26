@@ -51,7 +51,11 @@ def list_tags(
         for tag_id, count in db.execute(
             select(TaskTag.tag_id, func.count())
             .join(Task, Task.id == TaskTag.task_id)
-            .where(Task.user_id == user.id, Task.archived_at.is_(None))
+            .where(
+                Task.user_id == user.id,
+                Task.archived_at.is_(None),
+                Task.deleted_at.is_(None),
+            )
             .group_by(TaskTag.tag_id)
         ).all()
     }

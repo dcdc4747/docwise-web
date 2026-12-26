@@ -106,7 +106,11 @@ def _tree(db: Session, user: User) -> tuple[dict[int, list[int]], dict[int, int]
         for collection_id, count in db.execute(
             select(TaskCollection.collection_id, func.count())
             .join(Task, Task.id == TaskCollection.task_id)
-            .where(Task.user_id == user.id, Task.archived_at.is_(None))
+            .where(
+                Task.user_id == user.id,
+                Task.archived_at.is_(None),
+                Task.deleted_at.is_(None),
+            )
             .group_by(TaskCollection.collection_id)
         ).all()
     }
@@ -257,6 +261,7 @@ def delete_collection(
             TaskCollection.collection_id == row.id,
             Task.user_id == user.id,
             Task.archived_at.is_(None),
+            Task.deleted_at.is_(None),
         )
     )
     moved = len(children) + int(moved_docs or 0)

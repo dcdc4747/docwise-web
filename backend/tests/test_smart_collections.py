@@ -28,7 +28,9 @@ from app.timeutil import utc_now
 client = TestClient(app)
 
 
-def _task(*, reading_status: str = "todo", archived: bool = False) -> int:
+def _task(
+    *, reading_status: str = "todo", archived: bool = False, deleted: bool = False
+) -> int:
     with SessionLocal() as session:
         row = Task(
             user_id=TEST_USER_ID,
@@ -38,6 +40,8 @@ def _task(*, reading_status: str = "todo", archived: bool = False) -> int:
         )
         if archived:
             row.archived_at = utc_now()
+        if deleted:
+            row.deleted_at = utc_now()
         session.add(row)
         session.commit()
         return row.id
@@ -160,3 +164,15 @@ def test_others_rule_is_404():
         row["id"] != theirs for row in _items()
     )
     assert client.delete(f"/api/smart-collections/{theirs}").status_code == 404
+
+
+def test_counts_skip_trashed_tasks_and_agree_with_list():
+    """P1 返工：回收站文献不算进智能集合 count，且与 ?smart_id= 条数一致。"""
+    live = _task(reading_status="todo")
+    trashed = _task(reading_status="todo", deleted=True)
+    assert live and trashed
+
+    todo = next(row for row in _items() if row["name"] == "待读")
+    listed = client.get(f"/api/tasks?smart_id={todo['id']}").json()
+    assert todo["count"] == len(listed), "智能集合 count 与列表条数必须一致"
+    assert all(row["id"] != trashed for row in listed)

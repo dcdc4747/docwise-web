@@ -738,12 +738,13 @@ def get_overview(
     **不是没数据，是没有出口**；这里就补这个出口。
 
     口径（都跟列表页对齐，别另立一套）：
-    - `tasks` **不含归档**（列表也不显示归档的）；归档的单独给 `archived_tasks`；
-    - `blocks` 只数**未归档任务**的块（与"你实际能点开看的内容"一致）；
+    - `tasks` **不含归档、不含回收站（软删）**；归档的单独给 `archived_tasks`；
+    - `blocks` 只数**未归档且未删除任务**的块（与"你实际能点开看的内容"一致）；
+    - `materials` 只数未软删的素材（与素材库列表同一口径）；
     - 一切**真 SQL 计数**，数为 0 就回 0，不编。
     """
     my_tasks = select(Task.id).where(
-        Task.user_id == user.id, Task.archived_at.is_(None)
+        Task.user_id == user.id, Task.archived_at.is_(None), Task.deleted_at.is_(None)
     )
 
     def _count(stmt) -> int:
@@ -752,12 +753,20 @@ def get_overview(
     tasks = _count(
         select(func.count())
         .select_from(Task)
-        .where(Task.user_id == user.id, Task.archived_at.is_(None))
+        .where(
+            Task.user_id == user.id,
+            Task.archived_at.is_(None),
+            Task.deleted_at.is_(None),
+        )
     )
     archived = _count(
         select(func.count())
         .select_from(Task)
-        .where(Task.user_id == user.id, Task.archived_at.is_not(None))
+        .where(
+            Task.user_id == user.id,
+            Task.archived_at.is_not(None),
+            Task.deleted_at.is_(None),
+        )
     )
     blocks = _count(
         select(func.count())
@@ -771,7 +780,7 @@ def get_overview(
         "materials": _count(
             select(func.count())
             .select_from(Material)
-            .where(Material.user_id == user.id)
+            .where(Material.user_id == user.id, Material.deleted_at.is_(None))
         ),
         "drafts": _count(
             select(func.count()).select_from(Draft).where(Draft.user_id == user.id)

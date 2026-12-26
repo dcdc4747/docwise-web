@@ -31,6 +31,7 @@ def _task(
     user_id: int = TEST_USER_ID,
     reading_status: str = "todo",
     archived: bool = False,
+    deleted: bool = False,
 ) -> int:
     with SessionLocal() as session:
         row = Task(
@@ -41,6 +42,8 @@ def _task(
         )
         if archived:
             row.archived_at = utc_now()
+        if deleted:
+            row.deleted_at = utc_now()
         session.add(row)
         session.commit()
         return row.id
@@ -251,3 +254,14 @@ def test_others_data_is_404():
     )
     assert response.status_code == 400
     assert "集合不存在" in response.json()["detail"]
+
+
+def test_collection_doc_count_skips_trashed_tasks():
+    """P1 计数 12/16 返工：回收站里的文献不计入集合 doc_count / doc_count_deep。"""
+    collection_id = _collection("软删排除集合")
+    _link(_task(), collection_id)
+    _link(_task(deleted=True), collection_id)
+
+    items = _items()
+    assert items["软删排除集合"]["doc_count"] == 1
+    assert items["软删排除集合"]["doc_count_deep"] == 1

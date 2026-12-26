@@ -19,6 +19,7 @@ from helpers import TEST_USER_ID, create_user_row
 from app.db import SessionLocal
 from app.main import app
 from app.models import Tag, Task, TaskTag
+from app.timeutil import utc_now
 
 client = TestClient(app)
 
@@ -182,3 +183,20 @@ def test_delete_tag_removes_markers_but_keeps_task() -> None:
 
 def test_delete_other_users_tag_is_404() -> None:
     assert client.delete("/api/tags/999999").status_code == 404
+
+
+def test_tag_doc_count_skips_trashed_tasks():
+    """P1 计数 12/16 返工：回收站里的文献不把标签的 doc_count 撑大。"""
+    task_id = _task()
+    client.put(
+        f"/api/tasks/{task_id}/tags",
+        json={"tags": [{"name": "软删不计", "kind": "topic"}]},
+    )
+    assert _items()["软删不计"]["doc_count"] == 1
+
+    with SessionLocal() as session:
+        row = session.get(Task, task_id)
+        row.deleted_at = utc_now()
+        session.commit()
+
+    assert _items()["软删不计"]["doc_count"] == 0

@@ -74,9 +74,13 @@ def query_is_valid(query: object) -> bool:
 
 
 def _count(db: Session, user: User, query: dict) -> int:
-    """按规则数"我的、且没归档的"文献（与 `GET /api/tasks?smart_id=` 同一套匹配）。"""
+    """按规则数「我的、没归档、没进回收站」的文献（与 `?smart_id=` 同一套匹配）。"""
     rows = db.scalars(
-        select(Task).where(Task.user_id == user.id, Task.archived_at.is_(None))
+        select(Task).where(
+            Task.user_id == user.id,
+            Task.archived_at.is_(None),
+            Task.deleted_at.is_(None),
+        )
     ).all()
     context = _rule_context(db, [task.id for task in rows])
     return sum(1 for task in rows if _matches_smart_rule(task, query, context))
