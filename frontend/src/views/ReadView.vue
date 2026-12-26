@@ -58,8 +58,8 @@
         </div>
       </div>
 
-      <!-- 极细进度条：只在左栏内；不确定时画流动条纹 -->
-      <div class="thin-bar" :class="{ striped: thinBar.striped }">
+      <!-- 极细进度条：只在左栏内、只在翻译进行中显示；译完/失败不再留一条无意义的满格横线 -->
+      <div v-if="showThinBar" class="thin-bar" :class="{ striped: thinBar.striped }">
         <i :style="{ width: thinBar.width }" />
       </div>
 
@@ -522,29 +522,48 @@
 
         <!-- ============ 问答（与 agent 统一：它自己会查库） ============ -->
         <div class="tabpane" :class="{ on: assistTab === 'ask' }">
-          <div class="ask-scope" role="group" aria-label="提问范围">
-            <button
-              type="button"
-              :class="{ on: askScope === 'paper' }"
-              :aria-pressed="askScope === 'paper'"
-              @click="askScope = 'paper'"
-            >
-              当前文献
-            </button>
-            <button
-              type="button"
-              :class="{ on: askScope === 'library' }"
-              :aria-pressed="askScope === 'library'"
-              @click="askScope = 'library'"
-            >
-              全部文献
-            </button>
-          </div>
           <AgentChat
             :scope="agentScope"
             :suggestions="askSuggestions"
             :text-source="(currentTask && currentTask.text_source) || ''"
-          />
+          >
+            <!-- 提问范围收进输入区底部工具行，和模型选择同一层级，不在消息区顶部另摆两个方块 -->
+            <template #composer-scope>
+              <div class="ask-scope-wrap" @click.stop>
+                <button
+                  type="button"
+                  class="ask-scope-btn"
+                  :aria-expanded="scopeOpen ? 'true' : 'false'"
+                  title="选择提问范围"
+                  @click="scopeOpen = !scopeOpen"
+                >
+                  {{ askScopeLabel }}<span class="ask-scope-caret">▾</span>
+                </button>
+                <div v-if="scopeOpen" class="ask-scope-menu" role="menu">
+                  <button
+                    type="button"
+                    role="menuitemradio"
+                    :aria-checked="askScope === 'paper' ? 'true' : 'false'"
+                    :class="{ on: askScope === 'paper' }"
+                    @click="chooseAskScope('paper')"
+                  >
+                    <span class="ask-scope-name">当前文献</span>
+                    <span class="ask-scope-desc">只查这篇论文</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitemradio"
+                    :aria-checked="askScope === 'library' ? 'true' : 'false'"
+                    :class="{ on: askScope === 'library' }"
+                    @click="chooseAskScope('library')"
+                  >
+                    <span class="ask-scope-name">全部文献</span>
+                    <span class="ask-scope-desc">检索整个文献库</span>
+                  </button>
+                </div>
+              </div>
+            </template>
+          </AgentChat>
         </div>
 
         <!-- ============ 导读 ============ -->
@@ -566,26 +585,48 @@
               <div class="v">{{ point.text }}</div>
               <div class="ops">
                 <template v-if="point.sources.length">
-                  <template v-for="src in point.sources" :key="src.id">
-                    <button
-                      :title="sourceTitle(src.ids)"
-                      @click="traceTo(src.id, { text: src.text })"
-                    >
-                      看原文（{{ src.label || '位置待定' }}）▸
-                    </button>
-                    <!-- ⭐ 入口③：导读要点的出处后面「存为素材」（同一条 store 路径） -->
-                    <MaterialSaveButton
-                      v-if="src.found"
-                      variant="guide"
-                      label="存素材"
-                      :task-id="currentTask && currentTask.id"
-                      :block-id="src.id"
-                    />
-                  </template>
+                  <!-- 一个要点只给一个「看原文」主入口；其余出处收进「共 N 处出处」，不再重复刷同一句话 -->
+                  <button
+                    class="guide-src-main"
+                    :title="sourceTitle(point.sources[0].ids)"
+                    @click="traceTo(point.sources[0].id, { text: point.sources[0].text })"
+                  >
+                    看原文<template v-if="sourcePage(point.sources[0].label)"> · {{ sourcePage(point.sources[0].label) }}</template>
+                  </button>
+                  <button
+                    v-if="point.sources.length > 1"
+                    type="button"
+                    class="guide-src-more"
+                    :aria-expanded="expandedSources[point.key] ? 'true' : 'false'"
+                    @click="toggleSources(point.key)"
+                  >
+                    {{ expandedSources[point.key] ? '收起' : `共 ${point.sources.length} 处出处` }}
+                  </button>
+                  <!-- ⭐ 入口③：导读要点的出处后面「存为素材」（同一条 store 路径） -->
+                  <MaterialSaveButton
+                    v-if="point.sources[0].found"
+                    variant="guide"
+                    label="存素材"
+                    :task-id="currentTask && currentTask.id"
+                    :block-id="point.sources[0].id"
+                  />
                 </template>
                 <!-- 没有单一段落出处 → 降级态置灰、不可点、不给箭头 -->
                 <button v-else class="dead" disabled>无单一段落出处</button>
                 <button @click="probePoint(point)">就这条追问</button>
+              </div>
+              <div v-if="expandedSources[point.key] && point.sources.length > 1" class="guide-src-list">
+                <button
+                  v-for="src in point.sources"
+                  :key="src.id"
+                  type="button"
+                  class="guide-src-item"
+                  :title="sourceTitle(src.ids)"
+                  @click="traceTo(src.id, { text: src.text })"
+                >
+                  <span class="guide-src-page">{{ sourcePage(src.label) || '位置待定' }}</span>
+                  <span v-if="sourceQuote(src.label)" class="guide-src-quote">{{ sourceQuote(src.label) }}</span>
+                </button>
               </div>
               <!-- 存素材失败要说人话 -->
               <div v-if="saveState.status === 'error'" class="mat-saveerr">
@@ -673,6 +714,12 @@ const docHeaderTitle = computed(() =>
   String(currentTask.value?.filename || '').replace(/\.pdf$/i, ''),
 )
 
+// 细进度条只在翻译进行中（排队/处理中）出现；译完或失败后不再留一条满格横线
+const showThinBar = computed(() => {
+  const status = currentTask.value && currentTask.value.status
+  return status === 'pending' || status === 'in_progress'
+})
+
 // 论文标题下只保留页数 / 上传时间等真实信息；档位快慢已无实际差异，不再展示
 const docMetaClean = computed(() =>
   String(docMetaLine.value || '')
@@ -687,6 +734,44 @@ const agentScope = computed(() => {
   if (askScope.value === 'library') return {}
   return { task_id: currentTask.value && currentTask.value.id }
 })
+const scopeOpen = ref(false)
+const askScopeLabel = computed(() => (askScope.value === 'library' ? '全部文献' : '当前文献'))
+function chooseAskScope(value) {
+  askScope.value = value === 'library' ? 'library' : 'paper'
+  scopeOpen.value = false
+}
+function closeScope() {
+  scopeOpen.value = false
+}
+function onScopeKeydown(event) {
+  if (event.key === 'Escape') closeScope()
+}
+
+// 导读卡片：多个出处默认收起，只露一个「看原文」；展开后逐条列出页码与句首
+const expandedSources = ref({})
+function toggleSources(key) {
+  expandedSources.value = { ...expandedSources.value, [key]: !expandedSources.value[key] }
+}
+/** 「第 2 页 ·「句首…」」→ 页码与句首两段，主按钮只留页码，句首留给展开列表。 */
+function splitSourceLabel(label) {
+  const text = String(label || '')
+  const cut = text.indexOf('·')
+  if (cut < 0) return { page: text.trim(), quote: '' }
+  return {
+    page: text.slice(0, cut).trim(),
+    quote: text
+      .slice(cut + 1)
+      .trim()
+      .replace(/^「/, '')
+      .replace(/」$/, ''),
+  }
+}
+function sourcePage(label) {
+  return splitSourceLabel(label).page
+}
+function sourceQuote(label) {
+  return splitSourceLabel(label).quote
+}
 
 const GUIDE_QUESTION_MAP = {
   research_question: '这篇论文要解决的核心问题是什么？',
@@ -1052,10 +1137,12 @@ onMounted(async () => {
   attachExposure()
   if (typeof document !== 'undefined') {
     document.addEventListener('visibilitychange', flushExposureByBeacon)
+    document.addEventListener('click', closeScope)
     window.addEventListener('pagehide', flushExposureByBeacon)
   }
   if (typeof window !== 'undefined') {
     window.addEventListener('keydown', onKeydown)
+    window.addEventListener('keydown', onScopeKeydown)
     window.addEventListener('resize', onAssistResize)
   }
 })
@@ -1071,10 +1158,12 @@ onUnmounted(() => {
   exposureObserver = null
   if (typeof document !== 'undefined') {
     document.removeEventListener('visibilitychange', flushExposureByBeacon)
+    document.removeEventListener('click', closeScope)
     window.removeEventListener('pagehide', flushExposureByBeacon)
   }
   if (typeof window !== 'undefined') {
     window.removeEventListener('keydown', onKeydown)
+    window.removeEventListener('keydown', onScopeKeydown)
     window.removeEventListener('resize', onAssistResize)
   }
   // 卸载前最后报一次（把 left_at 推到"我看到这里为止"）
@@ -1591,6 +1680,54 @@ onUnmounted(() => {
 .dw .reader-body :deep(.assist .guide-card .ops .dead:hover) {
   color: #A0A0AA;
 }
+.dw .reader-body :deep(.assist .guide-card .ops .guide-src-more) {
+  color: #777782;
+}
+.dw .reader-body :deep(.assist .guide-card .ops .guide-src-more:hover) {
+  color: #4E4E59;
+}
+.dw .reader-body :deep(.assist .guide-card .guide-src-list) {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-top: 8px;
+  padding: 6px 8px;
+  border: 1px solid #EFEDE9;
+  border-radius: 10px;
+  background: #FBFAF8;
+}
+.dw .reader-body :deep(.assist .guide-src-item) {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.dw .reader-body :deep(.assist .guide-src-item:hover) {
+  background: #F3F1ED;
+}
+.dw .reader-body :deep(.assist .guide-src-page) {
+  flex: 0 0 auto;
+  font-size: 12px;
+  font-weight: 600;
+  color: #655CA8;
+  white-space: nowrap;
+}
+.dw .reader-body :deep(.assist .guide-src-quote) {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: #6F6F79;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .dw .reader-body :deep(.assist .dead-note) {
   margin-top: 6px;
   font-size: 13px;
@@ -1667,40 +1804,76 @@ onUnmounted(() => {
   }
 }
 
-/* 提问范围：当前文献 / 全部文献（仅桌面端紧凑分段，不抢回答主线） */
-.dw .assist .ask-scope {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  margin: 0 0 10px;
-  padding: 2px;
-  border: 1px solid #E7E5E1;
-  border-radius: 9px;
-  background: #F7F6F3;
+/* 提问范围：收进输入区底部工具行，做成和模型选择同级的轻量下拉 */
+.dw .assist .ask-scope-wrap {
+  position: relative;
+  min-width: 0;
 }
-.dw .assist .ask-scope button {
-  padding: 4px 10px;
+.dw .assist .ask-scope-btn {
+  padding: 4px 7px;
   border: 0;
-  border-radius: 7px;
+  border-radius: 8px;
   background: transparent;
-  color: #777782;
+  color: #6F6F79;
   font: inherit;
   font-size: 12.5px;
   line-height: 1.5;
+  white-space: nowrap;
   cursor: pointer;
 }
-.dw .assist .ask-scope button:hover {
+.dw .assist .ask-scope-btn:hover {
+  background: #F3F1ED;
   color: #34343D;
 }
-.dw .assist .ask-scope button.on {
-  background: #FFFFFF;
-  color: #5E569E;
-  font-weight: 600;
-  box-shadow: 0 1px 2px rgba(52, 52, 61, 0.06);
+.dw .assist .ask-scope-caret {
+  margin-left: 2px;
+  font-size: 10px;
+  color: #9A9AA5;
 }
-.dw .assist .ask-scope button:focus-visible {
-  outline: 2px solid #8B83C9;
-  outline-offset: 1px;
+.dw .assist .ask-scope-menu {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 8px);
+  z-index: 30;
+  width: 208px;
+  padding: 6px;
+  border: 1px solid #E7E5E1;
+  border-radius: 14px;
+  background: #FFFFFF;
+  box-shadow: 0 10px 28px rgba(52, 52, 61, 0.12);
+}
+.dw .assist .ask-scope-menu button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  width: 100%;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #34343D;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.dw .assist .ask-scope-menu button:hover {
+  background: #F5F3EF;
+}
+.dw .assist .ask-scope-menu button.on {
+  background: #F3F0FC;
+}
+.dw .assist .ask-scope-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #34343D;
+}
+.dw .assist .ask-scope-menu button.on .ask-scope-name {
+  color: #5E569E;
+}
+.dw .assist .ask-scope-desc {
+  font-size: 11.5px;
+  color: #8A8A93;
 }
 
 /* ============ 左右分栏：左栏独立头部 + 右栏页签顶到最上，竖线通到底 ============ */

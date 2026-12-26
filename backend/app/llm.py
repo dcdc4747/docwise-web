@@ -42,14 +42,16 @@ _SYSTEM_PROMPT = (
     "每段以 [block_id] 开头标记。"
     "请提取结构导读与术语表。只输出一个 JSON 对象，不要任何额外文字。JSON 结构：\n"
     "{\n"
-    '  "research_question": {"text": "研究问题", "source_block_ids": ["b1"]},\n'
-    '  "method": {"text": "研究方法", "source_block_ids": ["b5"]},\n'
-    '  "conclusion": {"text": "主要结论", "source_block_ids": ["b9"]},\n'
-    '  "innovation": {"text": "创新点", "source_block_ids": ["b3"]},\n'
-    '  "contribution": {"text": "核心贡献", "source_block_ids": ["b9"]},\n'
+    '  "research_question": {"text": "研究问题", "source_block_ids": ["p0_b3"]},\n'
+    '  "method": {"text": "研究方法", "source_block_ids": ["p2_b27"]},\n'
+    '  "conclusion": {"text": "主要结论", "source_block_ids": ["p7_b86"]},\n'
+    '  "innovation": {"text": "创新点", "source_block_ids": ["p1_b18"]},\n'
+    '  "contribution": {"text": "核心贡献", "source_block_ids": ["p9_b105"]},\n'
     '  "terms": [{"term": "术语原文", "cn": "规范名称", "definition": "释义"}]\n'
     "}\n"
-    "要点：source_block_ids 必须确实支撑该结论；导读忠实原文，用中文表述；"
+    "要点：source_block_ids 必须确实支撑该结论；**必须原样抄录每段开头的 [block_id]"
+    "（形如 p0_b12），不得简写成 b12 或自行编号**；对不上任何一段就留空数组。"
+    "导读忠实原文，用中文表述；"
     "terms 只取关键术语——原文是外文时给统一中文译名，原文是中文时给规范术语名与释义。\n"
     "**输出长度有上限**：五个字段每个 ≤120 字；terms ≤15 条，每条释义 ≤60 字。"
     "宁可少写几条，也必须把 JSON 写完整（截断的输出等于没有）。"
@@ -67,6 +69,8 @@ _QA_SYSTEM_PROMPT = (
     '"status": "answered|partial|unresolved", "source_block_ids": ["b1"]}], '
     '"insufficient_evidence": false}\n'
     "作答方法（按顺序执行）：\n"
+    "0. 回答正文里不要出现 p0_b4 这类块编号，也不要写「见 p2_b27、p3_b35」这类出处列举；"
+    "块编号只放进 source_block_ids 字段。\n"
     "1. 逐项找证据：先把问题拆成若干要点/子问题（填 question_parts），"
     "逐项到给定文本中找直接证据（原文数值、定义、原句、明确事实）或间接证据"
     "（跨块拼接、简单换算、同义表述、上下文指代）。\n"
@@ -401,6 +405,48 @@ def _sample_blocks(
     return selected, True
 
 
+_BLOCK_ID_RE = re.compile(r"^p\d+_b(\d+)$")
+_SHORT_BLOCK_ID_RE = re.compile(r"^b(\d+)$")
+
+
+def normalize_guide_sources(guide: dict | None, block_ids: list[str]) -> dict | None:
+    """把模型简写的 `bN` 还原成真实块编号 `pX_bN`（N 为全文档块序）。
+
+    背景（实测任务 5）：导读提示词示例曾写作 `["b1"]`，模型照抄成 `b11`、`b25` 这类简写，
+    而真实块编号是 `p0_b11`、`p2_b25`。前端严格按块列表校验，对不上就全显示「位置待定」。
+    这里按全局块序把 `bN` 映射回唯一的 `pX_bN`；对不上任何块的编号保持原样
+    （前端仍会诚实显示「位置待定」，不假装能定位）。
+    """
+    if not isinstance(guide, dict):
+        return guide
+    valid = {str(bid) for bid in (block_ids or []) if str(bid)}
+    by_index: dict[int, str] = {}
+    for bid in valid:
+        matched = _BLOCK_ID_RE.match(bid)
+        if matched and int(matched.group(1)) not in by_index:
+            by_index[int(matched.group(1))] = bid
+    out = dict(guide)
+    for key in _GUIDE_KEYS:
+        field = out.get(key)
+        if not isinstance(field, dict):
+            continue
+        raw = field.get("source_block_ids")
+        if not isinstance(raw, list):
+            continue
+        fixed: list[str] = []
+        for item in raw:
+            sid = str(item).strip().strip("[]")
+            if sid in valid:
+                target = sid
+            else:
+                matched = _SHORT_BLOCK_ID_RE.match(sid)
+                target = by_index.get(int(matched.group(1)), sid) if matched else sid
+            if target and target not in fixed:
+                fixed.append(target)
+        out[key] = {**field, "source_block_ids": fixed}
+    return out
+
+
 def extract_understanding(
     blocks: list[tuple[str, str]], memory_hint: str = ""
 ) -> dict:
@@ -431,7 +477,7 @@ def extract_understanding(
         "请分析下面这份文献的分段文字，输出导读与术语表 JSON"
         "（source_block_ids 用 [block_id]）：\n\n" + note + labeled
     )
-    return _chat_json(
+    result = _chat_json(
         [
             {"role": "system", "content": _SYSTEM_PROMPT + memory_hint},
             {"role": "user", "content": user_msg},
@@ -440,6 +486,7 @@ def extract_understanding(
         temperature=0.2,
         parser=_extract_json,
     )
+    return normalize_guide_sources(result, [bid for bid, _ in blocks])
 
 
 def answer_question(

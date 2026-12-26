@@ -91,16 +91,24 @@ afterEach(() => {
 })
 
 describe('卡片标签（N7）', () => {
+  async function openCardMenu(w) {
+    const more = w.find('.paper-card .paper-more')
+    expect(more.exists(), '没找到卡片「···」按钮').toBe(true)
+    await more.trigger('click')
+    await settle(2)
+  }
+
   it('⭐ 加一个标签：请求体是「已有的 + 新的」整组，且新标签沿用同名标签的 kind', async () => {
     const puts = stubApi()
     wrapper = mount(LibraryView)
     await loadTasksAndSync()
     await settle(6)
 
-    // 卡片上有「RAG」这个 chip
+    // 卡片上有「RAG」这个标签
     expect(wrapper.text()).toContain('RAG')
 
-    // 点「＋ 标签」→ 输入「方法」→ 回车
+    // 管理动作收在「···」里：打开 → 点「＋ 标签」→ 输入「方法」→ 回车
+    await openCardMenu(wrapper)
     const addButton = wrapper.findAll('button').find((b) => b.text().includes('＋ 标签'))
     expect(addButton, '没找到「＋ 标签」按钮').toBeTruthy()
     await addButton.trigger('click')
@@ -128,7 +136,8 @@ describe('卡片标签（N7）', () => {
     await loadTasksAndSync()
     await settle(6)
 
-    const chip = wrapper.find('.lib-tag-chip')
+    await openCardMenu(wrapper)
+    const chip = wrapper.find('.paper-menu .lib-tag-chip')
     expect(chip.exists()).toBe(true)
     await chip.trigger('click')
     await settle(6)

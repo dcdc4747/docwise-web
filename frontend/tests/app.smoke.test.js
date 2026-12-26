@@ -525,19 +525,28 @@ describe('App.vue 页面渲染', () => {
     expect(buttonByText(banner, '开始阅读')).toBeTruthy()
     expect(buttonByText(banner, '关闭')).toBeTruthy()
 
-    // 卡片网格：跑着的那篇走任务条，不进网格
-    const cards = wrapper.findAll('.grid3 .card.paper-card')
+    // 卡片列表：跑着的那篇走任务条，不进列表
+    const cards = wrapper.findAll('.paper-list .card.paper-card')
     expect(cards.length).toBe(2)
-    const doneCard = cards.find((c) => c.text().includes('paper.pdf') && c.text().includes('已完成'))
+    const doneCard = cards.find((c) => c.find('.paper-dot.ok').exists())
     expect(doneCard).toBeTruthy()
-    expect(doneCard.find('.meta').text()).toContain('中档 · 平衡')
-    expect(doneCard.find('.lastpos').text()).toContain('上次读到第 5 页')
+    // 状态改用色点（tooltip 说人话），不再堆「已完成 / 中档 / 快档 / 耗时 / 上传时间」文字
+    expect(doneCard.find('.paper-dot.ok').exists()).toBe(true)
+    expect(doneCard.find('.paper-dot.ok').attributes('title')).toBe('已完成')
+    expect(doneCard.text()).not.toContain('已完成')
+    expect(doneCard.text()).not.toContain('中档')
+    expect(doneCard.text()).not.toContain('快档')
+    expect(doneCard.text()).not.toContain('总耗时')
+    // 读到第几页：小图标 + 短页码，不再写「上次读到第 5 页」
+    expect(doneCard.find('.paper-page').text()).toContain('第 5 页')
     expect(buttonByText(doneCard, '继续读')).toBeTruthy()
+    // 封面（真实 PDF 首页或纸面降级）在卡片里
+    expect(doneCard.find('.pc').exists()).toBe(true)
 
     // 失败卡的唯一下一步是重新翻译，且技术细节不糊在卡片上
-    const failedCard = cards.find((c) => c.text().includes('失败'))
-    expect(failedCard.find('.meta').text()).toBe('翻译没有完成，重新翻译通常可解决')
-    expect(failedCard.find('.chip.fail').exists()).toBe(true)
+    const failedCard = cards.find((c) => c.find('.paper-dot.fail').exists())
+    expect(failedCard).toBeTruthy()
+    expect(failedCard.find('.paper-hint').text()).toBe('翻译没有完成，重新翻译通常可解决')
     const retry = buttonByText(failedCard, '重新翻译')
     expect(retry).toBeTruthy()
     expect(retry.classes()).toContain('primary')
@@ -569,8 +578,8 @@ describe('App.vue 页面渲染', () => {
     expect(buttonByText(top, '← 我的论文')).toBeTruthy()
     expect(buttonByText(top, '下载译稿')).toBeTruthy()
     expect(buttonByText(top, '搜索')).toBeTruthy()
-    expect(wrapper.find('.thin-bar').exists()).toBe(true)
-    expect(wrapper.find('.thin-bar > i').exists()).toBe(true)
+    // 细进度条只在翻译进行中出现；译完后不再留一条满格横线
+    expect(wrapper.find('.thin-bar').exists()).toBe(false)
     expect(wrapper.find('.note-line').exists()).toBe(true)
     // 没有话要说的时候必须**真的是空的**：原型靠 `.note-line:not(:empty)` 决定要不要那条分隔线，
     // 里面留一个空 <span> 就会永远多出一条空横线（照原型并排比对时抓出来的偏差）
@@ -815,9 +824,49 @@ describe('App.vue 页面渲染', () => {
       .findAll('.guide-card .ops button')
       .filter((b) => b.text().includes('看原文'))
     expect(trace.length, '相邻两行被拆成了两个出处').toBe(1)
-    // 标签用**合并后的整句**开头，点一次高亮完整句
-    expect(trace[0].text()).toBe('看原文（第 1 页 ·「first block…」）▸')
+    // 标签用**合并后的整句**开头，点一次高亮完整句；主按钮只露页码
+    expect(trace[0].text()).toBe('看原文 · 第 1 页')
     expect(trace[0].attributes('title')).toBe('原文 · 第 1 页')
+  })
+
+  it('导读：一个要点有多个出处时只露一个「看原文」，其余收进「共 N 处出处」展开查看', async () => {
+    const { task, detail } = completedFixture()
+    const understanding = {
+      status: 'ready',
+      guide: {
+        method: { text: '方法用了三段原文。', source_block_ids: ['p0_b0', 'p1_b2'] },
+      },
+      terms: [],
+      error: null,
+    }
+    globalThis.fetch = stubFetch({ tasks: [task], detail, understanding })
+    wrapper = mountApp()
+    await flushPromises()
+    await buttonByText(wrapper, '继续读').trigger('click')
+    await flushPromises()
+    await wrapper.findAll('.assist .tabs button')[1].trigger('click')
+    await flushPromises()
+
+    const card = wrapper.find('.guide-card')
+    const main = card.find('.ops button')
+    expect(main.text()).toBe('看原文 · 第 1 页')
+    expect(card.findAll('.ops button').filter((b) => b.text().includes('看原文'))).toHaveLength(1)
+    expect(card.find('.guide-src-list').exists()).toBe(false)
+
+    const more = card.find('.ops .guide-src-more')
+    expect(more.text()).toBe('共 2 处出处')
+    await more.trigger('click')
+    const items = card.findAll('.guide-src-list .guide-src-item')
+    expect(items).toHaveLength(2)
+    expect(items[0].find('.guide-src-page').text()).toBe('第 1 页')
+    expect(items[0].find('.guide-src-quote').text()).toBe('first block')
+    expect(items[1].find('.guide-src-page').text()).toBe('第 2 页')
+    expect(items[1].find('.guide-src-quote').text()).toBe('third block')
+
+    // 点展开列表里的第二条：跳到对应段落并高亮
+    await items[1].trigger('click')
+    await flushPromises()
+    expect(wrapper.find('.doc-pane p#p1_b2').classes()).toContain('flash')
   })
 
   it('段落精读：点正文那一段本身就亮，不是只有「看原文」才亮；再点一次取消', async () => {
@@ -881,9 +930,9 @@ describe('App.vue 页面渲染', () => {
       '核心贡献',
     ])
 
-    // 有出处：坐标在点之前就显示（来自后端真数据 source_block_ids），且可点、带箭头
+    // 有出处：坐标在点之前就显示（来自后端真数据 source_block_ids），且可点
     const traceBtn = cards[0].find('.ops button')
-    expect(traceBtn.text()).toBe('看原文（第 1 页 ·「first block」）▸')
+    expect(traceBtn.text()).toBe('看原文 · 第 1 页')
     expect(traceBtn.attributes('disabled')).toBeUndefined()
 
     // 无出处：置灰、disabled、没有箭头，并有一句说明
@@ -910,9 +959,9 @@ describe('App.vue 页面渲染', () => {
     await flushPromises()
     expect(wrapper.find('.doc-pane p#p0_b0').classes()).toContain('flash')
 
-    // 块编号推导不出位置 → 写「位置待定」，绝不裸露编号
+    // 块编号推导不出位置 → 主按钮只写「看原文」，绝不裸露编号；点下去如实说明
     const pending = cards[4].find('.ops button')
-    expect(pending.text()).toBe('看原文（位置待定）▸')
+    expect(pending.text()).toBe('看原文')
 
     // 定位不到时说实话（原型 .honest 那条）
     await pending.trigger('click')

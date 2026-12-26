@@ -45,7 +45,7 @@ from ..deps import (
 )
 from ..engine import TaskState, Tier, is_native_pair
 from ..ledger import record_event
-from ..llm import extract_understanding
+from ..llm import extract_understanding, normalize_guide_sources
 from ..memory import enrich, resolve_active
 from ..models import (
     AuthTicket,
@@ -232,15 +232,31 @@ def _serialize_task(
     return data
 
 
-def _serialize_understanding(u: TaskUnderstanding | None) -> dict:
+def _serialize_understanding(
+    u: TaskUnderstanding | None, block_ids: list[str] | None = None
+) -> dict:
     if u is None:
         return {"status": "pending", "guide": None, "terms": [], "error": None}
+    guide = json.loads(u.guide_json) if u.guide_json else None
+    if guide is not None and block_ids:
+        guide = normalize_guide_sources(guide, block_ids)
     return {
         "status": u.status,
-        "guide": json.loads(u.guide_json) if u.guide_json else None,
+        "guide": guide,
         "terms": json.loads(u.terms_json) if u.terms_json else [],
         "error": u.error,
     }
+
+
+def _task_block_ids(db: Session, task_id: int) -> list[str]:
+    """任务的全部块编号（给导读出处做 bN → pX_bN 归一化用）。"""
+    return [
+        str(bid)
+        for bid in db.scalars(
+            select(TaskBlock.block_id).where(TaskBlock.task_id == task_id)
+        ).all()
+        if bid
+    ]
 
 
 def _sse_event(payload: dict) -> str:
@@ -856,7 +872,7 @@ def get_understanding(
     u = db.scalars(
         select(TaskUnderstanding).where(TaskUnderstanding.task_id == task_id)
     ).first()
-    return _serialize_understanding(u)
+    return _serialize_understanding(u, _task_block_ids(db, task_id))
 
 
 @router.post("/{task_id}/understanding", status_code=200)
@@ -872,7 +888,7 @@ def compute_understanding(
         select(TaskUnderstanding).where(TaskUnderstanding.task_id == task_id)
     ).first()
     if u is not None and u.status == "ready":
-        return _serialize_understanding(u)
+        return _serialize_understanding(u, _task_block_ids(db, task_id))
 
     blocks = db.scalars(
         select(TaskBlock).where(TaskBlock.task_id == task_id).order_by(TaskBlock.id)
@@ -947,4 +963,4 @@ def compute_understanding(
             summary=f"理解层失败：{u.error or '未给出原因'}",
             payload={"status": u.status},
         )
-    return _serialize_understanding(u)
+    return _serialize_understanding(u, [b.block_id for b in blocks])

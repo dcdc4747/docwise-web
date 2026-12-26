@@ -35,17 +35,28 @@ const readComponent = () =>
   readFileSync(path.resolve(process.cwd(), 'src/components/MaterialCard.vue'), 'utf8')
 
 describe('MaterialCard 素材卡', () => {
-  it('正常态：原文快照 + 译文 + 备注 + 出处芯片（来源名 · 第 X 页）', () => {
+  it('正常态：出处一行（来源名 · 第 X 页）+ 备注摘要 + 译文主文案，原文折叠在「原文」里', async () => {
     const wrapper = mount(MaterialCard, { props: { material: snapshot } })
 
-    expect(wrapper.find('.mat-quote').text()).toContain('读者信任一个答案')
-    expect(wrapper.find('.mat-trans').text()).toContain('Readers trust an answer')
-    expect(wrapper.find('.mat-note').text()).toContain('备注：选题依据')
-
+    // 出处芯片只留来源与页码，不再把引文重复一遍
     const chip = wrapper.find('.cite-chip')
     expect(chip.exists()).toBe(true)
     expect(chip.text()).toContain('EBSCO_05-mono.pdf')
     expect(chip.text()).toContain('第 3 页')
+    expect(chip.find('.cite-quote').exists()).toBe(false)
+
+    // 备注当作一句话摘要（不再带「备注：」前缀）
+    expect(wrapper.find('.mat-note').text()).toBe('选题依据')
+
+    // 有译文：译文当主文案，原文默认收起
+    expect(wrapper.find('.mat-quote').text()).toContain('Readers trust an answer')
+    expect(wrapper.find('.mat-orig').exists()).toBe(false)
+    const toggle = wrapper.find('.mat-orig-toggle')
+    expect(toggle.text()).toBe('原文')
+    await toggle.trigger('click')
+    expect(wrapper.find('.mat-orig').text()).toContain('读者信任一个答案')
+    expect(toggle.text()).toBe('收起原文')
+    expect(toggle.attributes('aria-expanded')).toBe('true')
   })
 
   it('点出处 → emit locate，并把**整份快照**带出去（滚动与高亮归页面的现有 traceTo）', async () => {
@@ -110,12 +121,13 @@ describe('MaterialCard 素材卡', () => {
     expect(removed.find('.mat-card').classes()).toContain('is-deleted')
   })
 
-  it('中文文献没有译文（translated_quote 为 null）→ 整行不渲染，不写"暂无译文"', () => {
+  it('中文文献没有译文（translated_quote 为 null）→ 原文直接当主文案，不出「原文」折叠键', () => {
     const wrapper = mount(MaterialCard, {
       props: { material: { ...snapshot, translated_quote: null } },
     })
 
-    expect(wrapper.find('.mat-trans').exists()).toBe(false)
+    expect(wrapper.find('.mat-quote').text()).toContain('读者信任一个答案')
+    expect(wrapper.find('.mat-orig-toggle').exists()).toBe(false)
     expect(wrapper.text()).not.toContain('暂无译文')
   })
 

@@ -175,12 +175,15 @@ describe('路由：读懂 / 历史记录 / 集合 / 标签 各自有地址', () 
 })
 
 describe('左栏与外壳接线（结构断言）', () => {
-  it('⭐ 草稿 / 引用 从历史记录那组拿掉了（它们是写作资产，入口在写作页）', () => {
+  it('⭐ 草稿 / 引用 从文献库那组拿掉了（它们是写作资产，入口在写作页）', () => {
     const rail = readSrc('src/components/AppRail.vue')
     expect(rail).not.toContain("key: 'lib-drafts'")
     expect(rail).not.toContain("key: 'lib-refs'")
     expect(rail).toContain("key: 'lib-unfiled'")
-    expect(rail).toContain('历史记录')
+    // 原来一坨「历史记录」拆成三组：文献 / 整理 / 素材与回收
+    expect(rail).toContain("title: '文献'")
+    expect(rail).toContain("title: '整理'")
+    expect(rail).toContain("title: '素材与回收'")
     expect(rail).not.toContain('我的库</div>')
   })
 

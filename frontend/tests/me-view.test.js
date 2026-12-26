@@ -93,6 +93,14 @@ async function mountMe(routes, options) {
   return { wrapper, calls }
 }
 
+/** 点左侧导航切到某个设置模块（右侧只显示当前模块）。 */
+async function gotoTab(wrapper, label) {
+  const item = wrapper.findAll('.me-nav-item').find((b) => b.text() === label)
+  expect(item, `没找到导航项「${label}」`).toBeTruthy()
+  await item.trigger('click')
+  await flushPromises()
+}
+
 beforeEach(() => {
   localStorage.clear()
   sessionStorage.clear()
@@ -108,14 +116,7 @@ afterEach(() => {
 })
 
 describe('MeView 个人中心', () => {
-  it('六个区块都在：身份 / 账号安全 / 我的数据 / AI 使用台账 / 偏好 / 管理', async () => {
-    const { wrapper } = await mountMe()
-
-    const titles = wrapper.findAll('.me-sec-t').map((item) => item.text())
-    expect(titles).toEqual(['身份', '账号安全', '我的数据', 'AI 使用台账', '偏好', '管理'])
-  })
-
-  it('⭐ 六区锚点：六条与六个区块一一对上，点一条就亮那一条（全端检查 A4）', async () => {
+  it('六个设置模块都在：身份 / 账号安全 / 我的数据 / AI 使用台账 / 偏好 / 管理（按分组导航切换）', async () => {
     const { wrapper } = await mountMe()
 
     expect(wrapper.findAll('.me-nav-item').map((item) => item.text())).toEqual([
@@ -126,22 +127,42 @@ describe('MeView 个人中心', () => {
       '偏好',
       '管理',
     ])
-    // 目标 id 必须真在页面上：抄错一个，那一项点了就是"什么都不发生"
-    expect(wrapper.findAll('.me-sec').map((item) => item.attributes('id'))).toEqual([
-      'me-sec-identity',
-      'me-sec-security',
-      'me-sec-data',
-      'me-sec-ledger',
-      'me-sec-prefs',
-      'me-sec-manage',
-    ])
+    // 分组标题：账户 / 使用 / 设置
+    expect(wrapper.findAll('.me-nav-t').map((item) => item.text())).toEqual(['账户', '使用', '设置'])
 
-    // 默认亮第一条；点第五条就换过去（不是"点了没反应"）
+    const expected = [
+      ['身份', 'me-sec-identity'],
+      ['账号安全', 'me-sec-security'],
+      ['我的数据', 'me-sec-data'],
+      ['AI 使用台账', 'me-sec-ledger'],
+      ['偏好', 'me-sec-prefs'],
+      ['管理', 'me-sec-manage'],
+    ]
+    for (const [label, id] of expected) {
+      await gotoTab(wrapper, label)
+      // 右侧只展示当前选中的一个模块（不是六块一起堆着）
+      expect(wrapper.findAll('.me-sec')).toHaveLength(1)
+      expect(wrapper.find('.me-sec').attributes('id')).toBe(id)
+      expect(wrapper.find('.me-sec-t').text()).toBe(label)
+    }
+  })
+
+  it('⭐ 点哪一项就只显示哪一项：选中「账号安全」时右侧不再先看到「身份」', async () => {
+    const { wrapper } = await mountMe()
+
+    // 默认显示身份
     expect(wrapper.findAll('.me-nav-item')[0].classes()).toContain('on')
-    await wrapper.findAll('.me-nav-item')[4].trigger('click')
-    expect(wrapper.findAll('.me-nav-item')[4].classes()).toContain('on')
+    expect(wrapper.find('.me-sec').attributes('id')).toBe('me-sec-identity')
+
+    // 点「账号安全」→ 右侧只留账号安全，身份不再渲染
+    await wrapper.findAll('.me-nav-item')[1].trigger('click')
+    expect(wrapper.findAll('.me-nav-item')[1].classes()).toContain('on')
+    expect(wrapper.findAll('.me-nav-item')[1].attributes('aria-current')).toBe('true')
     expect(wrapper.findAll('.me-nav-item')[0].classes()).not.toContain('on')
-    expect(wrapper.findAll('.me-nav-item')[4].attributes('aria-current')).toBe('true')
+    expect(wrapper.findAll('.me-sec')).toHaveLength(1)
+    expect(wrapper.find('.me-sec').attributes('id')).toBe('me-sec-security')
+    expect(wrapper.find('#me-old').exists()).toBe(true)
+    expect(wrapper.find('#me-name').exists()).toBe(false)
   })
 
   it('① 身份：显示名能改，点保存真的 PATCH 出去，并给出结果', async () => {
@@ -173,6 +194,7 @@ describe('MeView 个人中心', () => {
 
   it('② 会话列表能逐个吊销：点一行，那一行就没了', async () => {
     const { wrapper, calls } = await mountMe()
+    await gotoTab(wrapper, '账号安全')
 
     expect(wrapper.findAll('.me-kill')).toHaveLength(2)
 
@@ -187,6 +209,7 @@ describe('MeView 个人中心', () => {
 
   it('② 改密码：两次不一致 / 太短就点不动；对上了才发请求，并如实说"不踢设备"', async () => {
     const { wrapper, calls } = await mountMe()
+    await gotoTab(wrapper, '账号安全')
 
     await wrapper.find('#me-old').setValue('old-pass-123')
     await wrapper.find('#me-new').setValue('short')
@@ -209,6 +232,7 @@ describe('MeView 个人中心', () => {
 
   it('⭐ ③ 磁盘占用：条形图**带文字明细**（四类都有人话 + 字节数）', async () => {
     const { wrapper } = await mountMe()
+    await gotoTab(wrapper, '我的数据')
 
     const kinds = wrapper.findAll('.me-kind')
     expect(kinds).toHaveLength(4)
@@ -225,11 +249,13 @@ describe('MeView 个人中心', () => {
 
   it('③ 一键导出与台账导出打到契约里那个端点（带 format）', async () => {
     const { wrapper, calls } = await mountMe()
+    await gotoTab(wrapper, '我的数据')
 
     await wrapper.find('button.me-export').trigger('click')
     await flushPromises()
     expect(calls).toContain('GET /api/me/export?format=zip')
 
+    await gotoTab(wrapper, 'AI 使用台账')
     await wrapper.find('button.me-ledger-csv').trigger('click')
     await flushPromises()
     expect(calls).toContain('GET /api/me/ledger?format=csv')
@@ -241,6 +267,7 @@ describe('MeView 个人中心', () => {
 
   it('⭐ ④ 台账：环节 × 走了什么（本地 / 发往模型 API）都在，且有"暂无人改记录"诚实档', async () => {
     const { wrapper } = await mountMe()
+    await gotoTab(wrapper, 'AI 使用台账')
 
     const rows = wrapper.findAll('.me-ledger tbody tr')
     expect(rows).toHaveLength(2)
@@ -264,29 +291,77 @@ describe('MeView 个人中心', () => {
       'GET /api/me/ledger': () => [500, { detail: '台账服务不可用' }],
     })
 
+    await gotoTab(wrapper, 'AI 使用台账')
     const notes = wrapper.findAll('.hnote').map((item) => item.text()).join('\n')
     expect(notes).toContain('AI 使用台账暂时取不到')
     expect(notes).toContain('台账服务不可用')
 
-    // 别的块照常渲染（不是整页白屏）
+    // 别的模块照常渲染（不是整页白屏）
+    await gotoTab(wrapper, '身份')
     expect(wrapper.find('#me-name').element.value).toBe('演示账号')
+    await gotoTab(wrapper, '我的数据')
     expect(wrapper.findAll('.me-kind')).toHaveLength(4)
   })
 
-  it('⑤ 偏好：档位**只有快 / 中两档**（精档已撤下，不许出现"最准"这种不实宣称）', async () => {
+  it('⑤ 偏好：不再出现翻译档位（快/中档已无差别，界面不再给无效选项）', async () => {
+    const { wrapper } = await mountMe()
+    await gotoTab(wrapper, '偏好')
+
+    expect(wrapper.findAll('.me-radio')).toHaveLength(0)
+    expect(wrapper.text()).not.toContain('快档')
+    expect(wrapper.text()).not.toContain('中档')
+    expect(wrapper.text()).not.toContain('精档')
+    expect(wrapper.find('#me-view-def').exists()).toBe(true)
+    expect(wrapper.find('#me-fs').exists()).toBe(true)
+  })
+
+  it('⭐ 概览图表：存储环形图 + 台账环节条形图 + 顶部三数都在', async () => {
     const { wrapper } = await mountMe()
 
-    const radios = wrapper.findAll('.me-radio')
-    expect(radios).toHaveLength(2)
-    const text = radios.map((item) => item.text()).join(' ')
-    expect(text).toContain('快档')
-    expect(text).toContain('中档')
-    expect(wrapper.text()).not.toContain('精档')
-    expect(wrapper.text()).not.toContain('最准')
+    // 顶部三数（与用户信息同一条横向概览）
+    expect(wrapper.findAll('.me-stat')).toHaveLength(3)
+    expect(wrapper.find('.me-overview').text()).toContain('存储占用')
+    expect(wrapper.find('.me-overview').text()).toContain('在线设备')
+    expect(wrapper.find('.me-overview').text()).toContain('模型调用')
+
+    // 存储：环形图有背景圆 + 4 段
+    await gotoTab(wrapper, '我的数据')
+    expect(wrapper.find('.me-donut').exists()).toBe(true)
+    expect(wrapper.findAll('.me-donut circle')).toHaveLength(5)
+    expect(wrapper.findAll('.me-kind-dot')).toHaveLength(4)
+
+    // 台账：两个环节各一条横条
+    await gotoTab(wrapper, 'AI 使用台账')
+    const bars = wrapper.findAll('.me-ledger-chart .me-bar-row')
+    expect(bars).toHaveLength(2)
+    expect(wrapper.find('.me-ledger-chart').text()).toContain('本地处理 1')
+    expect(wrapper.find('.me-ledger-chart').text()).toContain('模型 API 1')
+  })
+
+  it('⭐ 长列表默认收起：会话只露最近 3 台、台账只露最近 5 条，可展开', async () => {
+    const manySessions = {
+      items: Array.from({ length: 6 }, (_, i) => ({
+        id: i + 1,
+        created_at: `2026-10-0${i + 1}T02:00:00Z`,
+        last_seen_at: `2026-10-0${i + 1}T03:00:00Z`,
+        user_agent: 'Chrome / Windows',
+      })),
+      total: 6,
+    }
+    const { wrapper } = await mountMe({ 'GET /api/me/sessions': () => [200, manySessions] })
+    await gotoTab(wrapper, '账号安全')
+
+    expect(wrapper.findAll('.me-sessions tbody tr')).toHaveLength(3)
+    const more = wrapper.find('.me-sessions-more')
+    expect(more.text()).toContain('展开其余 3 台')
+    await more.trigger('click')
+    expect(wrapper.findAll('.me-sessions tbody tr')).toHaveLength(6)
+    expect(wrapper.find('.me-sessions-more').text()).toContain('收起')
   })
 
   it('⑥ ⭐ 危险区三件套：说清不可恢复 + 引导先导出 + 二次确认（勾选 + 手打用户名）', async () => {
     const { wrapper } = await mountMe()
+    await gotoTab(wrapper, '管理')
 
     const danger = wrapper.find('.me-danger')
     expect(danger.text()).toContain('无法恢复')
@@ -311,6 +386,7 @@ describe('MeView 个人中心', () => {
   it('⑥ 删除账号：确认齐了才打 DELETE，删完清掉本机令牌', async () => {
     localStorage.setItem('docwise_token', 'token-before')
     const { wrapper, calls } = await mountMe()
+    await gotoTab(wrapper, '管理')
 
     await wrapper.find('.me-danger input[type="checkbox"]').setValue(true)
     await wrapper.find('#me-confirm-name').setValue('demo')
@@ -324,9 +400,11 @@ describe('MeView 个人中心', () => {
 
   it('⑥ 管理入口只给管理员看；普通账号看到的是"不显示"的说明', async () => {
     const admin = await mountMe()
+    await gotoTab(admin.wrapper, '管理')
     expect(admin.wrapper.find('a.me-admin-link').attributes('href')).toBe('#/admin')
 
     const user = await mountMe({}, { user: { ...ME, role: 'user' } })
+    await gotoTab(user.wrapper, '管理')
     expect(user.wrapper.find('a.me-admin-link').exists()).toBe(false)
     expect(user.wrapper.text()).toContain('不是管理员')
   })
@@ -334,6 +412,7 @@ describe('MeView 个人中心', () => {
   it('⭐ ⑥ 退出登录：按钮在「管理」区最下方，点了只发事件、清理交给外壳', async () => {
     localStorage.setItem('docwise_token', 'token-before')
     const { wrapper } = await mountMe()
+    await gotoTab(wrapper, '管理')
 
     const btn = wrapper.find('button.me-logout')
     expect(btn.exists()).toBe(true)

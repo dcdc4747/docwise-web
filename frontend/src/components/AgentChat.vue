@@ -437,6 +437,8 @@
           accept="image/png,image/jpeg,image/webp,image/gif,.txt,.md,.csv,.json,.pdf,application/pdf,text/plain,text/markdown"
           @change="onFilesPicked"
         />
+        <!-- 页面级作用域入口（例如阅读页的「当前文献 / 全部文献」），默认不渲染 -->
+        <slot name="composer-scope" />
         <div class="agent-model-wrap">
           <button
             class="agent-model-btn"
@@ -511,6 +513,7 @@ import MatrixTable from './MatrixTable.vue'
 import Stage1AnswerStatus from './Stage1AnswerStatus.vue'
 
 import { parseMatrix, summarizeToolResult } from '../agentResult'
+import { stripBlockRefs } from '../answerText'
 import { loadPdfjs } from '../pdfLoader'
 
 import {
@@ -920,8 +923,9 @@ let revealRaf = 0
 function shownText(turn, index) {
   const raw = turn.text || ''
   const shown = revealed[index]
-  if (shown == null || shown >= raw.length) return raw
-  return raw.slice(0, shown)
+  const visible = shown == null || shown >= raw.length ? raw : raw.slice(0, shown)
+  // 回答正文里不露内部块编号（p2_b27）与「见 …」列举；出处只走 source_block_ids
+  return stripBlockRefs(visible)
 }
 
 /**

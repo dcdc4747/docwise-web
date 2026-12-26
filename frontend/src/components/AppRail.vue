@@ -43,7 +43,7 @@ const ACTIONS = [
 ]
 
 /**
- * 下段：**历史记录**（名词 · 我有什么 / 我读过什么）。
+ * 中段：文献库（名词 · 我有什么 / 我读过什么）。
  *
  * ⭐ 2026-10-17 知识库重构，两处改动：
  * - **「草稿」「引用」从这一组拿掉**：它们是**写作资产**，入口在「写作」页里
@@ -51,17 +51,38 @@ const ACTIONS = [
  *   那是全站最伤的一种体验——**能力不在，就别给入口**。
  * - **新增「未归类」**：没进任何集合的文献（N8 的 `unfiled`），Zotero 的 Unfiled Items 同一件事。
  *
+ * ⭐ 2026-12-27：原来一坨「历史记录」下塞 7 项（全部/集合/标签/待读/未归类/素材/回收站），
+ * 名词、视图、工具混在一起分不清。现在按"找文献 / 整理 / 素材与回收"分三组：
+ * - 文献：全部文献 / 待读 / 未归类（按阅读状态找）
+ * - 整理：集合 / 标签（归类方式）
+ * - 素材与回收：素材 / 回收站
+ *
  * ⚠️ 「待读」是**智能集合**（已保存的搜索），不是手建的集合 —— 形态 §4.1 第 2 条。
  */
-const LIBRARY_ITEMS = [
-  { key: 'lib-all', label: '全部文献', tip: '全部文献', icon: 'layers' },
-  { key: 'lib-collections', label: '集合', tip: '集合', icon: 'folder' },
-  { key: 'lib-tags', label: '标签', tip: '标签', icon: 'tag' },
-  { key: 'lib-todo', label: '待读', tip: '待读', icon: 'filter' },
-  { key: 'lib-unfiled', label: '未归类', tip: '未归类', icon: 'filter' },
-  { key: 'lib-materials', label: '素材', tip: '素材', icon: 'bookmark' },
-  // 回收站（2026-10-18）：删除先落这里，不是直接没了
-  { key: 'lib-trash', label: '回收站', tip: '回收站', icon: 'trash' },
+const LIBRARY_GROUPS = [
+  {
+    title: '文献',
+    items: [
+      { key: 'lib-all', label: '全部文献', tip: '全部文献', icon: 'layers' },
+      { key: 'lib-todo', label: '待读', tip: '待读', icon: 'filter' },
+      { key: 'lib-unfiled', label: '未归类', tip: '未归类', icon: 'filter' },
+    ],
+  },
+  {
+    title: '整理',
+    items: [
+      { key: 'lib-collections', label: '集合', tip: '集合', icon: 'folder' },
+      { key: 'lib-tags', label: '标签', tip: '标签', icon: 'tag' },
+    ],
+  },
+  {
+    title: '素材与回收',
+    items: [
+      { key: 'lib-materials', label: '素材', tip: '素材', icon: 'bookmark' },
+      // 回收站（2026-10-18）：删除先落这里，不是直接没了
+      { key: 'lib-trash', label: '回收站', tip: '回收站', icon: 'trash' },
+    ],
+  },
 ]
 
 /** 底部两条（形态 v2 §1.2 布局图里在分隔线下面、账号区上面）。 */
@@ -107,11 +128,11 @@ const FOOT_ITEMS = [
       </button>
     </div>
 
-    <!-- 下段：历史记录（名词 · 我有什么 / 我读过什么） -->
-    <div class="rail-sec">
-      <div class="rail-sec-t">历史记录</div>
+    <!-- 中段：文献库（按"找文献 / 整理 / 素材与回收"分组，组标题在收起态自动隐藏） -->
+    <div v-for="group in LIBRARY_GROUPS" :key="group.title" class="rail-sec rail-sub">
+      <div class="rail-sec-t">{{ group.title }}</div>
       <button
-        v-for="item in LIBRARY_ITEMS"
+        v-for="item in group.items"
         :key="item.key"
         type="button"
         class="rail-item"
@@ -227,6 +248,15 @@ const FOOT_ITEMS = [
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.04em;
+}
+/* 文献库下的小分组（文献 / 整理 / 素材与回收）：比"做什么"更轻，靠分组标题区分 */
+.rail-main .rail-sec.rail-sub { padding: 0; }
+.rail-main .rail-sub .rail-sec-t {
+  padding: 12px 8px 3px;
+  color: #9A99A3;
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
 }
 
 .rail-main .rail-item {

@@ -489,7 +489,7 @@ describe('写作页：插入引文', () => {
     wrapper.unmount()
   })
 
-  it('⭐ 出处口径：素材卡的芯片也带「这一句的开头」（不是只有页码）', async () => {
+  it('⭐ 出处口径：素材卡的芯片带来源与页码，引文只在卡身展示一次（不重复）', async () => {
     const { impl } = stubWriteFetch({ drafts: [], materials: [MATERIAL] })
     globalThis.fetch = impl
     const wrapper = mountWrite()
@@ -501,9 +501,11 @@ describe('写作页：插入引文', () => {
     const text = chip.text()
     expect(text).toContain('EBSCO_05-mono.pdf')
     expect(text).toContain('第 3 页')
-    expect(text).toContain('读者信任一个答案')
+    // 引文不再塞进芯片（卡身 `.mat-quote` 已经完整展示），避免同一句出现两遍
+    expect(chip.find('.cite-quote').exists()).toBe(false)
+    expect(wrapper.find('.mat-card .mat-quote').text()).toContain('读者信任一个答案')
     // 全站硬约定：不说「第 Y 段」
-    expect(text).not.toContain('段')
+    expect(wrapper.find('.mat-card').text()).not.toContain('段')
     wrapper.unmount()
   })
 

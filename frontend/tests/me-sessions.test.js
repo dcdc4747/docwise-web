@@ -56,6 +56,14 @@ const SESSIONS = [
 
 let wrapper = null
 
+/** 个人中心现在是单模块切换：会话在「账号安全」里，先切过去。 */
+async function openSecurity(w) {
+  const item = w.findAll('.me-nav-item').find((b) => b.text() === '账号安全')
+  expect(item).toBeTruthy()
+  await item.trigger('click')
+  await new Promise((resolve) => setTimeout(resolve, 0))
+}
+
 beforeEach(() => {
   localStorage.clear()
   localStorage.setItem('docwise_token', 'test-token')
@@ -74,6 +82,7 @@ describe('登录设备与会话', () => {
     await new Promise((resolve) => setTimeout(resolve, 0))
     await new Promise((resolve) => setTimeout(resolve, 0))
 
+    await openSecurity(wrapper)
     const rows = wrapper.findAll('.me-sessions tbody tr')
     expect(rows).toHaveLength(2)
 
@@ -92,6 +101,7 @@ describe('登录设备与会话', () => {
     await new Promise((resolve) => setTimeout(resolve, 0))
     await new Promise((resolve) => setTimeout(resolve, 0))
 
+    await openSecurity(wrapper)
     const text = wrapper.find('.me-sessions-sum').text()
     expect(text).toContain('共 23 台设备在线')
     expect(text).toContain('只显示最近 2 台')
@@ -103,6 +113,7 @@ describe('登录设备与会话', () => {
     await new Promise((resolve) => setTimeout(resolve, 0))
     await new Promise((resolve) => setTimeout(resolve, 0))
 
+    await openSecurity(wrapper)
     const when = wrapper.find('.me-sessions .me-when')
     const text = when.text()
     expect(text).toMatch(/^\d{2}\/\d{2} \d{2}:\d{2}$/)

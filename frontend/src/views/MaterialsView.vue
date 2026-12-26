@@ -243,47 +243,13 @@ onMounted(async () => {
   box-shadow: 0 0 0 3px rgba(139, 131, 201, 0.18);
 }
 .mats .mats-grid {
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+  align-items: start;
   gap: 14px;
   margin: 0;
 }
 .mats .mats-cell { min-width: 0; }
-.mats :deep(.mat-card) {
-  gap: 10px;
-  padding: 16px 18px;
-  border: 1px solid var(--ax-line);
-  border-radius: var(--ax-r-card);
-  background: var(--ax-surface);
-  box-shadow: var(--ax-shadow-1);
-  transition: border-color 140ms ease, box-shadow 140ms ease;
-}
-.mats :deep(.mat-card:hover) { border-color: #D6D0EA; box-shadow: 0 4px 14px rgba(52, 52, 61, 0.06); }
-.mats :deep(.mat-card.is-orphan) { border-color: var(--ax-line); background: #FBFAF8; }
-.mats :deep(.mat-card.is-deleted) { background: var(--ax-bg); }
-.mats :deep(.mat-quote) { font-size: 14.5px; line-height: 1.75; color: var(--ax-ink); }
-.mats :deep(.mat-trans) { font-size: 13px; line-height: 1.7; color: var(--ax-ink-2); }
-.mats :deep(.mat-note) { font-size: 12.5px; color: var(--ax-accent-ink); }
 .mats :deep(.mat-card .hnote) { font-size: 12px; color: var(--ax-ink-2); }
-.mats :deep(.cite-stack) { min-width: 0; max-width: 100%; }
-.mats :deep(.cite-chip) {
-  min-width: 0;
-  max-width: 100%;
-  flex-wrap: wrap;
-  border-radius: var(--ax-r-input);
-  background: var(--ax-accent-soft);
-  border-color: var(--ax-accent-line);
-  color: var(--ax-accent-ink);
-}
-.mats :deep(.cite-chip .cite-src),
-.mats :deep(.cite-chip .cite-page),
-.mats :deep(.cite-chip .cite-quote) {
-  min-width: 0;
-  max-width: 100%;
-  white-space: normal;
-  overflow: visible;
-  text-overflow: clip;
-  overflow-wrap: anywhere;
-}
 
 .mats .mats-empty {
   margin: 0;

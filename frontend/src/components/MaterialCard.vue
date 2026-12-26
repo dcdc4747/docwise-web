@@ -9,20 +9,30 @@
     <!-- 软删态：状态钉在最上面一行，一眼可辨（不隐藏 —— 7 天撤销窗口要靠它） -->
     <p v-if="isDeleted" class="mat-badge">已删除 · 7 天内可撤销</p>
 
-    <p class="mat-quote">{{ quoteText }}</p>
-    <!-- 中文文献没有译文：`translated_quote` 为 null 就整行不渲染（不写"暂无译文"这种噪音） -->
-    <p v-if="translatedText" class="mat-trans">{{ translatedText }}</p>
-    <p v-if="noteText" class="mat-note">备注：{{ noteText }}</p>
-
-    <!-- ⭐ 出处只有一种形态：`CiteChip`（全站唯一，不另造一套）。
-         能回跳时它是活链接；`task_id` 为 null（源文献已删）时整块 `inert`——
-         置灰、不可点、键盘也进不去：**死链不许做成活链样式**。 -->
+    <!-- 出处：轻量一行（来源名 · 第 X 页），点它回跳原文；不再在卡底把引文重复一遍。
+         ⭐ 全站唯一形态仍是 `CiteChip`；这里只传来源与页码，引文由卡身自己展示。 -->
     <div v-if="canJump" class="mat-cite">
       <CiteChip :cites="cite" @locate="emit('locate', material)" />
     </div>
     <div v-else class="mat-cite mat-frozen" inert>
       <CiteChip :cites="cite" />
     </div>
+
+    <!-- 备注当作这张卡的一句话摘要（有才显示） -->
+    <p v-if="noteText" class="mat-note">{{ noteText }}</p>
+
+    <!-- 正文：有译文时译文为主、原文收进「原文」展开；没有译文就直接显示原文 -->
+    <p class="mat-quote">{{ primaryText }}</p>
+    <button
+      v-if="hasTranslation"
+      type="button"
+      class="mat-orig-toggle"
+      :aria-expanded="showOriginal ? 'true' : 'false'"
+      @click="showOriginal = !showOriginal"
+    >
+      {{ showOriginal ? '收起原文' : '原文' }}
+    </button>
+    <p v-if="hasTranslation && showOriginal" class="mat-orig">{{ originalText }}</p>
 
     <HonestNote
       v-if="isOrphan"
@@ -57,7 +67,7 @@
  * （`CiteChip` 已经钉住，本组件不碰页码、不补段号）。
  */
 import { materialNoteText, mathText } from '../materialsText'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 
 import CiteChip from './CiteChip.vue'
 import HonestNote from './HonestNote.vue'
@@ -87,9 +97,13 @@ function flat(value) {
   return mathText(value)
 }
 
-const quoteText = computed(() => flat(props.material?.text_quote))
+const originalText = computed(() => flat(props.material?.text_quote))
 const translatedText = computed(() => flat(props.material?.translated_quote))
+/** 有译文 → 译文当主文案、原文折叠；中文文献没有译文 → 原文直接当主文案。 */
+const hasTranslation = computed(() => Boolean(translatedText.value))
+const primaryText = computed(() => translatedText.value || originalText.value)
 const noteText = computed(() => materialNoteText(props.material?.note))
+const showOriginal = ref(false)
 
 /** 软删（`deleted_at` 非空）：还在，但已不在正常列表里。 */
 const isDeleted = computed(() => Boolean(props.material?.deleted_at))
@@ -103,11 +117,12 @@ const stateClass = computed(() => ({
   'is-deleted': isDeleted.value,
 }))
 
-/** 出处芯片的输入：**只搬快照字段**，一个都不补。 */
+/** 出处芯片的输入：**只搬快照字段**，一个都不补。
+ *  引文不再塞进芯片（卡身已经完整展示），避免同一句话在卡片里出现两遍。 */
 const cite = computed(() => ({
   source_name: props.material?.source_name,
   page: props.material?.page,
-  quote: mathText(props.material?.text_quote),
+  quote: '',
   block_id: props.material?.block_id,
   task_id: props.material?.task_id,
 }))
@@ -152,3 +167,118 @@ const DEMO_MATERIALS = [
   },
 ]
 </script>
+
+<style scoped>
+/* 素材卡：出处一行（可点回原文）→ 一句话摘要 → 主引文（有译文用译文，原文折叠） */
+.mat-card {
+  gap: 8px;
+  padding: 16px 18px;
+  border: 1px solid #E7E5E1;
+  border-radius: 14px;
+  background: #FFFFFF;
+  box-shadow: 0 1px 2px rgba(52, 52, 61, 0.04);
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+.mat-card:hover {
+  border-color: #D5CFEE;
+  box-shadow: 0 4px 14px rgba(52, 52, 61, 0.06);
+}
+.mat-badge {
+  margin: 0;
+  color: #8A5202;
+  font-size: 12px;
+  font-weight: 600;
+}
+.mat-cite {
+  display: flex;
+  min-width: 0;
+}
+.mat-card .mat-cite :deep(.cite-stack) {
+  min-width: 0;
+  max-width: 100%;
+}
+.mat-card .mat-cite :deep(.cite-chip) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #777782;
+  font-size: 12.5px;
+  line-height: 1.5;
+  box-shadow: none;
+  cursor: pointer;
+}
+.mat-card .mat-cite :deep(.cite-chip:hover) {
+  color: #5E569E;
+}
+.mat-card .mat-cite :deep(.cite-chip .cite-src) {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mat-card .mat-cite :deep(.cite-chip .cite-page) {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.mat-card .mat-frozen :deep(.cite-chip),
+.mat-card .mat-frozen :deep(.cite-chip:hover) {
+  color: #A0A0AA;
+  cursor: default;
+}
+.mat-note {
+  margin: 0;
+  color: #655CA8;
+  font-size: 12.5px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.mat-quote {
+  margin: 2px 0 0;
+  color: #34343D;
+  font-family: inherit;
+  font-size: 14.5px;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+.mat-orig-toggle {
+  align-self: flex-start;
+  margin-top: -2px;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: #8A8A93;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+.mat-orig-toggle:hover {
+  color: #5E569E;
+}
+.mat-orig-toggle:focus-visible {
+  outline: 2px solid #8B83C9;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.mat-orig {
+  margin: 0;
+  padding: 8px 10px;
+  border-left: 2px solid #E4E1DB;
+  border-radius: 0 6px 6px 0;
+  background: #FAF9F7;
+  color: #777782;
+  font-size: 12.5px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.mat-ops {
+  display: flex;
+  gap: 8px;
+}
+</style>

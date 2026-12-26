@@ -76,6 +76,9 @@ describe('W4：个人中心会话计数（F-13）', () => {
     )
     wrapper = mount(MeView)
     await flushPromises()
+    // 个人中心改为单模块切换：会话在「账号安全」里
+    await wrapper.findAll('.me-nav-item').find((b) => b.text() === '账号安全').trigger('click')
+    await flushPromises()
     expect(wrapper.find('.me-sessions-sum').text()).toContain('共 2 台设备在线')
     expect(wrapper.find('.me-sessions-sum').text()).toContain('有效登录会话')
     const rows = wrapper.findAll('.me-sessions tbody tr')
