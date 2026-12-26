@@ -47,8 +47,8 @@
 
 ## 4. 回滚
 
-- 撤回本轮前端修复：`git revert <本轮提交 SHA>`（不影响已并入的 `fff43ec` 计数后端修复）。
-- 撤回 D 计数后端改动：`git revert dba273f fff43ec`（若撤回 D，需一并撤回 `fff43ec` 里撤掉的 `useKnowledge` 前端扣减逻辑，否则 12/16 矛盾会回来）。
+- 撤回本轮前端修复：`git revert 2945971`（不影响已并入的 `fff43ec` 计数后端修复）。
+- 撤回 D 计数后端改动：`git revert fff43ec dba273f`（若撤回 D，需一并撤回 `fff43ec` 里撤掉的 `useKnowledge` 前端扣减逻辑，否则 12/16 矛盾会回来）。
 
 ## 5. 遗留与限制（如实）
 
