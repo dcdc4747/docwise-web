@@ -582,7 +582,7 @@ async function assignCollection(task, value) {
 
   .dw .lib-wrap .upload-card {
     display: grid;
-    grid-template-columns: minmax(0, 1.35fr) minmax(260px, 1fr);
+    grid-template-columns: minmax(0, 1fr) 240px;
     align-items: start;
     gap: 20px;
     padding: 20px;

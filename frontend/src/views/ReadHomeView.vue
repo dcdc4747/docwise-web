@@ -335,7 +335,7 @@ function retryLoad() {
 
   .dw .rh .rh-upload {
     display: grid;
-    grid-template-columns: minmax(0, 1.35fr) minmax(260px, 1fr);
+    grid-template-columns: minmax(0, 1fr) 240px;
     align-items: start;
     gap: 20px;
     margin-top: 16px;
