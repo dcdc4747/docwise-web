@@ -87,3 +87,17 @@ export function collectionNameOf(collections, id) {
   )
   return hit ? String(hit.name || '') : ''
 }
+
+
+/**
+ * 素材文字里的数学字体归一化（返工 P1：素材公式符号缺失）。
+ *
+ * 论文原文里的公式字母常用 Unicode 数学字母区（U+1D400–1D7FF，如 𝐴 / 𝑚 / 𝑏 / 𝜅）：
+ * 不少字体没有这些字形，屏幕上就成了空白或方框。NFKC 归一化会把它们还原成普通字母
+ * （A / m / b / κ），语义不变、也不再"缺符号"。
+ */
+export function mathText(value) {
+  const raw = String(value ?? '')
+  const normalized = typeof raw.normalize === 'function' ? raw.normalize('NFKC') : raw
+  return normalized.replace(/\s+/g, ' ').trim()
+}

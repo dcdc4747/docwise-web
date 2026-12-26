@@ -511,8 +511,8 @@ export const FEATURE_DEFS = [
   { key: 'stage1_structured_parser', label: '可选结构化解析' },
   { key: 'stage1_mcp', label: 'MCP 连接器' },
   { key: 'stage1_zotero', label: 'Zotero 连接器' },
-  { key: 'stage1_provider_resilience', label: 'Provider 故障降级' },
-  { key: 'stage1_deepseek_json_repair', label: 'DeepSeek JSON 修复重试' },
+  { key: 'stage1_provider_resilience', label: '模型服务故障兜底' },
+  { key: 'stage1_deepseek_json_repair', label: '模型返回格式修复重试' },
 ]
 
 export function featureStates(features) {

@@ -21,13 +21,13 @@
         v-if="switchOff"
         class="wk-note"
         data-role="chunk-blocked"
-        text="WeKnora v2 功能未开启（feature_disabled）：当前不能查看或修改块；请让管理员开启 v2 开关后再试。"
+        text="分块管理功能暂时关闭，请联系管理员开启后再试。"
       />
       <HonestNote
         v-else-if="notMigrated"
         class="wk-note"
         data-role="chunk-blocked"
-        text="数据库尚未迁移 WeKnora v2 表结构（not_migrated）：当前不能查看或修改块；请先执行迁移脚本。"
+        text="分块数据还没准备好（需要管理员完成初始化）——当前不能查看或修改分块。"
       />
       <HonestNote
         v-else-if="listError && !showLegacy"
@@ -46,7 +46,7 @@
         <template v-else>
           <div class="wk-list-meta">
             <span data-role="chunk-legacy-count">旧版块 {{ legacyCount }} 块（只读）</span>
-            <span>与「详情」同源（task_blocks）</span>
+            <span>与「详情」同源</span>
           </div>
           <ul class="wk-list wk-legacy-list" aria-label="旧版块列表（只读）">
             <li
@@ -57,7 +57,7 @@
             >
               <div class="wk-row-top">
                 <span class="wk-badge">{{ legacyTypeLabel(block.type) }}</span>
-                <span class="wk-row-key" :title="block.block_id">{{ block.block_id }}</span>
+                <span class="wk-row-key">{{ legacyPositionLabel(block.block_id) }}</span>
                 <span class="wk-legacy-page">{{ legacyPageLabel(block.block_id) }}</span>
               </div>
               <div class="wk-row-text">{{ previewText(block.text) }}</div>
@@ -451,6 +451,17 @@ const LEGACY_TYPE_LABELS = {
 function legacyTypeLabel(type) {
   return LEGACY_TYPE_LABELS[type] || type || '正文'
 }
+/** 块编号 → 人话位置（第 X 页 · 第 N 块）：界面不裸露 p0_b0 这类内部编号。 */
+function legacyPositionLabel(blockId) {
+  const parsed = parseBlockId(blockId)
+  if (!parsed) return '位置待定'
+  const samePage = props.legacyBlocks.filter((item) => {
+    const p = parseBlockId(item && item.block_id)
+    return p && p.page === parsed.page
+  })
+  const pos = samePage.findIndex((item) => item.block_id === blockId)
+  return `${pageLabel(parsed.page + 1)} · 第 ${pos >= 0 ? pos + 1 : 1} 块`
+}
 function legacyPageLabel(blockId) {
   const parsed = parseBlockId(blockId)
   return (parsed && pageLabel(parsed.page + 1)) || '页码未知'
@@ -460,7 +471,7 @@ function safeBlockError(text) {
 }
 const legacyNote = computed(() => {
   const name = props.legacyFilename ? `《${props.legacyFilename}》` : '这篇文献'
-  return `WeKnora v2 文档库尚未建立（当前库未迁移，文档表为空），v2 块管理暂不可用；${name} 在旧版结构中有 ${legacyCount.value} 块（与「详情」同源、数量一致），下面只读列出——编辑 / 回滚 / 锁定需等 v2 迁移后可用。`
+  return `这篇文献暂时只能查看旧版分块：${name} 共 ${legacyCount.value} 块（与「详情」同源、数量一致），下面只读列出——修改 / 回滚 / 锁定要等管理员完成数据迁移后可用。`
 })
 
 const items = ref([])

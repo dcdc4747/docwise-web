@@ -181,7 +181,7 @@ describe('MeView 个人中心', () => {
 
     expect(calls).toContain('DELETE /api/me/sessions/1')
     expect(wrapper.findAll('.me-kill')).toHaveLength(1)
-    expect(wrapper.text()).toContain('Safari / iPhone')
+    expect(wrapper.text()).toContain('Safari 浏览器')
     expect(wrapper.text()).not.toContain('Chrome / Windows')
   })
 
@@ -252,7 +252,8 @@ describe('MeView 个人中心', () => {
 
     const notes = wrapper.findAll('.hnote').map((item) => item.text()).join('\n')
     expect(notes).toContain('暂无人改记录')
-    expect(notes).toContain('M2 布点')
+    // 返工：不再把内部埋点备注（M2 布点）端到用户面前
+    expect(notes).not.toContain('M2 布点')
     // 口径红线：只说"服务自持 + 文献存本地"，不说"数据不出本机"
     expect(notes).toContain('服务自持')
     expect(wrapper.text()).not.toContain('数据不出本机')

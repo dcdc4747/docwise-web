@@ -170,11 +170,24 @@ export function findBlockByText(needle, blocks) {
  * @returns {{kind:'page',page:number,label:string}|{kind:'block',block:object,page:number|null,index:number|null,label:string}[]
  */
 export function buildParagraphRows(blocks) {
+  // 返工：图表内文字这类「视觉块」（`p<页>_b9xxx`）由后端追加在主文之后、页码却回到前面的页，
+  // 直接顺序切页会在正文末尾把第 1/2/3 页再排一遍（页面顺序重复）。
+  // 这里按页码**稳定排序**（同页保持原顺序：主文在前、视觉块在后），页分隔每页只出一次；
+  // 解析不出页码的块留在最后（不编页码）。
+  const ordered = (blocks || [])
+    .map((block, idx) => {
+      const parsed = parseBlockId(block?.block_id)
+      return { block, idx, page: parsed ? parsed.page : null }
+    })
+    .sort((a, b) => {
+      const pa = a.page === null ? Number.MAX_SAFE_INTEGER : a.page
+      const pb = b.page === null ? Number.MAX_SAFE_INTEGER : b.page
+      return pa - pb || a.idx - b.idx
+    })
   const rows = []
   let lastPage = null
-  for (const block of blocks || []) {
-    const parsed = parseBlockId(block?.block_id)
-    const page = parsed ? parsed.page : null
+  for (const item of ordered) {
+    const { block, page } = item
     if (page !== null && page !== lastPage) {
       rows.push({ kind: 'page', page, label: `第 ${page + 1} 页` })
       lastPage = page

@@ -14,6 +14,8 @@ import { apiJson } from '../auth'
 
 const users = ref([])
 const tasks = ref([])
+const myId = ref(null)
+const myUsername = ref('')
 const loading = ref(false)
 const error = ref('')
 
@@ -68,16 +70,26 @@ function formatTime(value) {
   })
 }
 
+/** 当前登录账号（用来拦「停用/降级自己」——后端也会拒，前端先把按钮摆成不可用）。 */
+function isSelf(row) {
+  if (!row) return false
+  if (myId.value !== null && Number(row.id) === Number(myId.value)) return true
+  return Boolean(myUsername.value) && row.username === myUsername.value
+}
+
 async function load() {
   loading.value = true
   error.value = ''
   try {
-    const [userList, taskList] = await Promise.all([
+    const [userList, taskList, me] = await Promise.all([
       apiJson('/api/admin/users'),
       apiJson('/api/admin/tasks?limit=200'),
+      apiJson('/api/auth/me').catch(() => null),
     ])
     users.value = userList
     tasks.value = taskList
+    if (me && me.id != null) myId.value = me.id
+    if (me && me.username) myUsername.value = String(me.username)
   } catch (err) {
     error.value = err.message || '加载失败'
   } finally {
@@ -110,6 +122,10 @@ async function submitReset() {
 }
 
 async function toggleActive(row) {
+  if (isSelf(row)) {
+    error.value = '不能停用当前登录的管理员账号（避免把后台锁死）'
+    return
+  }
   try {
     await apiJson(`/api/admin/users/${row.id}/active`, {
       method: 'POST',
@@ -123,6 +139,10 @@ async function toggleActive(row) {
 }
 
 async function toggleRole(row) {
+  if (isSelf(row)) {
+    error.value = '不能把当前登录的管理员降为普通用户（避免把后台锁死）'
+    return
+  }
   try {
     await apiJson(`/api/admin/users/${row.id}/role`, {
       method: 'POST',
@@ -166,7 +186,7 @@ onMounted(load)
             <span class="admin-user-meta">
               {{ row.role === 'admin' ? '管理员' : '普通用户' }} ·
               {{ row.is_active ? '启用' : '已停用' }} ·
-              论文 {{ row.task_count }} 篇 ·
+              论文 {{ row.task_count }} 篇<template v-if="isSelf(row)"> · 当前登录</template> ·
               最后登录 {{ formatTime(row.last_login_at) }}
             </span>
           </div>
@@ -174,10 +194,22 @@ onMounted(load)
             <n-button size="tiny" quaternary @click="openReset(row)">
               重置密码
             </n-button>
-            <n-button size="tiny" quaternary @click="toggleActive(row)">
+            <n-button
+              size="tiny"
+              quaternary
+              :disabled="isSelf(row)"
+              :title="isSelf(row) ? '不能停用当前登录的账号' : ''"
+              @click="toggleActive(row)"
+            >
               {{ row.is_active ? '停用' : '启用' }}
             </n-button>
-            <n-button size="tiny" quaternary @click="toggleRole(row)">
+            <n-button
+              size="tiny"
+              quaternary
+              :disabled="isSelf(row)"
+              :title="isSelf(row) ? '不能降级当前登录的账号' : ''"
+              @click="toggleRole(row)"
+            >
               {{ row.role === 'admin' ? '降为用户' : '设为管理员' }}
             </n-button>
           </n-space>

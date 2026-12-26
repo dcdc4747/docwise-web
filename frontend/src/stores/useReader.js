@@ -494,12 +494,15 @@ export function onBlockClick(row, event) {
   const pageRect = pageEl.getBoundingClientRect()
   const text = (row.source || row.main || '').trim()
   pickedBlockId.value = row.block.block_id
+  // 返工：点段落的操作条改成**行内**渲染（见 ReadView 的 .selchip-row），不再绝对定位盖到
+  // 上一段（图注）上、也不会在贴顶时被吸顶工具条裁掉；这里只留锚点信息。
   selChip.value = {
+    mode: 'block',
     pageKey: pageEl.dataset.pageKey || '',
     blockId: row.block.block_id,
     text: text.slice(0, 200),
-    left: Math.max(0, rect.left - pageRect.left),
-    top: Math.max(0, rect.top - pageRect.top - 30),
+    left: 0,
+    top: 0,
   }
 }
 
@@ -530,11 +533,18 @@ export function onDocMouseUp(event, pageEl) {
   while (node && node.nodeType !== 1) node = node.parentNode
   const holder = node && node.closest ? node.closest('[data-block-id]') : null
   const pageRect = pageEl.getBoundingClientRect()
-  // 浮标默认放选区**上方**（放下方会盖住正要读的下一行）；贴顶时退回下方
-  let top = rect.top - pageRect.top - 30
-  if (top < 4) top = rect.bottom - pageRect.top + 10
+  // 浮标默认放选区**上方**（放下方会盖住正要读的下一行）；贴顶时退回下方。
+  // 返工：判「贴顶」要按**文档滚动视口**（.doc-pane）算，不能按页顶——否则选到页首那几行时
+  // 浮标落在视口外，被吸顶工具条/滚动容器裁掉。
+  const paneEl =
+    typeof document !== 'undefined' && pageEl.closest ? pageEl.closest('.doc-pane') : null
+  const viewTop = (paneEl ? paneEl.getBoundingClientRect().top : 0) + 6
+  let absTop = rect.top - 34
+  if (absTop < viewTop) absTop = rect.bottom + 8
+  const top = absTop - pageRect.top
   pickedBlockId.value = '' // 划词是句子级，跟"点中的那一段"不是一回事
   selChip.value = {
+    mode: 'selection',
     pageKey: pageEl.dataset.pageKey || '',
     blockId: holder && holder.dataset ? holder.dataset.blockId || '' : '',
     text: text.slice(0, 200),

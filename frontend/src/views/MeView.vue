@@ -44,7 +44,7 @@
       <!-- ⭐ 有地基没盖房的那一处：字段在库里，接口还没带出来。缺就如实说，**不编一个时间** -->
       <HonestNote
         v-if="me && !me.last_login_at"
-        text="上次登录暂未记录（后端 _serialize_user 还没带出 last_login_at，见契约 N30）—— 这里不编一个时间。"
+        text="上次登录时间暂未记录——这里不编一个时间。"
       />
     </section>
 
@@ -69,7 +69,7 @@
         <span v-if="pwdHint" class="me-hint">{{ pwdHint }}</span>
       </div>
       <HonestNote
-        text="改密码不会踢掉其他设备上已登录的会话（有意为之，契约 §1.2 第 2 条）—— 要清设备请用下面的会话列表逐个吊销。"
+        text="改密码不会让其他设备上已登录的会话下线——要清设备请用下面的会话列表逐个吊销。"
       />
 
       <h3 class="me-sub-t">登录设备与会话</h3>
@@ -94,7 +94,7 @@
         <tbody>
           <tr v-for="item in sessions" :key="item.id" :class="{ 'me-this': item.current }">
             <td>
-              <span class="me-dev">{{ item.user_agent || '未知设备' }}</span>
+              <span class="me-dev">{{ deviceName(item.user_agent) }}</span>
               <span v-if="item.current" class="me-chip-now">本机</span>
             </td>
             <td class="me-when">{{ fmtShort(item.created_at) }}</td>
@@ -170,8 +170,8 @@
             <td>
               <span class="me-flow" :class="row.actor === 'api' ? 'is-api' : 'is-local'">{{ actorText(row.actor) }}</span>
             </td>
-            <td>{{ row.tool || '—' }}</td>
-            <td>{{ row.summary || '—' }}</td>
+            <td>{{ toolText(row.tool) }}</td>
+            <td>{{ summaryText(row) }}</td>
             <td>{{ fmtTime(row.created_at) }}</td>
           </tr>
         </tbody>
@@ -186,9 +186,9 @@
         </button>
       </div>
       <!-- ⭐ 诚实档：'哪些块被人改过' 依赖块编辑事件（M2 布点之后才有数据）→ 现在就是没有 -->
-      <HonestNote text="人改记录：暂无人改记录（哪些块被人改过依赖块编辑事件，要 M2 布点之后才有数据）—— 不硬编。" />
+      <HonestNote text="人改记录：暂无人改记录——在阅读页改过译文后会记在这里。" />
       <HonestNote
-        text="口径：服务自持 + 文献存本地；外文翻译、扫描件逐段翻译、导读与问答四处仍会调用云端模型 API（「走了什么」那一列就是逐条的机器证据）。"
+        text="口径：服务自持 + 文献存本地；外文翻译、扫描件逐段翻译、导读与问答会调用云端模型（「走了什么」那一列是逐条记录）。"
       />
     </section>
 
@@ -213,11 +213,11 @@
         <select id="me-fs" v-model="prefs.readingSize" class="me-input">
           <option v-for="item in SIZE_OPTIONS" :key="item.value" :value="item.value">{{ item.label }}</option>
         </select>
-        <span class="me-hint">只乘正文 / 译文，不缩放界面（`--fs-scale` 的既有口径）</span>
+        <span class="me-hint">只调整正文与译文字号，不缩放整个界面</span>
       </div>
       <label class="me-check">
         <input v-model="prefs.reducedMotion" type="checkbox" />
-        动效跟随系统（系统开了"减少动态效果"就不要再动）
+        动效跟随系统（系统开启“减少动态效果”时关闭动画）
       </label>
       <HonestNote text="偏好存在服务端（跟着账号走，换设备也在）；本机留一份缓存，断网时照旧生效。" />
       <HonestNote v-if="prefsError" class="me-prefs-sync" :text="prefsError" />
@@ -298,7 +298,7 @@ import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from
 import { apiJson, authFetch, clearToken } from '../auth'
 import { navigate } from '../router'
 import { humanizeError } from '../userError'
-import { actorText, stageText } from '../ledgerText'
+import { actorText, stageText, summaryText, toolText } from '../ledgerText'
 import HonestNote from '../components/HonestNote.vue'
 import Stage1ServiceStatus from '../components/Stage1ServiceStatus.vue'
 import { loadPrefs, prefsError, readLocalPrefs, savePrefs } from '../stores/usePrefs'
@@ -373,6 +373,19 @@ onUnmounted(() => {
 // ---------------------------------------------------------------- 取数
 const me = ref(null)
 const storage = ref(null)
+/** 设备名：把 User-Agent 归成看得懂的名字（不把 curl/8.23.0、node 这类原始 UA 甩给用户）。 */
+function deviceName(ua) {
+  const raw = String(ua || '').trim()
+  if (!raw) return '未知设备'
+  const pick = (re) => (re.test(raw) ? true : false)
+  if (pick(/Edg/i)) return 'Edge 浏览器'
+  if (pick(/Chrome/i)) return 'Chrome 浏览器'
+  if (pick(/Firefox/i)) return 'Firefox 浏览器'
+  if (pick(/Safari/i)) return 'Safari 浏览器'
+  if (pick(/curl|node|python|postgres|go-http/i)) return '其他客户端'
+  return '浏览器设备'
+}
+
 const sessions = ref([])
 /** 还能用的会话一共几台（`items` 只有最近 20 条） */
 const sessionsTotal = ref(0)

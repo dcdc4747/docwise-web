@@ -4,7 +4,7 @@
       <div>
         <h2 class="wk-panel-title">视觉补读任务</h2>
         <p class="wk-panel-sub">
-          提交扫描页 / 图表的视觉补读任务（固定模型 zhipu / glm-4v-flash），查看状态与取消。
+          提交扫描页与图表的视觉补读任务，查看进度与取消。
         </p>
       </div>
       <button
@@ -22,13 +22,13 @@
       v-if="switchOff"
       class="wk-note"
       data-role="vision-disabled"
-      text="WeKnora v2 视觉补读功能未开启（vision_disabled）：当前不能提交新任务；已有任务仍可查看和取消。"
+      text="视觉补读功能暂时关闭；已有任务仍可查看和取消。"
     />
     <HonestNote
       v-else-if="notMigrated"
       class="wk-note"
       data-role="vision-not-migrated"
-      text="数据库尚未迁移 WeKnora v2 表结构（not_migrated）：当前不能提交或读取视觉任务；请先执行迁移脚本。"
+      text="视觉补读数据还没准备好（需要管理员完成初始化）——当前不能提交或读取任务。"
     />
     <HonestNote
       v-else-if="listError"
@@ -52,13 +52,13 @@
           />
         </label>
         <label class="wk-field">
-          <span>幂等键（可选）</span>
+          <span>请求编号（可选，防重复提交）</span>
           <input
             v-model="idempotencyKey"
             class="wk-input"
             type="text"
             maxlength="128"
-            aria-label="幂等键"
+            aria-label="请求编号"
             placeholder="同一文档重复提交不新建任务"
           />
         </label>
@@ -85,7 +85,7 @@
               :aria-label="`第 ${index + 1} 个区域类型`"
             >
               <option v-for="kind in REGION_KINDS" :key="kind" :value="kind">
-                {{ regionKindLabel(kind) }}（{{ kind }}）
+                {{ regionKindLabel(kind) }}
               </option>
             </select>
           </label>
@@ -245,15 +245,11 @@
               <dd>{{ selectedJob.document_id }}</dd>
             </div>
             <div>
-              <dt>模型</dt>
-              <dd>{{ selectedJob.provider }} / {{ selectedJob.model }}</dd>
-            </div>
-            <div>
               <dt>尝试次数</dt>
               <dd>{{ selectedJob.attempts }} / {{ selectedJob.max_attempts }}</dd>
             </div>
             <div>
-              <dt>幂等键</dt>
+              <dt>请求编号</dt>
               <dd>{{ selectedJob.idempotency_key || '（未使用）' }}</dd>
             </div>
             <div>

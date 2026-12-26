@@ -410,14 +410,16 @@ describe('ChunkAdminPanel：列表 / 筛选 / 分页 / 空错态', () => {
     })
     const off = mount(ChunkAdminPanel, { props: { documentId: 7 } })
     await flushPromises()
-    expect(off.find('[data-role="chunk-blocked"]').text()).toContain('feature_disabled')
+    expect(off.find('[data-role="chunk-blocked"]').text()).toContain('分块管理功能暂时关闭')
+    expect(off.text()).not.toContain('feature_disabled')
 
     mockChunks({
       list: () => fail({ detail: '数据库尚未迁移', error_code: 'not_migrated' }, 409),
     })
     const migrated = mount(ChunkAdminPanel, { props: { documentId: 7 } })
     await flushPromises()
-    expect(migrated.find('[data-role="chunk-blocked"]').text()).toContain('not_migrated')
+    expect(migrated.find('[data-role="chunk-blocked"]').text()).toContain('分块数据还没准备好')
+    expect(migrated.text()).not.toContain('not_migrated')
 
     mockChunks({
       list: () => fail({ detail: '文档不存在或无权访问', error_code: 'document_not_found' }, 404),
@@ -625,7 +627,7 @@ describe('VisionJobsPanel：提交 / 列表 / 详情 / 取消 / 开关', () => {
     await wrapper.find('input[aria-label="第 1 个区域页码"]').setValue('2')
     await wrapper.find('select[aria-label="第 1 个区域类型"]').setValue('table')
     await wrapper.find('input[aria-label="第 1 个区域坐标框"]').setValue('0, 0, 10, 20')
-    await wrapper.find('input[aria-label="幂等键"]').setValue('idem-1')
+    await wrapper.find('input[aria-label="请求编号"]').setValue('idem-1')
     await wrapper.find('form').trigger('submit')
     await flushPromises()
 
@@ -696,7 +698,9 @@ describe('VisionJobsPanel：提交 / 列表 / 详情 / 取消 / 开关', () => {
     await wrapper.find('[data-role="vision-job-row"]').trigger('click')
     await flushPromises()
     expect(wrapper.text()).toContain('任务 #5')
-    expect(wrapper.text()).toContain('zhipu / glm-4v-flash')
+    // 返工：不再把固定模型名摆给用户
+    expect(wrapper.text()).not.toContain('zhipu')
+    expect(wrapper.text()).not.toContain('glm-4v-flash')
 
     await wrapper.find('[data-role="vision-cancel"]').trigger('click')
     await flushPromises()
@@ -735,7 +739,9 @@ describe('VisionJobsPanel：提交 / 列表 / 详情 / 取消 / 开关', () => {
     await wrapper.find('form').trigger('submit')
     await flushPromises()
 
-    expect(wrapper.find('[data-role="vision-disabled"]').text()).toContain('vision_disabled')
+    // 返工：显示人话，不裸露内部错误码
+    expect(wrapper.find('[data-role="vision-disabled"]').text()).toContain('视觉补读功能暂时关闭')
+    expect(wrapper.find('[data-role="vision-disabled"]').text()).not.toContain('vision_disabled')
     expect(wrapper.find('[data-role="vision-disabled"]').text()).toContain('已有任务仍可查看和取消')
     expect(wrapper.find('[data-role="vision-submit"]').attributes('disabled')).toBeDefined()
   })

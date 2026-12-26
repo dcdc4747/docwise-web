@@ -1,7 +1,7 @@
 <template>
   <!-- 阶段1 能力与连接器状态（D5）：如实显示未启用/未配置/未授权/不可用，不把未连接装成已连接 -->
   <div class="st1-services" data-testid="stage1-services">
-    <h3 class="st1-services-title">阶段1 能力状态</h3>
+    <h3 class="st1-services-title">功能状态</h3>
     <p v-if="loading" class="st1-services-loading">正在读取服务状态…</p>
     <ul class="st1-services-list">
       <li
@@ -20,7 +20,7 @@
       :data-state="connectorView.state"
       :data-provider="connectorView.provider"
     >
-      Zotero 连接：{{ connectorView.label }}<template v-if="connectorView.hint">（{{ connectorView.hint }}）</template>
+      文献管理连接：{{ connectorView.label }}<template v-if="connectorView.hint">（{{ connectorView.hint }}）</template>
     </p>
   </div>
 </template>

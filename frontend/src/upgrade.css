@@ -439,3 +439,57 @@
     z-index: 61;
   }
 }
+
+/* ============================================================================
+   [UP-ROUND2] 真机复验第二轮返工
+   ============================================================================ */
+
+/* 返工 P2 · 段落操作条改为行内流：不再盖住上一段（图注），也不会被吸顶工具条裁掉 */
+.dw .selchip-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--up-sp-2);
+  margin: -2px 0 10px;
+}
+.dw .selchip-inline {
+  position: static;
+  transform: none;
+}
+.dw .selchip-save-inline {
+  position: static;
+  transform: none;
+}
+
+/* 返工 P2 · 目录内滚不带动正文：滚到目录底/顶时不把滚动链传给外层 */
+.dw .toc-list {
+  overscroll-behavior: contain;
+}
+
+/* 返工 P1 · 窄宽（1624 档）工具条不折行、长标题（文件名）省略号截断而不是把按钮顶出/顶到右栏下 */
+.dw .reader-top .fname {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dw .reader-top .btn,
+.dw .reader-top .chip {
+  flex: 0 0 auto;
+}
+.dw .wr-top > .btn,
+.dw .wr-top > .menu-wrap > .btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+/* 返工 P1 · 校对抽屉不再从 y=0 盖住写作顶栏工具条（≥1024 顶栏高 52px，抽屉从顶栏下方起） */
+@media (min-width: 1024px) {
+  .dw .wr-check {
+    top: 52px;
+  }
+  .dw .wr-checkmask {
+    top: 52px;
+  }
+}

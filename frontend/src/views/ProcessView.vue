@@ -57,9 +57,9 @@
           <span class="proc-stage">{{ stageText(row.stage) }}</span>
           <!-- ⭐ 数据流向芯片（契约 §2.8 逐字）：api = 正文真的发往了云端模型 API -->
           <span class="proc-flow" :class="actorFlowClass(row.actor)">{{ actorChip(row.actor) }}</span>
-          <span v-if="row.tool" class="proc-tool">{{ row.tool }}</span>
+          <span v-if="row.tool" class="proc-tool">{{ toolText(row.tool) }}</span>
         </div>
-        <p class="proc-sum">{{ row.summary || '（这条没有说明）' }}</p>
+        <p class="proc-sum">{{ row.summary ? summaryText(row) : '（这条没有说明）' }}</p>
         <div v-if="hasPayload(row)" class="proc-detail">
           <button type="button" class="proc-more" @click="toggle(row.id)">
             {{ opened.has(row.id) ? '收起明细' : '看明细' }}
@@ -77,7 +77,7 @@
                 <p class="proc-diff-after">{{ row.diff.after }}</p>
               </div>
               <p v-if="row.diff.blockId" class="proc-diff-where">
-                位置：{{ row.diff.blockId }}
+                位置：{{ blockPositionText(row.diff.blockId) || '本页内' }}
               </p>
             </div>
             <pre v-else class="proc-json">{{ pretty(row.payload) }}</pre>
@@ -87,7 +87,7 @@
     </ol>
 
     <HonestNote
-      text="口径：服务自持 + 文献存本地；外文翻译、扫描件逐段翻译、导读与问答仍会调用云端模型 API——上面每条的流向芯片就是逐条的机器证据。"
+      text="口径：服务自持 + 文献存本地；外文翻译、扫描件逐段翻译、导读与问答会调用云端模型——上面每条的流向芯片就是逐条记录。"
     />
   </section>
 </template>
@@ -107,7 +107,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 
 import { apiJson, authFetch } from '../auth'
 import HonestNote from '../components/HonestNote.vue'
-import { actorChip, actorFlowClass, editDiff, stageText } from '../ledgerText'
+import { actorChip, actorFlowClass, blockPositionText, editDiff, stageText, summaryText, toolText } from '../ledgerText'
 
 /** 一次最多读多少条（与后端 N17 的上限 1000 对齐；默认给 200，别一次拉爆）。 */
 const LIMIT = 200

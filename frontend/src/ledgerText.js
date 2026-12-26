@@ -73,3 +73,58 @@ export function actorChip(actor) {
 export function actorFlowClass(actor) {
   return actor === 'api' ? 'is-api' : 'is-local'
 }
+
+
+/** 返工：工具列不裸奔内部代号（engine / exposure / model-api / manual-edit…）。 */
+const TOOL_TEXT = {
+  exposure: '阅读记录',
+  'model-api': '模型服务',
+  'model-a': '模型服务',
+  engine: '翻译引擎',
+  'text-layer': '文字层提取',
+  ocr: '扫描件识别',
+  'manual-edit': '人工修改',
+}
+
+export function toolText(tool) {
+  const raw = String(tool ?? '').trim()
+  if (!raw) return '—'
+  const hit = TOOL_TEXT[raw.toLowerCase()]
+  if (hit) return hit
+  // 全小写/连字符的内部代号一律不直接上屏；普通中文/人话原样保留
+  if (/^[a-z0-9][a-z0-9_.-]*$/i.test(raw) && /[a-z]/i.test(raw)) return '本机处理'
+  return raw
+}
+
+/** 块编号 → 人话位置（台账摘要/明细里只给页码，不裸露 p0_b0 这类内部编号）。 */
+export function blockPositionText(blockId) {
+  const raw = String(blockId ?? '').trim()
+  if (!raw) return ''
+  const matched = /^p(\d+)_b(\d+)$/.exec(raw)
+  return matched ? `第 ${Number(matched[1]) + 1} 页` : ''
+}
+
+/**
+ * 台账摘要清理（返工：模型/会话/块编号/引擎原始报错不外露）。
+ * 普通摘要原样保留；只有出现内部标记（会话 id、块编号、failed / 退出码 / 日志尾部）才改写。
+ */
+export function summaryText(row) {
+  let out = String(row?.summary ?? '').trim()
+  if (!out) return '—'
+  // 「（第 N 页 · p0_b0）」→「（第 N 页）」
+  out = out.replace(/（第\s*\d+\s*页\s*·\s*p\d+_b\d+）/g, (m, _g, off, str) => {
+    const page = /第\s*\d+\s*页/.exec(m)
+    return page ? `（${page[0]}）` : '（第 ? 页）'
+  })
+  // 会话 id（"（会话 s_xxxx…）" 整段去掉）
+  out = out.replace(/[（(]?\s*会话\s*s_[0-9a-z]+…?\s*[）)]?/gi, '').trim()
+  // 其余块编号 → 页码
+  out = out.replace(/p(\d+)_b\d+/g, (_m, page) => `第 ${Number(page) + 1} 页`)
+  if (/failed|退出码|result\.json|日志尾部|Cannot open|Failed to open|Traceback|EngineError/i.test(out)) {
+    if (/扫描件|没有可抽取的文字层|没有文字层|文字块都没有|空文件/.test(out)) {
+      return '翻译没有完成：这份 PDF 可能没有可提取的文字层（扫描件或纯图片版）'
+    }
+    return '翻译没有完成：翻译程序异常退出，可重试或换一份 PDF'
+  }
+  return out
+}

@@ -657,6 +657,7 @@
  * <1024px（`isNarrow`）变成"素材 / 写作 / 助手"三档单栏切换。类名挂在 `.wr` 上，
  * 规则全在 `style.css` 的 `[M3]` 段（不改别人已有选择器）。
  */
+import { mathText } from '../materialsText'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 
 import AgentChat from '../components/AgentChat.vue'
@@ -1326,7 +1327,7 @@ const shownMaterials = computed(() => {
 
 /** 撤销提示里那句"已移除的是哪一条"（只说开头，别把整段原文铺在提示条上）。 */
 const pendingQuote = computed(() => {
-  const text = pendingDelete.value ? pendingDelete.value.material.text_quote : ''
+  const text = pendingDelete.value ? mathText(pendingDelete.value.material.text_quote) : ''
   return String(text || '').replace(/\s+/g, ' ').trim().slice(0, 24)
 })
 
@@ -1919,7 +1920,7 @@ async function doClear() {
 function citeOfCitation(citation) {
   const material = (materials.value || []).find((item) => item.id === citation.material_id)
   if (material) {
-    return { source_name: material.source_name, page: material.page, quote: material.text_quote }
+    return { source_name: material.source_name, page: material.page, quote: mathText(material.text_quote) }
   }
   const csl = citation.csl_json || {}
   return { source_name: csl.title || '', page: csl.page || '' }

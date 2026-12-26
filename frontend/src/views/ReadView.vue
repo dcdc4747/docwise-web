@@ -158,13 +158,12 @@
           <h3>{{ pageIndex === 0 ? docTitle : page.label }}</h3>
           <div v-if="pageIndex === 0" class="authors">{{ docMetaLine }}</div>
           <div class="cols">
+            <template v-for="row in page.rows" :key="row.block.block_id">
             <p
-              v-for="row in page.rows"
-              :key="row.block.block_id"
               :id="row.block.block_id"
               :ref="(el) => setBlockEl(row.block.block_id, el)"
               :data-block-id="row.block.block_id"
-              :title="'原文块 ' + row.block.block_id"
+              :title="row.page !== null ? `原文 · 第 ${row.page + 1} 页` : '原文段落'"
               :class="{
                 anchor: flashId === row.block.block_id,
                 flash: flashId === row.block.block_id,
@@ -194,9 +193,34 @@
                 kind="translate"
               />
             </p>
+            <!-- 返工 P2：点段落弹出的操作条放进**正常行内流**（紧跟在被点的那段下面）——
+                 原来绝对定位浮在段落上方：上面是图注就被盖住，贴顶时又被吸顶工具条裁掉。 -->
+            <div
+              v-if="selChip && selChip.mode === 'block' && selChip.pageKey === page.key && pickedBlockId === row.block.block_id"
+              class="selchip-row"
+            >
+              <button
+                class="selchip selchip-inline"
+                @mousedown.prevent
+                @mouseup.stop
+                @click="askSelectedSentence"
+              >
+                <svg class="ic-inl" aria-hidden="true"><use href="#i-info" /></svg>
+                就这句提问
+              </button>
+              <MaterialSaveButton
+                v-if="selChip.blockId"
+                class="selchip-save selchip-save-inline"
+                variant="chip"
+                :task-id="currentTask && currentTask.id"
+                :block-id="selChip.blockId"
+              />
+            </div>
+            </template>
           </div>
+          <!-- 划词（选中文字）才用浮动条：贴顶时已按文档滚动视口夹到选区下方，不会被吸顶栏裁掉 -->
           <button
-            v-if="selChip && selChip.pageKey === page.key"
+            v-if="selChip && selChip.mode === 'selection' && selChip.pageKey === page.key"
             class="selchip"
             :style="{ left: selChip.left + 'px', top: selChip.top + 'px' }"
             @mousedown.prevent
@@ -209,7 +233,7 @@
           <!-- ⭐ 入口①：划词浮标上的「存为素材」（与"就这句提问"同一处、同一个 store）。
                ⚠️ 它必须是**兄弟节点**，不能塞进上面那个 `<button>` ——按钮套按钮是非法结构。 -->
           <MaterialSaveButton
-            v-if="selChip && selChip.pageKey === page.key && selChip.blockId"
+            v-if="selChip && selChip.mode === 'selection' && selChip.pageKey === page.key && selChip.blockId"
             class="selchip-save"
             variant="chip"
             :task-id="currentTask && currentTask.id"
@@ -475,7 +499,7 @@
       :body-class="assistBodyClass"
       :tabs="assistTabs"
       :active-key="assistTab"
-      @update:active-key="switchTab"
+      @update:active-key="onAssistTabChange"
     >
       <template #above-tabs>
       <template v-if="isNarrow">
@@ -533,7 +557,7 @@
                 <template v-if="point.sources.length">
                   <template v-for="src in point.sources" :key="src.id">
                     <button
-                      :title="'原文块 ' + src.ids.join(' + ')"
+                      :title="sourceTitle(src.ids)"
                       @click="traceTo(src.id, { text: src.text })"
                     >
                       看原文（{{ src.label || '位置待定' }}）▸
@@ -585,7 +609,7 @@
               </div>
             </div>
             <div class="chips-hint">
-              术语表当前没有出处字段：按钮只在「命中之后」才回填坐标，未命中会直说「没找到」——不预填假坐标。
+              点「在原文中定位」可以跳到术语出现的那一段；找不到时会直接说明。
             </div>
           </template>
         </div>
@@ -632,6 +656,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch, watchEffect } f
 import { returnFocus } from '../focusReturn'
 import { navigate } from '../router'
 import { pageLabel } from '../pageLabel'
+import { parseBlockId } from '../blockLabel'
 import { rememberReaderContext } from '../upgradeContext'
 
 // 问答页签的两种模式：`agent` = 会调工具的助手（默认），`direct` = 只读这一篇的老问答
@@ -646,6 +671,23 @@ const SPLITTER_MAX = 760
  * 现在容器归组件所有，所以在这里同步一份（点出处 / 提问后滚到底要用）。
  */
 const assistPaneRef = ref(null)
+
+/** 导读出处按钮的悬停提示：只说原文页码（不把内部块编号 p0_b0 摆到 tooltip 里）。 */
+function sourceTitle(ids) {
+  const first = Array.isArray(ids) ? ids[0] : ids
+  const parsed = parseBlockId(first)
+  return parsed ? `原文 · ${pageLabel(parsed.page + 1)}` : '原文段落'
+}
+
+/** 切副页签：回到该页签顶部（返工：从导读滚到底再点术语，以前会保留上一个页签的滚动位置）。 */
+function onAssistTabChange(key) {
+  switchTab(key)
+  nextTick(() => {
+    const exposed = assistPaneRef.value && assistPaneRef.value.bodyEl
+    const el = exposed && exposed.value ? exposed.value : exposed
+    if (el && typeof el.scrollTop === 'number') el.scrollTop = 0
+  })
+}
 watchEffect(() => {
   setAssistBody(assistPaneRef.value ? assistPaneRef.value.bodyEl : null)
 })

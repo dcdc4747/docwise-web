@@ -8,7 +8,7 @@
         <div>
           <h1 class="wk-page-title">块与视觉任务</h1>
           <p class="wk-page-sub">
-            WeKnora v2 的块管理与视觉补读任务；按文档编号查看，不改写翻译或 OCR 流程。
+            按文献查看分块内容、提交扫描页与图表的补读任务。
           </p>
         </div>
       </div>
@@ -42,7 +42,7 @@
         当前文献：<template v-if="readerCtx && readerCtx.filename">{{ readerCtx.filename }} · </template>文档编号 {{ appliedDocumentId }}
       </span>
       <span v-else class="wk-doc-current">
-        未指定文档（块管理需要文档编号；视觉任务可列出全部任务）
+        未指定文献（查看分块需先填文献编号；补读任务可直接列出全部）
       </span>
     </div>
 

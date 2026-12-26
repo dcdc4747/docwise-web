@@ -139,7 +139,7 @@ export async function loadPrefs() {
     }
     prefsError.value = ''
   } catch (error) {
-    prefsError.value = `偏好没从服务端取到（${_messageOf(
+    prefsError.value = `偏好暂时没从服务端取到（${_messageOf(
       error,
       '网络或服务异常',
     )}）—— 先按本机这份用，改动只留在本机`

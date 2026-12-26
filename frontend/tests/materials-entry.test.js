@@ -136,8 +136,10 @@ describe('三处创建入口（契约要求「三处都在」）', () => {
     const used = source.match(/<MaterialSaveButton/g) || []
     // ⚠️ 2026-10-18：问答与 agent 合并后，老问答的「出处存素材」随界面一起退役；
     // agent 回答的出处暂时只显示数量（要按出处存素材需要后端把 task_id 一起返回）。
-    expect(used.length).toBe(2)
-    expect(source).toContain('variant="chip"') // ① 划词浮标
+    // 返工：段落点选的操作条改成行内（`.selchip-row`），同属 ① 的「存为素材」入口也挂一份——
+    // 划词浮标 + 段落行内 + 导读出处 = 3 处。
+    expect(used.length).toBe(3)
+    expect(source).toContain('variant="chip"') // ① 划词浮标 / 段落行内
     expect(source).toContain('variant="guide"') // ③ 导读要点的出处
   })
 })

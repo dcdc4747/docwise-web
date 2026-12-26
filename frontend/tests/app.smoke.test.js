@@ -816,7 +816,7 @@ describe('App.vue 页面渲染', () => {
     expect(trace.length, '相邻两行被拆成了两个出处').toBe(1)
     // 标签用**合并后的整句**开头，点一次高亮完整句
     expect(trace[0].text()).toBe('看原文（第 1 页 ·「first block…」）▸')
-    expect(trace[0].attributes('title')).toBe('原文块 p0_b0 + p0_b1')
+    expect(trace[0].attributes('title')).toBe('原文 · 第 1 页')
   })
 
   it('段落精读：点正文那一段本身就亮，不是只有「看原文」才亮；再点一次取消', async () => {

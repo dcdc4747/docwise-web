@@ -56,6 +56,7 @@
  * 出处口径照全站硬约定：**只说「第 X 页 ·「这一句的开头…」」，永远不说"第 Y 段"**
  * （`CiteChip` 已经钉住，本组件不碰页码、不补段号）。
  */
+import { mathText } from '../materialsText'
 import { computed } from 'vue'
 
 import CiteChip from './CiteChip.vue'
@@ -81,11 +82,9 @@ function demoFromUrl() {
 
 const showDemo = computed(() => props.demo || demoFromUrl())
 
-/** 空白压平：PDF 块里带换行，卡片上按一行文字摆（不做 `pre-wrap`，免得行距被原稿带跑）。 */
+/** 空白压平 + 数学字体归一化：PDF 块里带换行，卡片上按一行文字摆；数学字母（𝐴/𝑚/𝜅）NFKC 回普通字母避免缺字形。 */
 function flat(value) {
-  return String(value ?? '')
-    .replace(/\s+/g, ' ')
-    .trim()
+  return mathText(value)
 }
 
 const quoteText = computed(() => flat(props.material?.text_quote))
@@ -108,7 +107,7 @@ const stateClass = computed(() => ({
 const cite = computed(() => ({
   source_name: props.material?.source_name,
   page: props.material?.page,
-  quote: props.material?.text_quote,
+  quote: mathText(props.material?.text_quote),
   block_id: props.material?.block_id,
   task_id: props.material?.task_id,
 }))
