@@ -69,6 +69,11 @@ describe('W3：手机写作页三档（F-06）', () => {
     // 旧选择器只在 style.css 里冻着，本层不再依赖它
     expect(blanked).not.toContain('.wr-pane-materials')
   })
+
+  it('手机 <1024 单栏三档互斥：写作档不显示助手面板（提权覆盖 .assist-pane 的 display:flex）', () => {
+    expect(blanked).toMatch(/\.dw \.wr \.wr-helper\s*\{[^}]*display:\s*none/)
+    expect(blanked).toMatch(/\.dw \.wr\.wr-pane-helper \.wr-helper\s*\{[^}]*display:\s*flex/)
+  })
 })
 
 describe('W3：1024–1099 助手抽屉可关闭（F-21②）', () => {

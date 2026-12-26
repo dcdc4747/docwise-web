@@ -360,3 +360,26 @@
     flex-wrap: wrap;
   }
 }
+
+/* [UP-W4-fix] 手机写作页单栏三档互斥（截图 06-write-materials-390 抓到）：
+   style.css 后面 `.dw .assist-pane { display: flex }`（同权重、后加载）覆盖了
+   `<1024px` 的 `.wr-helper { display: none }`，结果「写作」档下助手面板被顶到正文下面。
+   这里用 3 个类提权，保证写作档只显示正文、助手档只显示助手。 */
+@media (max-width: 1023px) {
+  .dw .wr .wr-helper {
+    display: none;
+  }
+  .dw .wr.wr-pane-helper .wr-helper {
+    display: flex;
+  }
+  /* 手机阅读页顶栏：按钮文案不折行、文件名省略号（390 下「双语稿」曾折成两行） */
+  .dw .ptop .btn {
+    white-space: nowrap;
+  }
+  .dw .ptop .fname {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
