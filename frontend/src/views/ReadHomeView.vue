@@ -9,16 +9,6 @@
       <p class="rh-lede">上传 PDF，逐段对照、提问并追溯原文。</p>
     </header>
 
-    <!-- 继续读：有"上次读到第几页"的那一篇，直接给一条明显的入口 -->
-    <div v-if="continueTask" class="rh-continue">
-      <div class="rh-continue-main">
-        <span class="rh-continue-k">继续读</span>
-        <span class="rh-continue-name">{{ continueTask.filename }}</span>
-        <span class="rh-continue-page">上次读到第 {{ continueTask.last_read_page }} 页</span>
-      </div>
-      <button type="button" class="btn primary sm" @click="openTask(continueTask)">接着读</button>
-    </div>
-
     <!-- 上传卡（空库/已有文献都摆着——这是"开始做事"的地方） -->
     <div class="card upload-card rh-upload">
       <div
@@ -69,21 +59,33 @@
         <h2 class="rh-h2">最近读过</h2>
         <button type="button" class="btn ghost sm" @click="goHistory">全部 {{ total }} 篇 →</button>
       </div>
-      <div class="rh-recent-grid">
+      <div class="rh-recent-grid rh-recent-list">
         <button
           v-for="task in recent"
           :key="task.id"
           type="button"
-          class="card rh-card"
+          class="card rh-paper"
+          :aria-label="`打开 ${displayName(task)}`"
           @click="openTask(task)"
         >
-          <span class="rh-card-name">{{ task.filename }}</span>
-          <span class="rh-card-meta">
-            <span class="chip" :class="statusChipMap[task.status] || ''">
-              {{ statusTextMap[task.status] || task.status }}
+          <PaperCover :task="task" :title="displayName(task)" />
+          <span class="rh-paper-body">
+            <span class="rh-paper-title">{{ displayName(task) }}</span>
+            <span class="rh-paper-meta">
+              <template v-if="task.status === 'in_progress' || task.status === 'pending'">
+                <span class="rh-paper-state">{{ task.status === 'pending' ? '排队中' : '翻译中' }}</span>
+                <span class="rh-paper-bar" aria-hidden="true">
+                  <i :style="{ width: progressWidth(task) + '%' }" />
+                </span>
+              </template>
+              <span v-else-if="task.status === 'failed'" class="rh-paper-state is-fail">处理失败</span>
+              <span v-else-if="task.last_read_page" class="rh-paper-page">
+                上次读到第 {{ task.last_read_page }} 页
+              </span>
+              <span v-else class="rh-paper-page">尚未阅读</span>
             </span>
-            <span v-if="task.native" class="chip">中文文献</span>
           </span>
+          <span class="rh-paper-go" aria-hidden="true">→</span>
         </button>
       </div>
     </div>
@@ -131,17 +133,27 @@ import {
   uploading,
   uploadError,
 } from '../stores/useLibrary'
+import PaperCover from '../components/PaperCover.vue'
 import { openTask } from '../stores/useReader'
-import { historyError, historyLoading, statusChipMap, statusTextMap, tasks } from '../stores/useTasks'
+import { historyError, historyLoading, tasks } from '../stores/useTasks'
 import { navigate } from '../router'
 
 const total = computed(() => tasks.value.length)
 
-/** 继续读：优先"有上次阅读位置"的那一篇（列表已按新→旧）。 */
-const continueTask = computed(() => tasks.value.find((task) => task.last_read_page) || null)
-
 /** 最近三篇：列表前三条（同样是新的在前）。 */
 const recent = computed(() => tasks.value.slice(0, 3))
+
+/** 展示用标题：去掉目录、32 位存储前缀与 .pdf 后缀。 */
+function displayName(task) {
+  let name = String(task?.filename || '').replace(/^.*[\\/]/, '').replace(/\.pdf$/i, '')
+  name = name.replace(/^[0-9a-f]{32}_/i, '')
+  return name.trim() || String(task?.filename || '未命名文献')
+}
+
+function progressWidth(task) {
+  const n = Number(task?.progress) || 0
+  return Math.max(4, Math.min(100, Math.round(n * 100)))
+}
 
 function goHistory() {
   navigate('library')
@@ -523,6 +535,111 @@ function retryLoad() {
   .dw .rh .rh-card .chip:not(.ok):not(.fail):not(.warn):not(.blue) {
     background: #F0EFEC;
     color: var(--lib-muted);
+  }
+
+  /* 最近读过：纵向大卡（封面 + 标题 + 一行核心状态） */
+  .dw .rh .rh-recent-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .dw .rh .rh-paper {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    width: 100%;
+    padding: 14px 20px 14px 14px;
+    border: 1px solid var(--lib-line);
+    border-radius: 14px;
+    background: #fff;
+    color: var(--lib-ink);
+    box-shadow: var(--lib-shadow);
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .dw .rh .rh-paper:hover {
+    border-color: #C9C2EE;
+    box-shadow: 0 4px 14px rgba(52, 52, 61, 0.08);
+  }
+
+  .dw .rh .rh-paper:focus-visible {
+    outline: 2px solid var(--lib-accent);
+    outline-offset: 2px;
+  }
+
+  .dw .rh .rh-paper-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .dw .rh .rh-paper-title {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    color: var(--lib-ink);
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+
+  .dw .rh .rh-paper-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 20px;
+    color: var(--lib-muted);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .dw .rh .rh-paper-page {
+    color: var(--lib-muted);
+  }
+
+  .dw .rh .rh-paper-state {
+    flex: none;
+    color: var(--lib-accent-ink);
+    font-weight: 500;
+  }
+
+  .dw .rh .rh-paper-state.is-fail {
+    color: #B5473F;
+  }
+
+  .dw .rh .rh-paper-bar {
+    flex: none;
+    width: 120px;
+    height: 4px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--lib-soft);
+  }
+
+  .dw .rh .rh-paper-bar i {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: var(--lib-accent);
+  }
+
+  .dw .rh .rh-paper-go {
+    flex: none;
+    color: #B6B2C0;
+    font-size: 18px;
+    line-height: 1;
+  }
+
+  .dw .rh .rh-paper:hover .rh-paper-go {
+    color: var(--lib-accent-ink);
   }
 
   .dw .rh .rh-error {
