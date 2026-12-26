@@ -1,0 +1,12 @@
+/* ============================================================================
+   [UPG-W0] 升级层入口 —— `frontend/src/upgrade/index.css`
+   ============================================================================
+   在 `main.js` 里**最后**引入（style.css → stage1.css → upgrade/index.css），
+   用「同权重靠后」覆盖历史样式；不改 style.css 一个字节。
+   顺序有依赖：tokens → base → layout → states（后两层用到 tokens 里的 `--up-*`）。
+   回滚：去掉 `main.js` 里 `import './upgrade/index.css'` 这一行即可。
+   ============================================================================ */
+@import './tokens.css';
+@import './base.css';
+@import './layout.css';
+@import './states.css';

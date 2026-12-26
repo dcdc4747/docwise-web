@@ -1,0 +1,54 @@
+/* ============================================================================
+   [UPG-W0] 升级层 · 设计 token —— `frontend/src/upgrade/tokens.css`
+   ============================================================================
+   为什么单独一层（而不是改 style.css）：
+   - style.css 是 4174 行的历史积层，几十条守卫用例按行号/选择器读它；硬改会误伤；
+   - 升级层在 `main.js` 里**最后引入**，只做「更具体 / 同权重靠后」的覆盖，
+     回滚就是把 main.js 里那一行 import 去掉。
+   - 所有 token 都挂在 `.dw` 下，不污染登录页 / 管理后台（与 style.css 的命名空间约定一致）。
+
+   命名：`--up-*` 只放**升级层新增**的语义；颜色 / 字号 / 间距仍沿用 `.dw` 已有的
+   `--accent / --surface / --line / --fs-* / --sp-* / --r-*`，不另造一套同义 token。
+   ============================================================================ */
+
+.dw {
+  color-scheme: light;
+
+  /* ---- 浅色面：语义底色（文字仍走 -ink，原色只做边 / 底 / 图标） ---- */
+  --up-ok-bg: #ecfdf3;
+  --up-warn-bg: #fffaeb;
+  --up-danger-bg: #fef3f2;
+  --up-info-bg: #eef2fb;
+  --up-line-strong: #d5dae3;
+
+  /* ---- 文字三级（正文 ink / 次要 text-2 / 辅助 muted） ---- */
+  --up-text-2: #4b5563;
+  --up-text-3: #6b7280;
+
+  /* ---- 阴影三级：卡片几乎无影，浮层才明显 ---- */
+  --up-shadow-1: 0 1px 2px rgba(16, 24, 40, 0.04);
+  --up-shadow-2: 0 8px 24px rgba(16, 24, 40, 0.1);
+  --up-shadow-3: 0 16px 40px rgba(16, 24, 40, 0.14);
+
+  /* ---- 焦点环：键盘可见、鼠标不打扰 ---- */
+  --up-ring: 0 0 0 3px rgba(61, 82, 150, 0.18);
+  --up-ring-strong: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
+
+  /* ---- 动效：本轮统一 120–200ms，禁止弹跳式缓动 ---- */
+  --up-dur-1: 120ms;
+  --up-dur-2: 160ms;
+  --up-dur-3: 200ms;
+  --up-ease: cubic-bezier(0.2, 0, 0, 1);
+
+  /* ---- 层级：菜单 < 抽屉 < 弹窗 < toast ---- */
+  --up-z-menu: 40;
+  --up-z-drawer: 60;
+  --up-z-modal: 120;
+  --up-z-toast: 200;
+
+  /* ---- 尺寸 ---- */
+  --up-control-h: 34px;
+  --up-control-h-sm: 28px;
+  --up-content-max: 1120px;
+  --up-empty-pad: 36px 24px;
+}

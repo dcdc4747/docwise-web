@@ -6,6 +6,7 @@
 
 import { apiUrl } from './api'
 import { mockResponse } from './mock/contract'
+import { humanizeError, humanizeHttpError } from './upgrade/errors'
 
 const TOKEN_KEY = 'docwise_token'
 
@@ -37,12 +38,9 @@ function authHeaders() {
 }
 
 function errorMessage(status, body) {
-  const detail = body && body.detail
-  if (typeof detail === 'string') return detail
-  if (Array.isArray(detail) && detail.length) {
-    return detail.map((item) => item.msg || '参数不合法').join('；')
-  }
-  return `请求失败（HTTP ${status}）`
+  // [UPG-W0] 报错人话化：业务 detail 原样透出，英文技术话术（Internal Server Error 等）
+  // 与 HTTP 兜底文案统一换成用户看得懂的一句话（见 upgrade/errors.js）。
+  return humanizeHttpError(status, body)
 }
 
 /** 带令牌的 fetch；遇到 401 会清令牌并触发统一回调。 */
@@ -65,13 +63,24 @@ export async function authFetch(path, options = {}) {
 
 /** 带令牌 + JSON 解析 + 错误信息归一化。204 返回 null。 */
 export async function apiJson(path, options = {}) {
-  const response = await authFetch(path, options)
+  let response
+  try {
+    response = await authFetch(path, options)
+  } catch (err) {
+    // [UPG-W0] 断网 / 服务没起来时 fetch 抛的是英文 TypeError（Failed to fetch）——
+    // 在出口统一换成人话，页面层不必各自猜。
+    throw new Error(humanizeError(err, '网络连不上服务，请检查网络后重试'))
+  }
   if (!response.ok) {
     const body = await response.json().catch(() => ({}))
     throw new Error(errorMessage(response.status, body))
   }
   if (response.status === 204) return null
-  return response.json()
+  try {
+    return await response.json()
+  } catch {
+    throw new Error('服务返回的内容看不懂，请稍后重试')
+  }
 }
 
 // ---------------------------------------------------------------- 账号相关

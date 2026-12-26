@@ -2,11 +2,19 @@
   <div class="wr" :class="['wr-pane-' + pane, { 'wr-helper-open': helperOpen }]">
     <!-- ==================== 顶栏：选草稿 / 起稿四入口 / 保存 ==================== -->
     <div class="wr-top">
-      <!-- 手机上三栏挤不下：一条分档切换（桌面由 CSS 隐藏） -->
+      <!-- 手机上三栏挤不下：一条分档切换（桌面由 CSS 隐藏）
+           ⚠️ 「素材」不是独立一栏：素材区已并入助手栏（DOM 里没有 `.wr-materials`），
+           所以「素材」= 打开助手栏 + 切到「素材」页签；否则点了以后三个面板全隐藏 → 白屏。 -->
       <div class="wr-switch">
-        <button :class="{ on: pane === 'materials' }" @click="pane = 'materials'">素材</button>
-        <button :class="{ on: pane === 'doc' }" @click="pane = 'doc'">写作</button>
-        <button :class="{ on: pane === 'helper' }" @click="pane = 'helper'">助手</button>
+        <button
+          :class="{ on: pane === 'helper' && helperTab === 'materials' }"
+          @click="switchPane('materials')"
+        >素材</button>
+        <button :class="{ on: pane === 'doc' }" @click="switchPane('doc')">写作</button>
+        <button
+          :class="{ on: pane === 'helper' && helperTab !== 'materials' }"
+          @click="switchPane('helper')"
+        >助手</button>
       </div>
 
       <div class="menu-wrap">
@@ -1240,6 +1248,25 @@ async function copyBibliography() {
 
 /** 窄屏那三档（桌面不用它，CSS 会忽略）。 */
 const pane = ref('doc')
+
+/**
+ * 窄屏三档切换（<1024px）。
+ * - 「素材」= 助手栏 + 素材页签（素材区已并入助手栏，没有独立的 `.wr-materials` 面板）；
+ * - 「助手」= 助手栏；若当前正停在素材页签，切到「对话」，免得点了「助手」却高亮在「素材」。
+ */
+function switchPane(key) {
+  if (key === 'materials') {
+    pane.value = 'helper'
+    void pickHelper('materials')
+    return
+  }
+  if (key === 'helper') {
+    pane.value = 'helper'
+    if (helperTab.value === 'materials') void pickHelper('chat')
+    return
+  }
+  pane.value = key
+}
 /** 1024–1100px 区间：助手是抽屉，点顶栏「助手」开合。 */
 const helperOpen = ref(false)
 // 默认停在第一个页签（素材）——素材搬进助手之后，停在第三格会让人以为它没了
@@ -1443,7 +1470,15 @@ function onWriteKeydown(event) {
     void saveWithFeedback()
     return
   }
-  if (event.key === 'Escape' && checkOpen.value) closeCheck()
+  if (event.key !== 'Escape') return
+  // [UPG-W0] Esc 只关最上面一层：下拉菜单由外壳的全局监听关（App.vue），
+  // 这里见到菜单开着就别顺手把校对抽屉也关了。
+  if (openMenu.value) return
+  if (exportMenuOpen.value) {
+    exportMenuOpen.value = false
+    return
+  }
+  if (checkOpen.value) closeCheck()
 }
 
 /** 候选素材的文献名：素材在列表里就用它的快照，**不在就如实说**（不编一个来源）。 */

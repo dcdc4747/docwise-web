@@ -610,12 +610,20 @@ export const termItems = computed(() =>
 
 const understandable = computed(() => currentTask.value?.status === 'completed')
 
+// [UPG-W0] 空态说真话：以前「已生成但一条都没有」也落进 `正在生成…请稍候`，
+// 状态是 ready 却永远在转圈。现在把三种状态分开说：没译完 / 正在生成 / 生成了但为空。
 export const guideEmptyText = computed(() => {
   if (!understandable.value) return '文献还没翻译完，导读要等译文出来才能生成。'
+  if (understandingStatus.value === 'ready') {
+    return '这篇没有生成出导读要点（模型没有返回可用条目）——原文与问答不受影响。'
+  }
   return '正在生成导读（读全文 → 提炼要点），请稍候…'
 })
 export const termsEmptyText = computed(() => {
   if (!understandable.value) return '文献还没翻译完，术语表要等译文出来才能生成。'
+  if (understandingStatus.value === 'ready') {
+    return '这篇没有生成出术语条目（模型没有返回可用条目）——原文与问答不受影响。'
+  }
   return '正在生成术语表（与导读一同产出），请稍候…'
 })
 

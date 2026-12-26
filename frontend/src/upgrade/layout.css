@@ -1,0 +1,269 @@
+/* ============================================================================
+   [UPG-W0] 升级层 · 布局容器与响应式
+   ============================================================================
+   只修「容器 / 弹性链 / 断点」三类问题，不重排任何页面内部的业务排版。
+   核心病因与 style.css 里 390 量测记录同源：**flex / grid 子项默认 `min-width: auto`**，
+   长内容（长文件名、长 URL、长表格）会把容器顶宽，再被 `.dw-layout { overflow: hidden }`
+   或右栏的固定宽度**默默裁掉**——文档宽度不变，自动检查不报红。
+   所以本段的原则是：
+   ① 所有可伸缩链上的容器补 `min-width: 0`；
+   ② 长 token（文件名 / URL / DOI / 块键）允许在任意位置断行（`overflow-wrap: anywhere`）；
+   ③ 该自己横滚的（表格 / 矩阵）给 `overflow-x: auto`，不靠裁切。
+   ============================================================================ */
+
+/* ---------- 通用：内容列 / 各屏根容器都能缩 ---------- */
+.dw .dw-main,
+.dw .dw-main > section,
+.dw .screen-reader,
+.dw .screen-write,
+.dw .reader-body,
+.dw .doc-pane {
+  min-width: 0;
+}
+
+/* ---------- ① 阅读页右栏（助手）：不再被长内容顶宽裁掉 ---------- */
+/* 旧规则 `.dw .assist { flex: 0 0 var(--assist-w) }` 没有 `min-width: 0`：
+   内容最小宽度一旦超过 340px，flex 项就按内容宽排，右边界超出 `.dw-layout` 被裁。 */
+.dw .assist {
+  min-width: 0;
+  max-width: 100%;
+}
+.dw .assist-pane,
+.dw .assist-pane-body,
+.dw .tabbody,
+.dw .sbody,
+.dw .agent-pane,
+.dw .agent-flow,
+.dw .agent-trace-view,
+.dw .agent-turn,
+.dw .agent-bubble,
+.dw .agent-process,
+.dw .agent-notes,
+.dw .agent-src {
+  min-width: 0;
+  max-width: 100%;
+}
+/* 右栏里的长文本（答案 / 轨迹 / 错误 / 出处 / 诊断）一律允许断行 */
+.dw .assist :where(.agent-bubble, .agent-error, .agent-trace-detail, .agent-trace-q, .agent-meta, .agent-live, .agent-notes, .src-tag, .cite-chip, .ask-diag, .st1-status),
+.dw .wr-helper :where(.agent-bubble, .agent-error, .agent-trace-detail, .agent-trace-q, .agent-meta, .agent-live, .agent-notes, .src-tag, .cite-chip, .ask-diag, .st1-status) {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+/* 对话区只纵向滚：横向溢出在这里一律视为 bug，由上面两条断行消化 */
+.dw .agent-flow,
+.dw .agent-trace-view {
+  overflow-x: hidden;
+}
+/* 出处标签在窄栏里允许折行，不再顶出右栏 */
+.dw .assist .src-tag,
+.dw .wr-helper .src-tag {
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+}
+
+/* ---------- ② 写作页右栏：同一条弹性链 ---------- */
+.dw .wr-helper {
+  min-width: 0;
+  max-width: 100%;
+}
+.dw .wr-helper-body,
+.dw .wr-colbody {
+  min-width: 0;
+  overflow-x: hidden;
+}
+
+/* ---------- ③ 出处芯片 / 素材卡：长文献名在任意位置断行 ----------
+   ⚠️ `.cite-chip` 是 inline-flex、`.cite-quote` 是 nowrap + ellipsis：
+   遇到没有空格的 arXiv 文件名时 min-content 就是整串名字，
+   `max-width: 100%` 拦不住（它不会缩到 min-content 以下）→ 芯片顶出卡片右边界。 */
+.dw .cite-stack {
+  min-width: 0;
+  max-width: 100%;
+}
+.dw .cite-chip {
+  flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
+  row-gap: 2px;
+}
+.dw .cite-src,
+.dw .cite-page,
+.dw .cite-quote {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.dw .mat-card,
+.dw .mat-cite {
+  min-width: 0;
+  max-width: 100%;
+}
+.dw .mat-quote,
+.dw .mat-trans,
+.dw .mat-note {
+  overflow-wrap: anywhere;
+}
+
+/* ---------- ③b 阅读页纸面：长标题 / 长 token 在纸内断行，不撑出横向滚动 ----------
+   实测（1024 档）：`.page h3` 显示的是文件名（带 32 位前缀、无空格），
+   min-content 721px > 纸面可用宽 622px → `.page` scrollWidth 761 → `.doc-pane` 出现 36px 横向滚动条。
+   整张纸面允许任意断行（只影响没有空格的超长串，正常段落断行不变）。 */
+.dw .page {
+  overflow-wrap: anywhere;
+}
+.dw .page h3,
+.dw .page .authors {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* ---------- ④ 顶栏 / 手机顶栏：长文件名省略，不挤掉按钮 ---------- */
+.dw .reader-top {
+  min-width: 0;
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+.dw .reader-top .fname,
+.dw .ptop .fname {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dw .ptop {
+  min-width: 0;
+  flex-wrap: nowrap;
+}
+.dw .topbar {
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+/* ---------- ⑤ 窄屏：保持既有触控下限与菜单不顶出屏幕 ----------
+   ⚠️ 这两条必须在本层**重述一遍**：升级层在 style.css 之后加载，
+   同权重的规则会覆盖前者（媒体查询不增加优先级）。 */
+@media (max-width: 1023px) {
+  .dw .ptop .btn {
+    min-height: 44px;
+  }
+}
+@media (max-width: 520px) {
+  .dw .menu {
+    min-width: min(260px, calc(100vw - 32px));
+  }
+}
+
+/* ---------- ⑥ 写作页 <1024px 的三档切换：一次只露一个面板 ----------
+   两个叠加的历史 bug 一起修：
+   ① `.assist-pane { display: flex }`（style.css 末尾，晚于 `<1024` 的媒体查询）同权重覆盖了
+      `.wr-helper { display: none }` → 窄屏上「写作区」与「助手栏」**同时**竖排显示（三栏变叠栏）；
+   ② 「素材」按钮切的是 `.wr-pane-materials`，但素材区早已并入助手栏（DOM 里没有 `.wr-materials`）
+      → 点「素材」后三个面板全被隐藏，页面空白。
+   这里用 `.wr-body` 把权重抬到 (0,3,0) 并**显式**写出每个档位该露谁：
+      doc → 写作区；helper → 助手栏；materials（兼容旧状态）→ 助手栏。 */
+@media (max-width: 1023px) {
+  .dw .wr-body .wr-doc,
+  .dw .wr-body .wr-helper,
+  .dw .wr-body .wr-materials {
+    display: none;
+  }
+  .dw .wr-body .wr-doc {
+    flex: 1;
+    min-height: 0;
+  }
+  .dw .wr-body .wr-helper {
+    flex: 1;
+    min-height: 0;
+  }
+  .dw .wr-pane-doc .wr-body .wr-doc {
+    display: flex;
+  }
+  .dw .wr-pane-helper .wr-body .wr-helper,
+  .dw .wr-pane-materials .wr-body .wr-helper {
+    display: flex;
+  }
+  .dw .wr-pane-materials .wr-body .wr-doc {
+    display: none;
+  }
+}
+
+/* ---------- ⑦ 手机档（<720px）：左栏已换成底部标签栏，不再同时占一列 ----------
+   形态 v2 §2.3：手机端（<720px）左栏换成底部标签栏 5 个。
+   此前只把左栏压成 58px 图标态（<860 的规则），手机上于是「58px 图标栏 + 内容 + 底部标签栏」
+   三列并排，内容只剩 332px 不到。
+   ⚠️ 但左栏是手机上通往「素材 / 集合 / 标签 / 回收站 / 管理后台」的唯一入口——
+   直接 `display: none` 会把这几页变成进不去。所以做法是：**保留左栏的 DOM 与可点性**，
+   把它从「占一列的竖栏」改成「顶部一条横向图标条」——导航不丢、也不再抢正文的宽度。 */
+@media (max-width: 719px) {
+  .dw .dw-layout {
+    flex-direction: column;
+  }
+  .dw .rail {
+    flex: 0 0 auto;
+    width: 100%;
+    flex-direction: row;
+    align-items: center;
+    gap: var(--sp-1);
+    padding: var(--sp-1) var(--sp-2);
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+  .dw .rail::-webkit-scrollbar {
+    display: none;
+  }
+  .dw .rail-main {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--sp-1);
+    overflow: visible;
+  }
+  .dw .rail-head {
+    padding: 0 var(--sp-1) 0 0;
+    flex: none;
+  }
+  .dw .rail-toggle,
+  .dw .rail-sec-t,
+  .dw .rail-brand,
+  .dw .rail-foot {
+    display: none;
+  }
+  .dw .rail-sec {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 2px;
+    padding: 0;
+  }
+  .dw .rail-item {
+    width: auto;
+    min-width: 40px;
+    min-height: 40px;
+    padding: var(--sp-1) var(--sp-2);
+    justify-content: center;
+  }
+  /* 收起态 tooltip 是绝对定位、在横向条里会顶到屏幕外——手机档只靠图标 + 无障碍名 */
+  .dw .rail-min .rail-item:hover::after,
+  .dw .rail-min .rail-item:focus-visible::after {
+    display: none;
+  }
+  /* 名字视觉上藏起来，但保留在读屏树里（display:none 会把按钮的可访问名一起抹掉） */
+  .dw .rail-lbl {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    display: block;
+  }
+  .dw .rail-div {
+    width: 1px;
+    height: 20px;
+    margin: 0 var(--sp-1);
+  }
+}

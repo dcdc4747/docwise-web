@@ -895,7 +895,9 @@ function flushExposureByBeacon() {
  * 其余宽度下抽屉根本不存在，这个监听相当于空转（`closeAssistDrawer()` 幂等）。
  */
 function onKeydown(event) {
-  if (event.key === 'Escape' && assistDrawerOpen.value) {
+  // [UPG-W0] Esc 只关最上面一层：有下拉菜单开着时（openMenu 非空），交给外壳的全局监听
+  // 去关菜单，不要把 1024–1099 档的助手抽屉也一起收掉。
+  if (event.key === 'Escape' && !openMenu.value && assistDrawerOpen.value) {
     closeAssistDrawer()
     // 焦点还回开关（否则键盘用户按 Tab 会从页首重数）；按钮在别的宽度下被 CSS 藏着，
     // 对藏着的元素调 focus() 浏览器自己会忽略 —— 不需要在这里猜"该不该还"

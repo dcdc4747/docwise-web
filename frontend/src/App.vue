@@ -604,7 +604,11 @@ onMounted(async () => {
 })
 
 /**
- * 全局快捷键：`Esc` 取消段落精读里的选中；`Ctrl+B`（macOS `Cmd+B`）收起 / 展开左栏。
+ * 全局快捷键：
+ * - `Esc`：**先关打开着的下拉菜单**（账号 / 更多 / 下载 / 视图 / 新建 / 草稿…），
+ *   没有菜单时再取消段落精读里的选中；这样 Esc 永远只关「最上面那一层」。
+ *   （[UPG-W0] 修：此前 Esc 只清 selChip/pickedBlockId，菜单打开时按 Esc 毫无反应。）
+ * - `Ctrl+B`（macOS `Cmd+B`）收起 / 展开左栏。
  *
  * ⚠️ `Ctrl+B` 要与主流编辑器一致（形态 §1.2b）。`preventDefault()` 必须调：
  * 浏览器把 `Ctrl+B` 占给了书签侧栏，不拦的话地址栏会跳出去、焦点丢失。
@@ -616,6 +620,10 @@ function onGlobalKeydown(event) {
     return
   }
   if (event.key !== 'Escape') return
+  if (openMenu.value) {
+    closeMenus()
+    return
+  }
   selChip.value = null
   pickedBlockId.value = ''
 }

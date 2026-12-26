@@ -1,0 +1,195 @@
+/* ============================================================================
+   [UPG-W0] 升级层 · 状态与反馈（Menu / Empty / Error / Toast / Motion）
+   ============================================================================
+   这一层只做「看得清、说得明」：
+   - 下拉菜单：浮层有层级与投影、展开 120ms 淡入；
+   - 空状态：统一浅色虚线框 + 居中，标题 / 说明 / 动作三级；页面里零散的空态文案
+     （`.mats-empty` / `.kn-empty` / `.mem-empty` / `.proc-empty` / `.rh-empty`）对齐同一外观；
+   - 错误 / 诚实提示：错误用 `-ink` 文字 + 浅红底，提示保持中性灰，不把红黄乱撒；
+   - toast：浅色主题下用深色胶囊 + 轻微上浮（160ms）；
+   - 动效：统一 120–200ms；系统要求减少动效 / 用户偏好「跟随系统」时全部压掉。
+   ============================================================================ */
+
+/* ---------- 下拉菜单 ---------- */
+.dw .menu {
+  z-index: var(--up-z-menu);
+  min-width: 240px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--up-shadow-2);
+  transform-origin: top right;
+}
+.dw .menu.open {
+  animation: up-menu-in var(--up-dur-2) var(--up-ease);
+}
+.dw .wr .wr-top .menu {
+  transform-origin: top left;
+}
+.dw .menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  padding: 6px 10px;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-ui);
+  line-height: 1.4;
+  color: var(--ink);
+  transition: background var(--up-dur-1) var(--up-ease), color var(--up-dur-1) var(--up-ease);
+}
+.dw .menu button:hover:not(:disabled) {
+  background: var(--surface-3);
+}
+.dw .menu button.danger {
+  color: var(--danger-ink);
+}
+.dw .menu button.danger:hover:not(:disabled) {
+  background: var(--up-danger-bg);
+}
+.dw .menu .sep {
+  margin: 5px 2px;
+  background: var(--line-soft);
+}
+@keyframes up-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- 空状态：统一外观 ----------
+   组件 `<EmptyState>`（`.empty`）与各页自己的空态类走同一套视觉：
+   浅底 + 细虚线边 + 居中 + 次要文字。真空态的主按钮由 EmptyState 的 `.empty-action` 给出。 */
+.dw .empty,
+.dw .mats-empty,
+.dw .kn-empty,
+.dw .mem-empty,
+.dw .proc-empty,
+.dw .rh-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  padding: var(--up-empty-pad);
+  border: 1px dashed var(--up-line-strong);
+  border-radius: var(--r-lg);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: var(--fs-ui);
+  line-height: 1.7;
+  text-align: center;
+}
+.dw .empty-title {
+  color: var(--ink);
+  font-size: var(--fs-h3);
+  font-weight: 600;
+  line-height: 1.4;
+}
+.dw .empty-desc {
+  margin: 0;
+  max-width: 46ch;
+  color: var(--muted);
+  font-size: var(--fs-ui);
+  line-height: 1.7;
+}
+.dw .empty-ops {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-1);
+}
+/* 页面里零散的空态文案原本是 <p>，带上边框后不需要额外外边距 */
+.dw .mats-empty,
+.dw .kn-empty,
+.dw .mem-empty,
+.dw .proc-empty,
+.dw .rh-empty {
+  margin: var(--sp-3) 0;
+}
+/* 管理后台的 n-text 空态保持轻量，不套虚线框（它不是产品形态的一部分） */
+.dw .wk-hint,
+.dw .wk-state {
+  color: var(--muted);
+}
+
+/* ---------- 错误 / 诚实提示 ---------- */
+.dw .fail-card,
+.dw .wk-error,
+.dw .mat-saveerr,
+.dw .pg-edit-error {
+  border: 1px solid #f5c9c9;
+  border-radius: var(--r-md);
+  background: var(--up-danger-bg);
+  color: var(--danger-ink);
+  font-size: var(--fs-meta);
+  line-height: 1.65;
+}
+.dw .fail-card {
+  padding: 10px 12px;
+  margin-bottom: var(--sp-3);
+}
+.dw .wk-error,
+.dw .pg-edit-error {
+  margin: 0;
+  padding: 8px 10px;
+}
+.dw .hnote {
+  color: var(--unknown);
+}
+
+/* ---------- toast ---------- */
+.dw .toast {
+  z-index: var(--up-z-toast);
+  max-width: min(560px, calc(100vw - 32px));
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: #1f2329;
+  color: #fff;
+  font-size: var(--fs-ui);
+  line-height: 1.5;
+  box-shadow: var(--up-shadow-3);
+}
+.dw .toast.show {
+  animation: up-toast-in var(--up-dur-2) var(--up-ease);
+}
+.dw .toast button {
+  flex: none;
+  color: #a9c1ff;
+  font-size: var(--fs-ui);
+}
+@keyframes up-toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 6px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+/* 带 tabbar 的手机档：toast 让开底部标签栏 */
+.dw.has-tabbar .toast {
+  bottom: calc(var(--tabbar-h, 56px) + 16px + env(safe-area-inset-bottom, 0px));
+}
+
+/* ---------- 减少动效 ----------
+   口径与 style.css 的「动效跟随系统」一致：只有用户勾了「跟随系统」（`data-motion="system"`）
+   且系统真的要求减少动态效果时才压掉。 */
+@media (prefers-reduced-motion: reduce) {
+  .dw[data-motion='system'] *,
+  .dw[data-motion='system'] *::before,
+  .dw[data-motion='system'] *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

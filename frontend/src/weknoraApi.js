@@ -5,6 +5,7 @@
 // 这里不硬编码任何用户/文档数据，也不打印请求头或令牌。
 
 import { authFetch } from './auth'
+import { humanizeError } from './upgrade/errors'
 
 export class WeknoraApiError extends Error {
   constructor(message, { status = 0, errorCode = '', detail = '' } = {}) {
@@ -37,7 +38,8 @@ export function parseErrorBody(body, status = 0) {
   const rawCode = body && body.error_code
   const errorCode = typeof rawCode === 'string' ? rawCode : ''
   return {
-    detail: detail || `请求失败（HTTP ${status}）`,
+    // [UPG-W0] 报错人话化：业务 detail 原样保留；英文技术话术 / 空 detail 按状态码说人话
+    detail: humanizeError(detail, humanizeError(`请求失败（HTTP ${status}）`)),
     errorCode,
     status,
   }
