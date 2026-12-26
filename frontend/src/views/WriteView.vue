@@ -2,11 +2,13 @@
   <div class="wr" :class="['wr-pane-' + pane, { 'wr-helper-open': helperOpen }]">
     <!-- ==================== 顶栏：选草稿 / 起稿四入口 / 保存 ==================== -->
     <div class="wr-top">
-      <!-- 手机上三栏挤不下：一条分档切换（桌面由 CSS 隐藏） -->
+      <!-- 手机上三栏挤不下：一条分档切换（桌面由 CSS 隐藏）。
+           W3 / F-06：素材已并入助手页签，旧的「素材」档对应 DOM 已不存在（点了整片空白）——
+           现在「素材」= 助手栏 + 素材页签，「助手」= 助手栏上次停留的页签。 -->
       <div class="wr-switch">
-        <button :class="{ on: pane === 'materials' }" @click="pane = 'materials'">素材</button>
-        <button :class="{ on: pane === 'doc' }" @click="pane = 'doc'">写作</button>
-        <button :class="{ on: pane === 'helper' }" @click="pane = 'helper'">助手</button>
+        <button :class="{ on: pane === 'helper' && helperTab === 'materials' }" @click="showPane('materials')">素材</button>
+        <button :class="{ on: pane === 'doc' }" @click="showPane('doc')">写作</button>
+        <button :class="{ on: pane === 'helper' && helperTab !== 'materials' }" @click="showPane('helper')">助手</button>
       </div>
 
       <div class="menu-wrap">
@@ -225,10 +227,22 @@
         :active-key="helperTab"
         @update:active-key="pickHelper"
       >
+        <!-- W3 / F-21②：1024–1099 档助手是 fixed 抽屉，会盖住顶栏的开关——抽屉自带关闭键 -->
+        <template #above-tabs>
+          <button
+            type="button"
+            class="assist-close wr-assist-close"
+            title="收起助手（Esc）"
+            aria-label="收起助手"
+            @click="closeHelperDrawer"
+          >
+            <Icon name="x" class="sm" />
+          </button>
+        </template>
           <!-- 对话：写作侧 agent（读草稿 / 查素材 / 找依据） -->
           <div v-if="helperTab === 'materials'" class="wr-matpane">
         <div class="wr-colhead">
-          <span>素材 · {{ shownMaterials.length }}</span>
+          <span>素材 · {{ materialsCountText }}</span>
           <span class="spacer" />
           <select
             v-if="materialSources.length > 1"
@@ -255,11 +269,15 @@
             <button class="btn sm" @click="loadMaterials">重试</button>
           </template>
 
-          <!-- 素材为空：形态 §3.2 的两个出口，**两个都真能用** -->
+          <!-- 素材为空：形态 §3.2 的两个出口，**两个都真能用**。
+               W3 / F-19：接口失败时不再说「还没有素材卡」（那是把"取不到"说成"没有"）——
+               换一句如实说明，但两个出口照样留着（既有用例明确要求）。 -->
           <EmptyState
             v-if="!materials.length"
-            title="还没有素材卡"
-            description="素材卡是你在阅读文献时存下来的证据快照——记着「第 X 页 · 哪一句」。"
+            :title="materialsError ? '素材暂时取不到' : '还没有素材卡'"
+            :description="materialsError
+              ? '接口恢复后这里会列出你的素材卡；写稿不受影响，也可以直接开始写。'
+              : '素材卡是你在阅读文献时存下来的证据快照——记着「第 X 页 · 哪一句」。'"
             action-text="去读懂一篇"
             @action="goRead"
           >
@@ -414,9 +432,25 @@
             </div>
           </div>
 
-          <!-- 过程：只记本次会话真做过的事 -->
+          <!-- 过程：只记本次会话真做过的事（W3 / F-19：以前这里是个空 div，日志落在不可达的 v-else） -->
           <div v-else-if="helperTab === 'log'">
+            <div class="wr-colhead">
+              <span>过程 · {{ sessionLog.length }}</span>
             </div>
+            <ol v-if="sessionLog.length" class="wr-log">
+              <li v-for="(item, i) in sessionLog" :key="i">
+                <span class="wr-log-at">{{ item.at }}</span>{{ item.text }}
+              </li>
+            </ol>
+            <HonestNote
+              v-else
+              text="本次会话还没有动作记录（保存正文、插入引文会记在这里）。"
+            />
+            <p class="wr-muted">
+              这里只记「本次会话做过什么」；要跨会话回滚，看旁边的「版本」页签
+              （保存过的每一版都在那儿，保留最近 50 版）。
+            </p>
+          </div>
 
           <!-- 版本历史：AI 代写之后的安全网（列表不带正文，点开才读） -->
           <div v-else-if="helperTab === 'versions'" class="wr-versions">
@@ -459,23 +493,6 @@
               <div class="wr-muted">当时标题：{{ versionPreview.title || '（没有标题）' }}</div>
               <pre class="wr-verbody">{{ versionPreviewText }}</pre>
             </div>
-          </div>
-
-          <!-- 兜底：理论上到不了（页签都显式列了） -->
-          <div v-else>
-            <ol v-if="sessionLog.length" class="wr-log">
-              <li v-for="(item, i) in sessionLog" :key="i">
-                <span class="wr-log-at">{{ item.at }}</span>{{ item.text }}
-              </li>
-            </ol>
-            <HonestNote
-              v-else
-              text="本次会话还没有动作记录（保存正文、插入引文会记在这里）。"
-            />
-            <p class="wr-muted">
-              这里只记「本次会话做过什么」；要跨会话回滚，看旁边的「版本」页签
-              （保存过的每一版都在那儿，保留最近 50 版）。
-            </p>
           </div>
             
       </AssistPane>
@@ -650,7 +667,9 @@ import CiteChip from '../components/CiteChip.vue'
 import EmptyState from '../components/EmptyState.vue'
 import FormatChangeNote from '../components/FormatChangeNote.vue'
 import HonestNote from '../components/HonestNote.vue'
+import Icon from '../components/Icon.vue'
 import { authFetch } from '../auth'
+import { humanizeError, humanizeStatus } from '../userError'
 import { rememberFocus, returnFocus } from '../focusReturn'
 import { navigate } from '../router'
 import {
@@ -1242,6 +1261,33 @@ async function copyBibliography() {
 const pane = ref('doc')
 /** 1024–1100px 区间：助手是抽屉，点顶栏「助手」开合。 */
 const helperOpen = ref(false)
+
+/**
+ * 窄屏三档切换（W3 / F-06）。
+ * 「素材」不再是独立一栏（素材已并入助手页签），所以它 = 助手栏 + 素材页签；
+ * 「助手」= 助手栏上次停留的页签。这样三个按钮都有对应的真实 DOM，点了不会再空白。
+ */
+function showPane(target) {
+  if (target === 'materials') {
+    helperTab.value = 'materials'
+    pane.value = 'helper'
+    return
+  }
+  pane.value = target === 'helper' ? 'helper' : 'doc'
+}
+
+/** 1024–1099 抽屉里的关闭键（F-21②）：抽屉盖住了顶栏开关，这里必须能关。 */
+function closeHelperDrawer() {
+  helperOpen.value = false
+}
+
+/** 素材页签计数（W3 / F-11）：筛选态说清「本筛选 X / 共 Y」；待删撤销窗口不提前扣总数。 */
+const materialsCountText = computed(() => {
+  if (sourceFilter.value) {
+    return `本筛选 ${shownMaterials.value.length} / 共 ${materials.value.length}`
+  }
+  return String(materials.value.length)
+})
 // 默认停在第一个页签（素材）——素材搬进助手之后，停在第三格会让人以为它没了
 const helperTab = ref('materials')
 const mode = ref('edit')
@@ -1413,6 +1459,7 @@ async function onDraftChangedByAi() {
 
 onMounted(async () => {
   window.addEventListener('keydown', onWriteKeydown)
+  document.addEventListener('click', onWriteDocClick)
   window.addEventListener('docwise:draft-changed', onGlobalDraftChanged)
   await Promise.all([loadDrafts(), loadMaterials()])
   // 进来时没选草稿：打开最近更新的一篇（列表已按 updated_at 倒序），没有就停在"起稿四入口"
@@ -1421,6 +1468,7 @@ onMounted(async () => {
 
 onUnmounted(() => {
   window.removeEventListener('keydown', onWriteKeydown)
+  document.removeEventListener('click', onWriteDocClick)
   window.removeEventListener('docwise:draft-changed', onGlobalDraftChanged)
   // 离开写作页（含点 [1] 跳去阅读区）前，把没存上的字送出去
   void saveNow().catch(() => {})
@@ -1443,7 +1491,27 @@ function onWriteKeydown(event) {
     void saveWithFeedback()
     return
   }
-  if (event.key === 'Escape' && checkOpen.value) closeCheck()
+  if (event.key !== 'Escape') return
+  // W0/W3（F-18 / F-21②）：先关最上层的浮层，再关抽屉
+  if (exportMenuOpen.value) {
+    exportMenuOpen.value = false
+    return
+  }
+  if (helperOpen.value) {
+    helperOpen.value = false
+    return
+  }
+  if (checkOpen.value) closeCheck()
+}
+
+/** 导出菜单点外面关闭（F-18）。 */
+function onWriteDocClick(event) {
+  if (!exportMenuOpen.value) return
+  const target = event && event.target
+  if (target && typeof target.closest === 'function' && target.closest('.wr-export, .wr-exportmenu')) {
+    return
+  }
+  exportMenuOpen.value = false
 }
 
 /** 候选素材的文献名：素材在列表里就用它的快照，**不在就如实说**（不编一个来源）。 */
@@ -1511,7 +1579,7 @@ async function exportDraft(format) {
     const res = await authFetch(`/api/drafts/${draft.id}/export.${format}`)
     if (!res.ok) {
       const body = await res.json().catch(() => ({}))
-      exportError.value = body.detail || `导出没成（HTTP ${res.status}）`
+      exportError.value = humanizeStatus(res.status, body.detail, '导出没成，请稍后重试')
       showToast(`导出没成：${exportError.value}`)
       return
     }
@@ -1523,7 +1591,7 @@ async function exportDraft(format) {
     }
     logEvent(`导出了 ${String(format).toUpperCase()}`)
   } catch (exc) {
-    exportError.value = `导出请求失败：${exc && exc.message ? exc.message : exc}`
+    exportError.value = `导出请求失败：${humanizeError(exc, '网络或服务暂时不可用')}`
     showToast(`导出没成：${exportError.value}`)
   } finally {
     exporting.value = false
@@ -1742,8 +1810,8 @@ function pickDraft(draft) {
 
 function goRead() {
   closeMenus()
-  // 地址只在 router.js 里读写（契约 §0.5）——这里只是发一个"去库页"的导航
-  navigate('library')
+  // W3 / F-19：按钮写的是「去读懂一篇」，就真去读懂开工页（#/read），不是历史记录（#/）
+  navigate('readHome')
 }
 
 /** 「不读文献，直接写」：**必须真能用**——没稿就起一份空白稿，有稿就直接把光标放进正文。 */

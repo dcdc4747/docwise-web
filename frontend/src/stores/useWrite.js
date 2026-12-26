@@ -35,6 +35,12 @@ import {
 import { fetchTaskDetail, openTask, traceTo } from './useReader'
 import { showToast } from './useUi'
 import { htmlToMd, mdToHtml } from '../writeRich'
+import { PAGE_UNKNOWN_TEXT, pageLabel } from '../pageLabel'
+
+/** 素材出处里的页码（W3 / F-15）：page 为 null/NaN 时说「页码待定」，不再拼出「第 null 页」。 */
+function materialPageText(material) {
+  return pageLabel(material && material.page) || PAGE_UNKNOWN_TEXT
+}
 
 /** 停了多久没有输入就自动存一次（毫秒）。手动「保存」与跳转前都会立刻存，不靠它。 */
 const SAVE_DEBOUNCE_MS = 1200
@@ -423,7 +429,7 @@ export async function insertCitation(material, offset) {
   drafts.value = drafts.value.map((item) =>
     item.id === draftId ? { ...item, citations: [...(item.citations || []), citation] } : item,
   )
-  logEvent(`插入引文 [${citation.order}] · ${material.source_name || '素材'} · 第 ${material.page} 页`)
+  logEvent(`插入引文 [${citation.order}] · ${material.source_name || '素材'} · ${materialPageText(material)}`)
   return { citation, caret }
 }
 
@@ -477,7 +483,7 @@ export async function jumpToMaterial(material) {
   await openTask(task)
   if (!material.block_id) {
     showToast(
-      `${material.source_name} · 第 ${material.page} 页——这条素材没记下段落坐标，只打开了文献，没定位到句子`,
+      `${material.source_name} · ${materialPageText(material)}——这条素材没记下段落坐标，只打开了文献，没定位到句子`,
     )
     return false
   }
@@ -490,7 +496,7 @@ export async function jumpToMaterial(material) {
     if (!ok) await new Promise((resolve) => setTimeout(resolve, 0))
   }
   if (ok) {
-    showToast(`已回到原文并高亮——${material.source_name} · 第 ${material.page} 页`)
+    showToast(`已回到原文并高亮——${material.source_name} · ${materialPageText(material)}`)
   }
   return ok
 }
