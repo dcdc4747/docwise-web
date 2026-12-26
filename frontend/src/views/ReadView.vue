@@ -1,96 +1,93 @@
 <template>
-  <!-- 桌面工具条：< 1024px 整条不渲染（手机端的顶栏是 .ptop，原型就是这么分开的）；
-       手机要用的下载 / 更多 跟着搬到 .ptop 上，功能一个不少 -->
-  <div v-if="!isNarrow" class="reader-top">
-    <button class="btn ghost sm" @click="backToLibrary">← 我的论文</button>
-    <span class="fname">{{ currentTask.filename }}</span>
-    <!-- 档位只读；想换档请在「更多」菜单里以其他档位重新翻译（会新建任务） -->
-    <span class="chip" title="上传时选定；换档请用「更多 → 换档位重译」">
-      {{ currentTask.native ? '中文文献 · 不翻译' : tierTextMap[currentTask.tier] || currentTask.tier }}
-    </span>
-    <div class="menu-wrap">
-      <span class="chip" role="button" tabindex="0" @click.stop="toggleMenu('mode')">
-        {{ docModeLabel }} ▾
-      </span>
-      <div class="menu" :class="{ open: openMenu === 'mode' }">
-        <button v-for="item in docModeOptions" :key="item.value" @click="setDocMode(item.value)">
-          {{ item.label }}
-        </button>
-      </div>
-    </div>
-    <span class="spacer" />
-    <!-- 1024–1099 档：右栏改抽屉，这里是它唯一的开关（其余宽度下 CSS 把它藏起来）。
-         图标随开合变（收起时「拉出来」、展开时「推回去」），文案也跟着变，别让人猜。 -->
-    <button
-      ref="assistToggleEl"
-      class="btn ghost sm btn-ic assist-toggle"
-      :class="{ on: assistDrawerOpen }"
-      :aria-expanded="assistDrawerOpen ? 'true' : 'false'"
-      @click="toggleAssistDrawer"
-    >
-      <Icon :name="assistDrawerOpen ? 'chev-double-right' : 'chev-double-left'" class="sm" />
-      {{ assistDrawerOpen ? '收起助手' : '助手' }}
-    </button>
-    <button class="btn ghost sm btn-ic" @click="toggleSearch"><Icon name="search" class="sm" /> 搜索</button>
-    <button class="btn ghost sm" @click="goWeKnora">块管理</button>
-    <span v-if="pageChipText" class="chip">{{ pageChipText }}</span>
-    <!-- 下载入口只有一个，命名统一为「下载译稿」，两项在里面选 -->
-    <div class="menu-wrap">
-      <button class="btn ghost sm btn-ic" title="下载译稿" @click.stop="toggleMenu('dl')">
-        <Icon name="download" class="sm" /> 下载译稿 ▾
-      </button>
-      <div class="menu" :class="{ open: openMenu === 'dl' }">
-        <button v-for="item in downloadOptions" :key="item.key" @click="runDownload(item)">
-          {{ item.label }}
-        </button>
-      </div>
-    </div>
-    <!-- 单层级、6 项、任意两项不共享动词 -->
-    <div class="menu-wrap">
-      <button class="btn ghost sm" title="更多" @click.stop="toggleMenu('more')">
-        <Icon name="more" class="sm" />
-      </button>
-      <div class="menu" :class="{ open: openMenu === 'more' }">
-        <button @click="openPanel('info', currentTask)">文档信息</button>
-        <button :disabled="!canRetryCurrent" @click="retryCurrent">重试翻译（本档）</button>
-        <button @click="openPanel('retier', currentTask)">换档位重译…</button>
-        <button @click="openPanel('blocks', currentTask)">详情</button>
-        <button @click="openPanel('feedback', currentTask)">问题反馈…</button>
-        <div class="sep" />
-        <button class="danger" @click="openDeletePanel">删除…</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 极细进度条：永远在；不确定时画流动条纹（桌面；手机端用它自己的 .progress-line） -->
-  <div v-if="!isNarrow" class="thin-bar" :class="{ striped: thinBar.striped }">
-    <i :style="{ width: thinBar.width }" />
-  </div>
-
-  <!-- 空的时候必须真的是空的：原型靠 .note-line:not(:empty) 决定要不要那条分隔线 -->
-  <div v-if="!isNarrow" class="note-line">
-    <div v-if="searchOpen" class="search-row">
-      <input
-        v-model="searchTerm"
-        class="search-input"
-        placeholder="在正文里查找…"
-        @keydown.enter="runSearch"
-      />
-      <button class="btn sm" @click="runSearch">查找</button>
-      <button class="btn ghost sm" @click="toggleSearch">关闭</button>
-      <span v-if="searchFeedback" class="search-hint">{{ searchFeedback }}</span>
-    </div>
-    <template v-else-if="noteLineText">{{ noteLineText }}</template>
-  </div>
-
+  <!-- 桌面：左右两栏各自头部，竖线从顶到底；手机保留 .mobile-reader 原结构 -->
   <div class="reader-body" :style="readerBodyStyle">
-    <!-- 左栏 · 段落精读（自己的 DOM，出处锚点才成立） -->
-    <div
-      v-if="!isNarrow && docMode === 'paragraph'"
-      ref="docPaneEl"
-      class="doc-pane"
-      @scroll="onPaneScroll"
-    >
+    <!-- 左栏 · 文档（头部 + 细进度条 + 提示行 + 正文/PDF） -->
+    <div v-if="!isNarrow" class="reader-left">
+      <div class="reader-top">
+        <button class="btn ghost sm" @click="backToLibrary">← 我的论文</button>
+        <span class="fname" :title="currentTask.filename">{{ docHeaderTitle }}</span>
+        <span class="spacer" />
+        <!-- 1024–1099 档：右栏改抽屉，这里是它唯一的开关（其余宽度下 CSS 把它藏起来） -->
+        <button
+          ref="assistToggleEl"
+          class="btn ghost sm btn-ic assist-toggle"
+          :class="{ on: assistDrawerOpen }"
+          :aria-expanded="assistDrawerOpen ? 'true' : 'false'"
+          @click="toggleAssistDrawer"
+        >
+          <Icon :name="assistDrawerOpen ? 'chev-double-right' : 'chev-double-left'" class="sm" />
+          {{ assistDrawerOpen ? '收起助手' : '助手' }}
+        </button>
+        <div class="menu-wrap">
+          <span class="chip mode-chip" role="button" tabindex="0" @click.stop="toggleMenu('mode')">
+            {{ docModeLabel }} ▾
+          </span>
+          <div class="menu" :class="{ open: openMenu === 'mode' }">
+            <button v-for="item in docModeOptions" :key="item.value" @click="setDocMode(item.value)">
+              {{ item.label }}
+            </button>
+          </div>
+        </div>
+        <button class="btn ghost sm btn-ic" @click="toggleSearch"><Icon name="search" class="sm" /> 搜索</button>
+        <button class="btn ghost sm" @click="goWeKnora">块管理</button>
+        <!-- 下载入口只有一个，命名统一为「下载译稿」，两项在里面选 -->
+        <div class="menu-wrap">
+          <button class="btn ghost sm btn-ic" title="下载译稿" @click.stop="toggleMenu('dl')">
+            <Icon name="download" class="sm" /> 下载译稿 ▾
+          </button>
+          <div class="menu" :class="{ open: openMenu === 'dl' }">
+            <button v-for="item in downloadOptions" :key="item.key" @click="runDownload(item)">
+              {{ item.label }}
+            </button>
+          </div>
+        </div>
+        <!-- 单层级、6 项、任意两项不共享动词 -->
+        <div class="menu-wrap">
+          <button class="btn ghost sm" title="更多" @click.stop="toggleMenu('more')">
+            <Icon name="more" class="sm" />
+          </button>
+          <div class="menu" :class="{ open: openMenu === 'more' }">
+            <button @click="openPanel('info', currentTask)">文档信息</button>
+            <button :disabled="!canRetryCurrent" @click="retryCurrent">重试翻译（本档）</button>
+            <button @click="openPanel('retier', currentTask)">换档位重译…</button>
+            <button @click="openPanel('blocks', currentTask)">详情</button>
+            <button @click="openPanel('feedback', currentTask)">问题反馈…</button>
+            <div class="sep" />
+            <button class="danger" @click="openDeletePanel">删除…</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 极细进度条：只在左栏内；不确定时画流动条纹 -->
+      <div class="thin-bar" :class="{ striped: thinBar.striped }">
+        <i :style="{ width: thinBar.width }" />
+      </div>
+
+      <!-- 空的时候必须真的是空的 -->
+      <div class="note-line">
+        <div v-if="searchOpen" class="search-row">
+          <input
+            v-model="searchTerm"
+            class="search-input"
+            placeholder="在正文里查找…"
+            @keydown.enter="runSearch"
+          />
+          <button class="btn sm" @click="runSearch">查找</button>
+          <button class="btn ghost sm" @click="toggleSearch">关闭</button>
+          <span v-if="searchFeedback" class="search-hint">{{ searchFeedback }}</span>
+        </div>
+        <template v-else-if="noteLineText">{{ noteLineText }}</template>
+      </div>
+
+      <!-- 左栏 · 段落精读（自己的 DOM，出处锚点才成立） -->
+      <div
+        v-if="docMode === 'paragraph'"
+        ref="docPaneEl"
+        class="doc-pane"
+        @scroll="onPaneScroll"
+      >
+        <!-- 整篇只标一次 AI 翻译，不再逐段刷「AI 翻译」芯片 -->
+        <div v-if="hasBlockTranslations" class="doc-ai-line"><AiBadge kind="translate" /></div>
       <div v-if="scannedNotice" class="card doc-note">
         扫描件 · OCR 识别，可能有错字；出处与引用按识别结果标注。
       </div>
@@ -154,7 +151,7 @@
           @mouseup="onDocMouseUp($event, $event.currentTarget)"
         >
           <h3>{{ pageIndex === 0 ? docTitle : page.label }}</h3>
-          <div v-if="pageIndex === 0" class="authors">{{ docMetaLine }}</div>
+          <div v-if="pageIndex === 0" class="authors">{{ docMetaClean }}</div>
           <div class="cols">
             <template v-for="row in page.rows" :key="row.block.block_id">
             <p
@@ -186,10 +183,6 @@
                    ⚠️ **段落精读有两条渲染路径**（桌面 `.page .cols p` / 手机 `.pdoc .zh`），
                    两边都要标（只接一条的话，桌面读文献的人看不到这个标注——真踩过）；
                    ⚠️ 人改过的**不再标「AI 翻译」**（改过的句子不该被说成模型译的）。 -->
-              <AiBadge
-                v-if="blockHasTranslated(row.block) && !editedBlockIds.has(row.block.block_id)"
-                kind="translate"
-              />
             </p>
             <!-- 返工 P2：点段落弹出的操作条放进**正常行内流**（紧跟在被点的那段下面）——
                  原来绝对定位浮在段落上方：上面是图注就被盖住，贴顶时又被吸顶工具条裁掉。 -->
@@ -243,7 +236,7 @@
     </div>
 
     <!-- 左栏 · 原版 / 纯中文 / 双语 PDF：pdf.js 渲染（有文字层，所以能定位、能点段落提问） -->
-    <div v-else-if="!isNarrow" class="doc-pane pdf-mode">
+      <div v-else class="doc-pane pdf-mode">
       <PdfPane
         :task-id="currentTask.id"
         :variant="docMode"
@@ -257,6 +250,8 @@
         @ask="onPdfAsk"
         @page-change="(n) => (currentPage = n)"
       />
+    </div>
+
     </div>
 
     <!-- 手机 · 顶栏是 .ptop（原型手机屏就是这么一根），不是桌面那条 reader-top -->
@@ -326,6 +321,7 @@
         </div>
       </div>
       <div v-if="docMode === 'paragraph'" class="pdoc" :style="pdocStyle">
+        <div v-if="hasBlockTranslations" class="pdoc-ai-line"><AiBadge kind="translate" /></div>
         <div v-if="scannedNotice" class="honest pdoc-note">
           这份文献是扫描件：文字由本地 OCR 识别，可能有个别错字。
         </div>
@@ -415,10 +411,6 @@
                   <!-- ⭐ 合规 #147：这一段现在还是模型的译文 → 标出来。
                        ⚠️ 人改过的**不再标「AI 翻译」**（改过的句子不该被说成模型译的）——
                        两者共用 `editedBlockIds` 这一个判据，互斥，不各判一套。 -->
-                  <AiBadge
-                    v-if="blockHasTranslated(row.block) && !editedBlockIds.has(row.block.block_id)"
-                    kind="translate"
-                  />
                 </div>
               </div>
             </div>
@@ -677,6 +669,18 @@ import { pageLabel } from '../pageLabel'
 import { parseBlockId } from '../blockLabel'
 import { rememberReaderContext } from '../upgradeContext'
 
+const docHeaderTitle = computed(() =>
+  String(currentTask.value?.filename || '').replace(/\.pdf$/i, ''),
+)
+
+// 论文标题下只保留页数 / 上传时间等真实信息；档位快慢已无实际差异，不再展示
+const docMetaClean = computed(() =>
+  String(docMetaLine.value || '')
+    .replace(/(?:快档|中档|精档)\s*·\s*[^\s·]+/g, '')
+    .replace(/\s*·\s*·\s*/g, ' · ')
+    .replace(/^ · | · $/g, ''),
+)
+
 // 问答范围：paper = 只问当前文献（带 task_id，助手优先照顾这一篇）；library = 问整个知识库（不带 task_id，助手可跨库检索）
 const askScope = ref('paper')
 const agentScope = computed(() => {
@@ -880,7 +884,7 @@ import {
   understandingLoading,
   understandingStatus,
 } from '../stores/useReader'
-import { statusTextMap, tierTextMap } from '../stores/useTasks'
+import { statusTextMap } from '../stores/useTasks'
 import {
   assistBodyClass,
   assistClass,
@@ -1697,5 +1701,157 @@ onUnmounted(() => {
 .dw .assist .ask-scope button:focus-visible {
   outline: 2px solid #8B83C9;
   outline-offset: 1px;
+}
+
+/* ============ 左右分栏：左栏独立头部 + 右栏页签顶到最上，竖线通到底 ============ */
+.dw .reader-body {
+  align-items: stretch;
+}
+.dw .reader-left {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: #F1EFEA;
+}
+.dw .reader-left .reader-top {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  padding: 11px 18px;
+  border: 0;
+  border-radius: 0;
+  background: #F1EFEA;
+  color: #34343D;
+}
+.dw .reader-left .reader-top .fname {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 34%;
+  overflow: hidden;
+  color: #34343D;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dw .reader-left .reader-top .btn {
+  flex: 0 0 auto;
+  min-height: 30px;
+  padding: 4px 9px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #6F6F79;
+  font-size: 12.5px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.dw .reader-left .reader-top .btn:hover {
+  background: #E8E5DF;
+  color: #34343D;
+}
+.dw .reader-left .reader-top .mode-chip {
+  flex: 0 0 auto;
+  padding: 4px 10px;
+  border: 1px solid #E7E5E1;
+  border-radius: 8px;
+  background: #FFFFFF;
+  color: #55555F;
+  font-size: 12.5px;
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.dw .reader-left .reader-top .mode-chip:hover {
+  border-color: #CFC9E8;
+  background: #F7F5FD;
+  color: #5E569E;
+}
+.dw .reader-left .thin-bar {
+  flex: 0 0 auto;
+  height: 2px;
+  margin: 0 18px;
+  border-radius: 999px;
+  background: #E4E1DB;
+}
+.dw .reader-left .note-line {
+  flex: 0 0 auto;
+  padding: 0 18px;
+  background: #F1EFEA;
+  color: #777782;
+  font-size: 12.5px;
+}
+.dw .reader-left .note-line:not(:empty) {
+  padding: 7px 18px;
+  border-bottom: 1px solid #E7E5E1;
+}
+.dw .reader-left .doc-pane {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 18px 24px 48px;
+  background: #F1EFEA;
+}
+.dw .doc-ai-line {
+  display: flex;
+  justify-content: flex-end;
+  max-width: 920px;
+  margin: 0 auto 10px;
+}
+.dw .pdoc-ai-line {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 8px;
+}
+/* 竖线：分隔条本身变成从顶到底的 1px 细线，不再被跨栏横条切断 */
+.dw .reader-body > .splitter {
+  position: relative;
+  flex: 0 0 7px;
+  align-self: stretch;
+  height: auto;
+  background: transparent;
+}
+.dw .reader-body > .splitter::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 3px;
+  width: 1px;
+  border-radius: 0;
+  background: #E4E1DB;
+  opacity: 1;
+  transition: background 140ms ease;
+}
+.dw .reader-body > .splitter:hover::before,
+.dw .reader-body > .splitter.dragging::before {
+  background: #8B83C9;
+  opacity: 0.8;
+}
+.dw .reader-body > .splitter i {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .dw .reader-body > .assist {
+    border-left: 0;
+    background: #FFFFFF;
+  }
+  .dw .reader-body > .assist .tabs {
+    flex: 0 0 auto;
+    min-height: 52px;
+    align-items: flex-end;
+    gap: 4px;
+    padding: 12px 16px 0;
+    background: #FFFFFF;
+    border-bottom: 1px solid #E7E5E1;
+  }
+  .dw .reader-body > .assist .tabs button {
+    padding: 8px 12px 10px;
+    font-size: 14px;
+  }
 }
 </style>

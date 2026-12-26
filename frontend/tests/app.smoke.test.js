@@ -360,7 +360,8 @@ describe('App.vue 页面渲染', () => {
     wrapper = mountApp()
     await flushPromises()
     expect(wrapper.find('.screen-reader').exists()).toBe(true)
-    expect(wrapper.text()).toContain(fx.task.filename)
+    // 标题区展示去掉 .pdf 后缀的论文标题
+    expect(wrapper.text()).toContain('paper')
   })
 
   it('路由：点「← 我的论文」回库页，地址也回到 #/', async () => {
@@ -562,8 +563,9 @@ describe('App.vue 页面渲染', () => {
     expect(wrapper.find('.screen-reader').exists()).toBe(true)
     const top = wrapper.find('.reader-top')
     expect(top.exists()).toBe(true)
-    expect(top.find('.fname').text()).toBe('paper.pdf')
-    expect(top.text()).toContain('中档 · 平衡')
+    // 第二轮：标题去掉 .pdf 后缀；档位已无实际差异不再显示；页数收进论文元信息
+    expect(top.find('.fname').text()).toBe('paper')
+    expect(top.text()).not.toContain('中档 · 平衡')
     expect(buttonByText(top, '← 我的论文')).toBeTruthy()
     expect(buttonByText(top, '下载译稿')).toBeTruthy()
     expect(buttonByText(top, '搜索')).toBeTruthy()
@@ -594,8 +596,8 @@ describe('App.vue 页面渲染', () => {
     expect(wrapper.find('.assist .agent-composer .agent-model-btn').exists()).toBe(true)
     expect(wrapper.find('.assist .agent-composer .agent-send').exists()).toBe(true)
 
-    // 完成后的页数胶囊说总页数（引擎没在跑就不编进度）
-    expect(top.text()).toContain('共 2 页')
+    // 页数不再占用顶栏；标题下方元信息行保留真实页数/上传时间
+    expect(top.text()).not.toContain('共 2 页')
 
     // 阅读位置记忆：R-15 —— 回到上次位置并 toast
     expect(wrapper.find('.toast.show').exists()).toBe(true)

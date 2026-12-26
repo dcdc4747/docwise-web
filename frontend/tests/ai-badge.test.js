@@ -105,13 +105,11 @@ describe('出现位置：至少三处可见标注', () => {
     }
   })
 
-  it('⭐ 译文那颗与「已人工修改」互斥，且**两条渲染路径都挂**', () => {
-    // ⚠️ 段落精读有两条渲染路径（桌面 `.page .cols p` 与手机 `.pdoc .zh`）——
-    // 只接一条的后果真发生过：桌面读文献的人看不到 AI 标注（是截图比对时抓出来的）。
-    const hits = src.match(
-      /v-if="blockHasTranslated\(row\.block\) && !editedBlockIds\.has\(row\.block\.block_id\)"/g,
-    )
-    expect(hits).toHaveLength(2)
+  it('⭐ 译文只在段落精读顶部标一次，不再逐段刷「AI 翻译」；已人工修改标记仍逐段保留', () => {
+    // 第二轮：桌面与手机各保留一处顶部标注（同一视图只看到一次），不再给每个段落挂芯片
+    expect(src).toContain('class="doc-ai-line"')
+    expect(src).toContain('class="pdoc-ai-line"')
+    expect(src).not.toContain('blockHasTranslated(row.block) && !editedBlockIds.has(row.block.block_id)')
   })
 
   it('问答那颗贴在回答气泡里、导读那颗贴在导读面板里（标注要挨着内容）', () => {
