@@ -1892,52 +1892,65 @@ function toggleStats(id) {
   color: #777782;
 }
 
-/* 输入区：白卡 + 14 圆角，模型按钮 10 圆角，发送键方形圆角 */
+/* 输入区：一体化 composer（外框即输入卡，textarea 无内框，模型选择在底部工具行） */
 .dw .assist .agent-composer {
-  gap: 8px;
-  padding: 10px 12px 9px;
-  border: 1px solid #E7E5E1;
-  border-radius: 14px;
+  gap: 4px;
+  padding: 11px 12px 9px;
+  border: 1px solid #E4E1DB;
+  border-radius: 16px;
   background: #FFFFFF;
   box-shadow: 0 1px 2px rgba(52, 52, 61, 0.04);
 }
 .dw .assist .agent-composer:focus-within {
-  border-color: #8B83C9;
-  box-shadow: 0 0 0 3px #EEEBFA;
+  border-color: #B9B1E6;
+  box-shadow: 0 0 0 3px rgba(139, 131, 201, 0.14);
 }
 .dw .assist .agent-composer textarea {
-  padding: 2px 2px 0;
+  width: 100%;
+  padding: 2px 3px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
   font-size: 14px;
   line-height: 1.65;
   color: #34343D;
+  resize: none;
+}
+.dw .assist .agent-composer textarea:focus {
+  outline: none;
+  border: 0;
+  box-shadow: none;
 }
 .dw .assist .agent-composer textarea::placeholder {
   color: #9A9AA5;
 }
 .dw .assist .agent-composer-foot {
-  gap: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
   min-width: 0;
+  padding-top: 2px;
 }
 .dw .assist .agent-model-wrap {
   min-width: 0;
 }
 .dw .assist .agent-model-btn {
-  padding: 5px 10px;
-  border: 1px solid #E7E5E1;
-  border-radius: 10px;
-  background: #FBFAF8;
-  color: #55555F;
+  padding: 4px 7px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #6F6F79;
   font-size: 12.5px;
   line-height: 1.5;
 }
 .dw .assist .agent-model-btn:hover {
-  border-color: #8B83C9;
-  background: #EEEBFA;
-  color: #655CA8;
+  background: #F3F1ED;
+  color: #34343D;
 }
 .dw .assist .agent-model-btn.warn {
-  border-color: #F0D9AE;
-  background: #FDF7E9;
+  border: 0;
+  background: transparent;
   color: #8A5202;
 }
 .dw .assist .agent-model-scene {
@@ -1949,19 +1962,19 @@ function toggleStats(id) {
   font-size: 11px;
 }
 .dw .assist .agent-send {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
   background: #F0EFEC;
   color: #A5A5B0;
   transition: background 140ms ease, color 140ms ease;
 }
 .dw .assist .agent-send.ready {
-  background: #655CA8;
+  background: #766CB8;
   color: #FFFFFF;
 }
 .dw .assist .agent-send.ready:hover {
-  background: #5A5199;
+  background: #695FAE;
   transform: none;
 }
 
