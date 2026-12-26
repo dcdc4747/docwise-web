@@ -347,7 +347,12 @@ function retryLoad() {
   }
 
   .dw .rh .drop {
-    padding: 32px 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 200px;
+    padding: 48px 24px;
     border: 1.5px dashed #D6D2CC;
     border-radius: 12px;
     background: #FAF9F7;
