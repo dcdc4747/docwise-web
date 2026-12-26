@@ -233,12 +233,23 @@ export function toolStepsOf(turn) {
  * ⚠️ 用 `fetch` + `ReadableStream` 而不是 `EventSource`：
  * EventSource 只能 GET、也带不了 `Authorization` 头。
  */
-export async function sendAgentStream(question, scope = {}) {
+export async function sendAgentStream(question, scope = {}, attachments = []) {
   const thread = threadOf()
   const text = String(question || '').trim()
-  if (!text || thread.busy) return
+  const files = Array.isArray(attachments) ? attachments : []
+  if ((!text && !files.length) || thread.busy) return
+  const displayText = text || '请分析附件内容。'
   thread.error = ''
-  thread.messages.push({ role: 'user', text })
+  thread.messages.push({
+    role: 'user',
+    text: displayText,
+    attachments: files.map((f) => ({
+      name: f.name || '附件',
+      kind: f.kind || 'file',
+      mime: f.mime || '',
+      preview: f.kind === 'image' ? (f.preview || '') : '',
+    })),
+  })
   const turn = reactive({
     role: 'assistant',
     text: '',
@@ -251,7 +262,7 @@ export async function sendAgentStream(question, scope = {}) {
     // `done=false`：还在生成（过程可见）；`true`：过程收起、只留正文
     done: false,
     // 元信息与重试用：原问题、发起时间、用时、用的哪个模型
-    question: text,
+    question: displayText,
     startedAt: Date.now(),
     elapsedMs: 0,
     model: '',
@@ -288,7 +299,20 @@ export async function sendAgentStream(question, scope = {}) {
     const res = await authFetch('/api/agent/chat/stream', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
-      body: JSON.stringify({ scene: state.sceneId, question: text, scope }),
+      body: JSON.stringify({
+        scene: state.sceneId,
+        question: displayText,
+        scope,
+        ...(files.length
+          ? {
+              attachments: files.map((f) => ({
+                name: f.name || '附件',
+                mime: f.kind === 'image' ? (f.mime || 'image/png') : 'text/plain',
+                data: f.data || '',
+              })),
+            }
+          : {}),
+      }),
     })
     if (!res.ok) {
       const body = await res.json().catch(() => ({}))

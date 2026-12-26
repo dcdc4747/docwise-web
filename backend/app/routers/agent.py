@@ -33,6 +33,14 @@ class ConfigIn(BaseModel):
     scene_models: dict[str, str] | None = Field(default=None)
 
 
+class AttachmentIn(BaseModel):
+    """问答附件（仅图片）：前端传 base64（可带 data URL 前缀），由后端转成多模态内容。"""
+
+    name: str = Field(default="图片", max_length=255)
+    mime: str = Field(min_length=3, max_length=64)
+    data: str = Field(min_length=4, max_length=8_000_000)
+
+
 class ChatIn(BaseModel):
     scene: str = Field(default="read_ask", max_length=64)
     question: str = Field(min_length=1, max_length=2000)
@@ -40,6 +48,41 @@ class ChatIn(BaseModel):
     scope: dict[str, Any] = Field(default_factory=dict)
     # 可选：本次请求临时用某个 key（**不落库**，给"不想存密钥"的人）
     override: dict[str, str] | None = None
+    # 可选：图片附件（最多 4 张，单张 ≤5MB；需要所选模型支持视觉输入）
+    attachments: list[AttachmentIn] = Field(default_factory=list, max_length=4)
+
+
+_ALLOWED_IMAGE_MIMES = {"image/png", "image/jpeg", "image/webp", "image/gif"}
+_ALLOWED_TEXT_MIMES = {"text/plain"}
+
+
+def _prepare_attachments(items: list[AttachmentIn]) -> list[dict[str, str]]:
+    """校验附件并统一成裸 base64；图片交给多模态模型，文本附件拼进问题上下文。"""
+    import base64
+
+    out: list[dict[str, str]] = []
+    for item in items or []:
+        mime = (item.mime or "").strip().lower()
+        if mime not in _ALLOWED_IMAGE_MIMES and mime not in _ALLOWED_TEXT_MIMES:
+            raise HTTPException(status_code=400, detail="暂只支持 PNG / JPEG / WebP / GIF 图片或文本文件")
+        raw = (item.data or "").strip()
+        if raw.startswith("data:") and "," in raw:
+            raw = raw.split(",", 1)[1]
+        try:
+            data = base64.b64decode(raw, validate=True)
+        except Exception:
+            raise HTTPException(status_code=400, detail="附件不是有效的数据") from None
+        if not data:
+            raise HTTPException(status_code=400, detail="附件内容为空")
+        limit = 5 * 1024 * 1024 if mime in _ALLOWED_IMAGE_MIMES else 2 * 1024 * 1024
+        if len(data) > limit:
+            raise HTTPException(status_code=400, detail="图片不能超过 5MB，文本附件不能超过 2MB")
+        out.append({
+            "name": (item.name or "附件").strip()[:255],
+            "mime": mime,
+            "data": base64.b64encode(data).decode("ascii"),
+        })
+    return out
 
 
 _SCOPE_KEYS = {"task_id", "draft_id", "selection", "page"}
@@ -179,6 +222,7 @@ async def chat(
             ),
         )
 
+    attachments = _prepare_attachments(payload.attachments)
     result = await runtime.run_scene(
         scene,
         payload.question.strip(),
@@ -187,6 +231,7 @@ async def chat(
         cfg=runtime.LLMConfig(
             base_url=cfg.base_url, api_key=cfg.api_key, model=cfg.model
         ),
+        attachments=attachments,
     )
     # 台账：记"用了哪家模型、调了几次工具"，**不记 prompt 全文、不记 key**
     try:
@@ -269,6 +314,7 @@ async def chat_stream(
     llm = runtime.LLMConfig(
         base_url=cfg.base_url, api_key=cfg.api_key, model=cfg.model
     )
+    attachments = _prepare_attachments(payload.attachments)
 
     async def _events():
         # ⚠️ 每个事件一行 `data: {...}`（SSE 规范），`ensure_ascii=False` 保中文
@@ -278,6 +324,7 @@ async def chat_stream(
             user_id=user.id,
             scope=scope,
             cfg=llm,
+            attachments=attachments,
         ):
             yield f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
 

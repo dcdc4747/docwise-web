@@ -310,6 +310,45 @@ def _decouple_payload(collected: dict[str, Any] | None) -> dict[str, Any]:
     )
 
 
+def _prompt_with_attachments(
+    question: str,
+    context_note: str,
+    attachments: list[dict[str, str]] | None,
+) -> Any:
+    """纯文本问题保持原字符串；带图片时返回 pydantic-ai 的多模态内容列表。"""
+    text = question if not context_note else f"{context_note}\n\n问题：{question}"
+    if not attachments:
+        return text
+    import base64
+
+    from pydantic_ai.messages import BinaryContent
+
+    parts: list[Any] = [text]
+    for item in attachments:
+        try:
+            raw = base64.b64decode(item.get("data") or "")
+        except Exception:
+            continue
+        if not raw:
+            continue
+        mime = item.get("mime") or "image/png"
+        if mime == "text/plain":
+            try:
+                body = raw.decode("utf-8", errors="replace")
+            except Exception:
+                continue
+            parts[0] = f"{parts[0]}\n\n[附件：{item.get('name') or '文本'}]\n{body}"
+            continue
+        parts.append(
+            BinaryContent(
+                data=raw,
+                media_type=mime,
+                identifier=item.get("name") or None,
+            )
+        )
+    return parts if len(parts) > 1 else parts[0]
+
+
 async def run_scene(
     scene: Scene,
     question: str,
@@ -318,6 +357,7 @@ async def run_scene(
     scope: dict | None = None,
     cfg: LLMConfig,
     model: Any = None,
+    attachments: list[dict[str, str]] | None = None,
 ) -> dict:
     """跑一次场景，返回 `{answer, sources, steps, usage, requests}`。"""
     from pydantic_ai.usage import UsageLimits
@@ -331,7 +371,7 @@ async def run_scene(
         except Exception as exc:  # noqa: BLE001 —— 上下文构造失败不该拖垮对话
             logger.warning("场景 %s 构造上下文失败：%s", scene.id, exc)
 
-    prompt = question if not context_note else f"{context_note}\n\n问题：{question}"
+    prompt = _prompt_with_attachments(question, context_note, attachments)
     agent = build_agent(scene, cfg, model=model)
     with agent_adapter.collect_retrieval_results() as collected:
         result = await agent.run(
@@ -497,6 +537,7 @@ async def stream_scene(
     scope: dict | None = None,
     cfg: LLMConfig,
     model: Any = None,
+    attachments: list[dict[str, str]] | None = None,
 ):
     """流式跑一次场景，逐步 `yield` 事件（见模块 docstring 的形状）。
 
@@ -523,7 +564,7 @@ async def stream_scene(
             context_note = scene.build_context(ctx) or ""
         except Exception as exc:  # noqa: BLE001
             logger.warning("场景 %s 构造上下文失败：%s", scene.id, exc)
-    prompt = question if not context_note else f"{context_note}\n\n问题：{question}"
+    prompt = _prompt_with_attachments(question, context_note, attachments)
 
     agent = build_agent(scene, cfg, model=model)
     yield {"type": "start", "scene": scene.id, "model": cfg.model}
@@ -691,4 +732,14 @@ def _human_error(exc: Exception) -> str:
         return "模型密钥不对或已失效：点输入框右边的模型名重新填一下。"
     if "Connection" in name or "Connect" in text:
         return "连不上模型服务：检查网络或接口地址。"
+    low = text.lower()
+    if (
+        "invalid image" in low
+        or "image_url" in low
+        or "content[1]" in low
+        or "multimodal" in low
+        or "vision" in low
+        or "unsupported content" in low
+    ):
+        return "当前模型不支持图片输入，请切换到支持视觉的模型（如 gpt-4o 等）后再试。"
     return f"这轮没跑完（{text[:120]}）。可以再试一次。"

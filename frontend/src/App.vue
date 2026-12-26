@@ -912,9 +912,8 @@ function handleUnauthorized() {
         <span>{{ toast.text }}</span>
         <button v-if="toast.undoLabel" @click="runToastUndo">{{ toast.undoLabel }}</button>
       </div>
+      <!-- 设置弹窗：自定义配置都在这（输入框旁边只负责选模型）；必须在 .dw 内才吃到 .dw .agent-modal 固定定位样式 -->
+      <AgentSettings />
     </div>
-
-    <!-- 设置弹窗：自定义配置都在这（输入框旁边只负责选模型） -->
-    <AgentSettings />
   </n-config-provider>
 </template>

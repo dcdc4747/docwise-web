@@ -84,7 +84,24 @@
       </div>
 
       <div v-for="(turn, i) in turns" :key="i" class="agent-turn" :class="turn.role">
-        <div v-if="turn.role === 'user'" class="agent-bubble user">{{ turn.text }}</div>
+        <div v-if="turn.role === 'user'" class="agent-bubble user">
+          <span v-if="turn.attachments && turn.attachments.length" class="agent-user-files">
+            <span
+              v-for="(file, k) in turn.attachments"
+              :key="'uf' + k"
+              class="agent-user-file"
+            >
+              <img
+                v-if="file.kind === 'image' && file.preview"
+                :src="file.preview"
+                :alt="file.name"
+                class="agent-user-file-img"
+              />
+              <span>{{ file.name }}</span>
+            </span>
+          </span>
+          <span v-if="turn.text">{{ turn.text }}</span>
+        </div>
         <template v-else>
           <div v-if="turn.error" class="agent-error">
             <span>{{ turn.error }}</span>
@@ -370,6 +387,27 @@
 
     <!-- ⭐ 输入框那一行：模型选择在这里（和 DS Harness 一样，不占消息区顶部） -->
     <div v-if="viewMode === 'chat'" class="agent-composer">
+      <div v-if="attachments.length" class="agent-attach-row">
+        <span v-for="file in attachments" :key="file.id" class="agent-attach-chip">
+          <img
+            v-if="file.kind === 'image' && file.preview"
+            :src="file.preview"
+            :alt="file.name"
+            class="agent-attach-thumb"
+          />
+          <span class="agent-attach-name">{{ file.name }}</span>
+          <button
+            type="button"
+            class="agent-attach-x"
+            :title="`移除 ${file.name}`"
+            :aria-label="`移除 ${file.name}`"
+            @click="removeAttachment(file.id)"
+          >
+            ×
+          </button>
+        </span>
+      </div>
+      <p v-if="attachError" class="agent-attach-err">{{ attachError }}</p>
       <!-- 设置面板 -->
       <textarea
         ref="inputEl"
@@ -381,6 +419,24 @@
         @keydown.enter.exact.prevent="submit"
       />
       <div class="agent-composer-foot">
+        <button
+          type="button"
+          class="agent-attach-btn"
+          :disabled="busy || attachments.length >= MAX_ATTACHMENTS"
+          title="添加图片或文件"
+          aria-label="添加图片或文件"
+          @click="pickAttachments"
+        >
+          ＋
+        </button>
+        <input
+          ref="fileEl"
+          class="agent-file-input"
+          type="file"
+          multiple
+          accept="image/png,image/jpeg,image/webp,image/gif,.txt,.md,.csv,.json,.pdf,application/pdf,text/plain,text/markdown"
+          @change="onFilesPicked"
+        />
         <div class="agent-model-wrap">
           <button
             class="agent-model-btn"
@@ -393,30 +449,40 @@
             <span v-if="modelIsSceneOwn" class="agent-model-scene" title="仅本板块使用">本板块</span>
             <span class="agent-model-hint">▾</span>
           </button>
-        <!-- ⭐ 只选模型：一个列表，点一下换；自定义配置在「设置」里 -->
+        <!-- 只选模型：按厂商分组，底部给「配置自定义模型」入口（自定义配置在设置弹窗里） -->
           <div v-if="modelOpen" class="agent-models" role="listbox" aria-label="选择模型">
-          <button
-            v-for="item in modelChoices"
-            :key="item.provider + ':' + item.model"
-            type="button"
-            class="agent-models-item"
-            :class="{ on: item.active }"
-            @click="chooseModel(item)"
-          >
-            <span class="agent-models-name">{{ item.model }}</span>
-            <span class="agent-models-provider">{{ item.providerName }}</span>
-            <span v-if="item.active" class="agent-models-check">✓</span>
-          </button>
-          <button class="agent-models-more" type="button" @click="openSettingsFromPicker()">
-            更多设置
-          </button>
+            <div class="agent-models-head">选择模型</div>
+            <div v-for="group in modelGroups" :key="group.provider" class="agent-models-group">
+              <div class="agent-models-group-name">{{ group.providerName }}</div>
+              <button
+                v-for="item in group.items"
+                :key="item.provider + ':' + item.model"
+                type="button"
+                class="agent-models-item"
+                :class="{ on: item.active }"
+                role="option"
+                :aria-selected="item.active ? 'true' : 'false'"
+                @click="chooseModel(item)"
+              >
+                <span class="agent-models-main">
+                  <span class="agent-models-name">{{ item.model }}</span>
+                  <span v-if="item.hint" class="agent-models-hint">{{ item.hint }}</span>
+                </span>
+                <span v-if="item.active" class="agent-models-check">✓</span>
+              </button>
+            </div>
+            <div class="agent-models-foot">
+              <button class="agent-models-more" type="button" @click="openSettingsFromPicker()">
+                配置自定义模型
+              </button>
+            </div>
         </div>
         </div>
         <button
           class="agent-send"
-          :class="{ ready: input.trim() && !busy }"
+          :class="{ ready: canSend }"
           type="button"
-          :disabled="busy || !input.trim()"
+          :disabled="!canSend"
           :title="busy ? '正在回答…' : '发送'"
           @click="submit"
         >
@@ -445,6 +511,7 @@ import MatrixTable from './MatrixTable.vue'
 import Stage1AnswerStatus from './Stage1AnswerStatus.vue'
 
 import { parseMatrix, summarizeToolResult } from '../agentResult'
+import { loadPdfjs } from '../pdfLoader'
 
 import {
   agentBusy,
@@ -520,11 +587,139 @@ function autoGrow() {
   el.style.height = `${Math.min(el.scrollHeight, MAX_INPUT_H)}px`
 }
 
+const MAX_ATTACHMENTS = 4
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024
+const MAX_TEXT_CHARS = 12000
+const attachments = ref([])
+const attachError = ref('')
+const fileEl = ref(null)
+let attachSeq = 0
+
+const canSend = computed(() => !busy.value && (Boolean(input.value.trim()) || attachments.value.length > 0))
+
+function pickAttachments() {
+  attachError.value = ''
+  if (attachments.value.length >= MAX_ATTACHMENTS) {
+    attachError.value = `最多添加 ${MAX_ATTACHMENTS} 个附件`
+    return
+  }
+  if (fileEl.value && typeof fileEl.value.click === 'function') fileEl.value.click()
+}
+
+function removeAttachment(id) {
+  attachments.value = attachments.value.filter((item) => item.id !== id)
+  attachError.value = ''
+}
+
+function readFile(file, mode) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result || ''))
+    reader.onerror = () => reject(new Error(`${file.name || '文件'} 读取失败`))
+    if (mode === 'dataURL') reader.readAsDataURL(file)
+    else reader.readAsText(file, 'utf-8')
+  })
+}
+
+async function extractPdfText(file) {
+  const pdfjs = await loadPdfjs()
+  const data = new Uint8Array(await file.arrayBuffer())
+  const doc = await pdfjs.getDocument({ data }).promise
+  try {
+    const parts = []
+    const maxPages = Math.min(doc.numPages || 0, 10)
+    for (let n = 1; n <= maxPages; n += 1) {
+      const page = await doc.getPage(n)
+      const content = await page.getTextContent()
+      parts.push((content.items || []).map((it) => it.str || '').join(' '))
+      if (parts.join('\n').length >= MAX_TEXT_CHARS) break
+    }
+    return parts.join('\n').slice(0, MAX_TEXT_CHARS)
+  } finally {
+    try { doc.destroy() } catch { /* ignore */ }
+  }
+}
+
+function bytesToBase64(text) {
+  const bytes = new TextEncoder().encode(text)
+  let binary = ''
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+  }
+  return btoa(binary)
+}
+
+async function fileToAttachment(file) {
+  const name = file.name || '附件'
+  const type = String(file.type || '').toLowerCase()
+  const lower = name.toLowerCase()
+  const imageTypes = ['image/png', 'image/jpeg', 'image/webp', 'image/gif']
+  if (imageTypes.includes(type)) {
+    if (file.size > MAX_IMAGE_BYTES) throw new Error(`${name} 超过 5MB`)
+    const dataUrl = await readFile(file, 'dataURL')
+    return {
+      id: ++attachSeq,
+      name,
+      kind: 'image',
+      mime: type,
+      data: dataUrl.split(',')[1] || '',
+      preview: dataUrl,
+      size: file.size,
+    }
+  }
+  const isPdf = type === 'application/pdf' || lower.endsWith('.pdf')
+  const isText = type.startsWith('text/') || /\.(txt|md|markdown|csv|json)$/i.test(lower)
+  if (isPdf || isText) {
+    if (isText && file.size > 2 * 1024 * 1024) throw new Error(`${name} 超过 2MB`)
+    const text = isPdf
+      ? await extractPdfText(file)
+      : (await readFile(file, 'text')).slice(0, MAX_TEXT_CHARS)
+    if (!text.trim()) throw new Error(`${name} 没有可读取的文字`)
+    return {
+      id: ++attachSeq,
+      name,
+      kind: 'text',
+      mime: 'text/plain',
+      data: bytesToBase64(text),
+      text,
+      size: file.size,
+    }
+  }
+  throw new Error(`不支持 ${name}（支持图片、txt、md、csv、json、PDF）`)
+}
+
+async function onFilesPicked(event) {
+  const files = [...((event.target && event.target.files) || [])]
+  if (event.target) event.target.value = ''
+  attachError.value = ''
+  for (const file of files) {
+    if (attachments.value.length >= MAX_ATTACHMENTS) {
+      attachError.value = `最多添加 ${MAX_ATTACHMENTS} 个附件`
+      break
+    }
+    try {
+      const item = await fileToAttachment(file)
+      attachments.value.push(item)
+    } catch (err) {
+      attachError.value = String((err && err.message) || '附件读取失败')
+    }
+  }
+}
+
 function submit() {
   const text = input.value.trim()
-  if (!text || busy.value) return
-  sendAgentStream(text, props.scope)
+  const files = attachments.value.map((item) => ({
+    name: item.name,
+    kind: item.kind,
+    mime: item.mime,
+    data: item.data,
+    preview: item.preview || '',
+  }))
+  if ((!text && !files.length) || busy.value) return
+  sendAgentStream(text, props.scope, files)
   input.value = ''
+  attachments.value = []
+  attachError.value = ''
   nextTick(autoGrow)
 }
 const viewMode = ref('chat')
@@ -582,42 +777,69 @@ const currentProvider = computed(() => {
   return hit ? hit.id : 'deepseek'
 })
 
+const MODEL_HINTS = {
+  'deepseek-chat': '通用对话，响应快',
+  'deepseek-reasoner': '深度推理，适合复杂分析',
+  'gpt-4o': '多模态旗舰',
+  'gpt-4o-mini': '轻量多模态',
+  'o4-mini': '推理模型',
+  'qwen-turbo': '极速轻量',
+  'qwen-plus': '通用均衡',
+  'qwen-max': '旗舰效果',
+  'moonshot-v1-8k': '8K 上下文',
+  'moonshot-v1-32k': '32K 上下文',
+  'moonshot-v1-128k': '128K 上下文',
+  'glm-4-flash': '免费快速',
+  'glm-4-plus': '旗舰能力',
+}
+
 /**
- * 模型列表：按厂商摊平，**只读后端给的预设**（不提供自定义输入——
- * 自定义属于「设置」，挤在输入框旁边就会变成一坨表单）。
+ * 模型列表：按厂商分组，只读后端给的预设；当前生效模型（含板块覆盖）打勾。
+ * 自定义模型统一走底部「配置自定义模型」入口，不在下拉里堆表单。
  */
 const modelChoices = computed(() => {
   const cfg = config.value || {}
   const tierModels = cfg.tier_models || {}
+  const effective = sceneModelOf.value || cfg.model || ''
   const out = []
   const seen = new Set()
   for (const provider of providers.value) {
+    const models = []
     for (const model of Object.values(tierModels[provider.id] || {})) {
       if (!model) continue
       const key = `${provider.id}:${model}`
       if (seen.has(key)) continue
       seen.add(key)
-      out.push({
+      models.push({
         provider: provider.id,
         providerName: provider.name,
         model,
         baseUrl: provider.base_url,
-        active: cfg.model === model,
+        hint: MODEL_HINTS[model] || '',
+        active: effective === model,
       })
     }
+    if (models.length) out.push({ provider: provider.id, providerName: provider.name, items: models })
   }
-  // 当前模型若不在预设里（如服务端默认），也要能看见"现在用的是哪个"
-  if (cfg.model && !out.some((item) => item.model === cfg.model)) {
+  // 当前模型若不在预设里（如服务端默认 / 自定义手填），也要能看见并打勾
+  if (effective && !out.some((g) => g.items.some((item) => item.model === effective))) {
     out.unshift({
       provider: currentProvider.value,
-      providerName: '当前',
-      model: cfg.model,
-      baseUrl: cfg.base_url || '',
-      active: true,
+      providerName: '当前使用',
+      items: [{
+        provider: currentProvider.value,
+        providerName: '当前使用',
+        model: effective,
+        baseUrl: cfg.base_url || '',
+        hint: MODEL_HINTS[effective] || '自定义模型',
+        active: true,
+      }],
     })
   }
   return out
 })
+
+const modelGroups = modelChoices
 
 const modelOpen = ref(false)
 
@@ -1894,8 +2116,8 @@ function toggleStats(id) {
 
 /* 输入区：一体化 composer（外框即输入卡，textarea 无内框，模型选择在底部工具行） */
 .dw .assist .agent-composer {
-  gap: 4px;
-  padding: 11px 12px 9px;
+  gap: 6px;
+  padding: 13px 14px 10px;
   border: 1px solid #E4E1DB;
   border-radius: 16px;
   background: #FFFFFF;
@@ -1907,13 +2129,14 @@ function toggleStats(id) {
 }
 .dw .assist .agent-composer textarea {
   width: 100%;
-  padding: 2px 3px 0;
+  min-height: 58px;
+  padding: 3px 3px 0;
   border: 0;
   border-radius: 0;
   background: transparent;
   box-shadow: none;
   font-size: 14px;
-  line-height: 1.65;
+  line-height: 1.7;
   color: #34343D;
   resize: none;
 }
@@ -1978,47 +2201,211 @@ function toggleStats(id) {
   transform: none;
 }
 
-/* 模型下拉 */
+/* 附件：输入区内的缩略图/文件条与「＋」入口 */
+.dw .assist .agent-attach-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.dw .assist .agent-attach-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 3px 5px 3px 4px;
+  border: 1px solid #E7E5E1;
+  border-radius: 8px;
+  background: #FAF9F7;
+  color: #55555F;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.dw .assist .agent-attach-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  object-fit: cover;
+  flex: none;
+}
+.dw .assist .agent-attach-name {
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dw .assist .agent-attach-x {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #8A8A93;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+.dw .assist .agent-attach-x:hover {
+  background: #EEEBFA;
+  color: #5E569E;
+}
+.dw .assist .agent-attach-err {
+  margin: 0;
+  color: #B5473F;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.dw .assist .agent-attach-btn {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #777782;
+  font: inherit;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+.dw .assist .agent-attach-btn:hover:not(:disabled) {
+  background: #F3F1ED;
+  color: #34343D;
+}
+.dw .assist .agent-attach-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.dw .assist .agent-file-input {
+  display: none;
+}
+.dw .assist .agent-user-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.dw .assist .agent-user-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 3px 8px 3px 4px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.7);
+  color: #4F478C;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.dw .assist .agent-user-file-img {
+  width: 28px;
+  height: 28px;
+  border-radius: 5px;
+  object-fit: cover;
+  flex: none;
+}
+
+/* 模型下拉：按厂商分组，选中打勾，底部固定「配置自定义模型」 */
 .dw .assist .agent-models {
   left: 10px;
-  bottom: calc(100% + 8px);
-  width: 272px;
-  padding: 6px;
+  bottom: calc(100% + 10px);
+  width: 296px;
+  max-height: 360px;
+  overflow-y: auto;
+  padding: 8px;
   gap: 2px;
   border: 1px solid #E7E5E1;
   border-radius: 14px;
   background: #FFFFFF;
-  box-shadow: 0 8px 24px rgba(52, 52, 61, 0.1);
+  box-shadow: 0 10px 28px rgba(52, 52, 61, 0.12);
+}
+.dw .assist .agent-models-head {
+  padding: 4px 8px 6px;
+  color: #8A8A93;
+  font-size: 12px;
+  font-weight: 500;
+}
+.dw .assist .agent-models-group + .agent-models-group {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid #F1EFEA;
+}
+.dw .assist .agent-models-group-name {
+  padding: 5px 8px 3px;
+  color: #9A97A4;
+  font-size: 11.5px;
+  line-height: 1.4;
 }
 .dw .assist .agent-models-item {
-  gap: 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
   padding: 8px 10px;
+  border: 0;
   border-radius: 9px;
-  font-size: 13px;
+  background: transparent;
+  text-align: left;
+  font: inherit;
   color: #34343D;
+  cursor: pointer;
 }
 .dw .assist .agent-models-item:hover {
   background: #F7F6F3;
 }
 .dw .assist .agent-models-item.on {
-  background: #EEEBFA;
-  color: #655CA8;
+  background: #F4F2FC;
+  color: #4F478C;
 }
-.dw .assist .agent-models-provider {
+.dw .assist .agent-models-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.dw .assist .agent-models-name {
+  overflow: hidden;
+  color: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dw .assist .agent-models-hint {
+  color: #8A8A93;
   font-size: 12px;
-  color: #777782;
+  line-height: 1.4;
 }
 .dw .assist .agent-models-check {
+  flex: none;
   color: #655CA8;
+  font-size: 13px;
+}
+.dw .assist .agent-models-foot {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid #E7E5E1;
 }
 .dw .assist .agent-models-more {
-  margin-top: 4px;
-  padding: 9px 10px 6px;
-  border-top: 1px solid #E7E5E1;
-  font-size: 12.5px;
-  color: #777782;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #5E569E;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
 }
 .dw .assist .agent-models-more:hover {
-  color: #655CA8;
+  background: #F4F2FC;
+  color: #4F478C;
 }
 </style>

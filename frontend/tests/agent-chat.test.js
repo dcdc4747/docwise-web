@@ -67,7 +67,7 @@ describe('AgentChat（读懂侧）', () => {
     expect(wrapper.find('.agent-models').exists()).toBe(false)
     await wrapper.find('.agent-model-btn').trigger('click')
     expect(wrapper.find('.agent-models').exists()).toBe(true)
-    expect(wrapper.find('.agent-models-more').text()).toContain('更多设置')
+    expect(wrapper.find('.agent-models-more').text()).toContain('配置自定义模型')
     // ⚠️ 这里**不该**出现接口地址 / API Key 这些字段——它们属于设置弹窗
     expect(wrapper.find('.agent-models input[type=password]').exists()).toBe(false)
   })

@@ -204,7 +204,7 @@ async function save() {
           <span>模型</span>
           <select :value="form.model" @change="pickModel($event.target.value)">
             <option v-for="m in modelOptions" :key="m" :value="m">{{ m }}</option>
-            <option value="__custom">自定义…</option>
+            <option value="__custom">自定义模型…</option>
           </select>
         </label>
         <label v-if="customModel">
