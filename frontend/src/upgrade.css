@@ -1,0 +1,153 @@
+/* ============================================================================
+   [UP-W0] 前端升级层（upgrade layer）—— 设计 token / 动效 / 焦点环 / 响应式修补
+
+   纪律（见 frontend-upgrade-plan.md §1 R3 / §6）：
+   - **不修改 style.css**；本文件在 main.js 里排在 style.css、stage1.css 之后加载，
+     同权重选择器天然覆盖旧规则；必要时才用 `.dw.dw` 提权（会写注释说明）。
+   - 所有选择器带 `.dw` 前缀，不污染登录页 / 管理后台（它们在 `.dw` 之外）。
+   - 每波追加自己的一段（[UP-W0] / [UP-W1] / [UP-W3] / [UP-W4]），不重排别段。
+   - 动效只用 120–200ms；`prefers-reduced-motion` 下全部压掉。
+   ============================================================================ */
+
+/* ---------------------------------------------------------------- token */
+.dw {
+  /* 表面 */
+  --up-bg: #f6f7f9;
+  --up-surface: #ffffff;
+  --up-surface-2: #fafbfc;
+  /* 描边 */
+  --up-line: #e6e8ec;
+  --up-line-soft: #f0f1f4;
+  /* 文字 */
+  --up-ink: #1b1f26;
+  --up-ink-2: #4b5563;
+  --up-muted: #6b7280;
+  --up-faint: #98a2b3;
+  /* 强调 */
+  --up-accent: #3d5296;
+  --up-accent-hi: #31437c;
+  --up-accent-soft: rgba(61, 82, 150, 0.08);
+  --up-accent-line: rgba(61, 82, 150, 0.32);
+  /* 语义 */
+  --up-ok: #0f9d58;
+  --up-warn: #b45309;
+  --up-danger: #c0392b;
+  /* 圆角 */
+  --up-r-sm: 6px;
+  --up-r-md: 10px;
+  --up-r-lg: 14px;
+  --up-r-pill: 999px;
+  /* 间距：沿用 7 级，不加第 8 级 */
+  --up-sp-1: 4px;
+  --up-sp-2: 8px;
+  --up-sp-3: 12px;
+  --up-sp-4: 16px;
+  --up-sp-5: 20px;
+  --up-sp-6: 24px;
+  --up-sp-7: 32px;
+  /* 字号 */
+  --up-fs-ui: 13.5px;
+  --up-fs-meta: 12.5px;
+  --up-fs-micro: 11.5px;
+  /* 动效：只允许 120 / 180 / 200ms 三档 */
+  --up-dur-fast: 120ms;
+  --up-dur: 180ms;
+  --up-dur-slow: 200ms;
+  --up-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* 阴影 */
+  --up-shadow-1: 0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 3px rgba(16, 24, 40, 0.06);
+  --up-shadow-2: 0 8px 24px rgba(16, 24, 40, 0.1);
+  /* 焦点 */
+  --up-focus: 0 0 0 3px rgba(61, 82, 150, 0.18);
+}
+
+/* ---------------------------------------------------------------- 焦点环 */
+/* 只给按钮 / 链接 / 自定义可聚焦控件加外轮廓；输入框保留它们自己的 focus 样式 */
+.dw button:focus-visible,
+.dw a:focus-visible,
+.dw [role='button']:focus-visible,
+.dw [role='tab']:focus-visible,
+.dw [tabindex]:not(input):not(textarea):not(select):focus-visible {
+  outline: 2px solid var(--up-accent-line);
+  outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------- 过渡（120–180ms） */
+.dw .btn,
+.dw .chip,
+.dw .menu button,
+.dw .tabs button,
+.dw .rail-item,
+.dw .wk-tab,
+.dw .wk-row,
+.dw .paper-card,
+.dw .mat-card,
+.dw .agent-quick button,
+.dw .toc-item {
+  transition:
+    background-color var(--up-dur-fast) var(--up-ease),
+    border-color var(--up-dur-fast) var(--up-ease),
+    color var(--up-dur-fast) var(--up-ease),
+    box-shadow var(--up-dur-fast) var(--up-ease),
+    transform var(--up-dur-fast) var(--up-ease);
+}
+
+.dw .btn:active:not(:disabled),
+.dw .menu button:active:not(:disabled),
+.dw .agent-quick button:active:not(:disabled) {
+  transform: translateY(0.5px);
+}
+
+/* 下拉菜单展开：180ms 淡入 + 2px 上移，不做弹跳 */
+.dw .menu.open {
+  animation: up-menu-in var(--up-dur) var(--up-ease);
+}
+@keyframes up-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 抽屉 / 底部抽屉沿用各自既有 transform 过渡，这里只统一时长（200ms） */
+.dw .sheet {
+  transition: height var(--up-dur-slow) var(--up-ease);
+}
+
+/* 尊重系统「减少动态效果」：升级层加的过渡/动画全部压掉（不依赖 data-motion 勾选） */
+@media (prefers-reduced-motion: reduce) {
+  .dw *,
+  .dw *::before,
+  .dw *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* ---------------------------------------------------------------- 页签不裁切（F-03） */
+/* 助手右栏 340px 宽要放 6 个页签：允许横向滚动，禁止把最后一个裁掉 */
+.dw .tabs {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+.dw .tabs > button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- 手机 <720：隐藏左栏（F-21①） */
+/* 形态约定：<720 左栏换成底部 5 标签栏；旧样式只把左栏收成 58px 图标态，
+   结果 390 视口同时出现「左栏 + 底栏」两套导航，内容列只剩 ~332px。 */
+@media (max-width: 719px) {
+  .dw .rail {
+    display: none !important;
+  }
+}

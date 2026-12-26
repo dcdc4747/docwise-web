@@ -1,6 +1,8 @@
 import { createApp } from 'vue'
 import './style.css'
 import './stage1.css'
+// W0 升级层：在 style.css / stage1.css 之后加载，只覆盖不硬改（见 frontend-upgrade-plan.md §1 R3）
+import './upgrade.css'
 import App from './App.vue'
 
 createApp(App).mount('#app')

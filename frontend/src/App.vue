@@ -618,6 +618,8 @@ function onGlobalKeydown(event) {
   if (event.key !== 'Escape') return
   selChip.value = null
   pickedBlockId.value = ''
+  // W0 / F-18：Esc 同时收起所有下拉菜单（账号 / 阅读页档位·下载·更多 / 写作页草稿·新建）
+  closeMenus()
 }
 
 onUnmounted(() => {

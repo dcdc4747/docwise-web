@@ -6,6 +6,7 @@
 
 import { apiUrl } from './api'
 import { mockResponse } from './mock/contract'
+import { NETWORK_TEXT, humanizeError, humanizeStatus, isNetworkError } from './userError'
 
 const TOKEN_KEY = 'docwise_token'
 
@@ -36,13 +37,13 @@ function authHeaders() {
   return token ? { Authorization: `Bearer ${token}` } : {}
 }
 
+/**
+ * 后端错误 → 用户口径（W0 / F-16）。
+ * 4xx 的短中文业务句保留（如「用户名或密码错误」）；5xx 无中文说明 / 英文异常 /
+ * 网关页 / 数组校验串一律换成人话，不再出现「请求失败（HTTP 500）」。
+ */
 function errorMessage(status, body) {
-  const detail = body && body.detail
-  if (typeof detail === 'string') return detail
-  if (Array.isArray(detail) && detail.length) {
-    return detail.map((item) => item.msg || '参数不合法').join('；')
-  }
-  return `请求失败（HTTP ${status}）`
+  return humanizeStatus(status, body && body.detail, '请求失败，请稍后重试')
 }
 
 /** 带令牌的 fetch；遇到 401 会清令牌并触发统一回调。 */
@@ -65,7 +66,14 @@ export async function authFetch(path, options = {}) {
 
 /** 带令牌 + JSON 解析 + 错误信息归一化。204 返回 null。 */
 export async function apiJson(path, options = {}) {
-  const response = await authFetch(path, options)
+  let response
+  try {
+    response = await authFetch(path, options)
+  } catch (err) {
+    // 网络层异常（断网 / 跨域失败 / 服务没起）不再把 "Failed to fetch" 抛给界面
+    if (isNetworkError(err)) throw new Error(NETWORK_TEXT)
+    throw new Error(humanizeError(err, NETWORK_TEXT))
+  }
   if (!response.ok) {
     const body = await response.json().catch(() => ({}))
     throw new Error(errorMessage(response.status, body))

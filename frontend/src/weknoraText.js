@@ -2,6 +2,8 @@
 //
 // 只做"后端真实字段 → 人话"的映射：缺字段不补默认值、不伪造状态；
 // 错误提示优先用后端 detail（已是中文人话），并附上 error_code 便于排查。
+// W0 起：5xx / 英文异常 / 网关页不再直出，统一走 userError 的人话口径（F-17）。
+import { humanizeStatus, safeDetail } from './userError'
 
 const CHUNK_TYPE_LABELS = {
   paragraph: '段落',
@@ -112,14 +114,21 @@ export function errorCodeLabel(code) {
 export function errorText(err) {
   if (!err) return '操作失败'
   const code = typeof err.errorCode === 'string' ? err.errorCode : ''
-  const detail =
+  const status = Number(err.status || 0)
+  const raw =
     typeof err.detail === 'string' && err.detail.trim()
       ? err.detail.trim()
       : typeof err.message === 'string' && err.message.trim()
         ? err.message.trim()
         : ''
+  // 5xx / 网络层：不贴原文、不附 error_code（技术细节留给 console 与排查）
+  if (status >= 500 || status === 0) {
+    const label = code ? errorCodeLabel(code) : ''
+    return humanizeStatus(status, raw, label || '操作失败，请稍后重试')
+  }
+  const detail = safeDetail(raw)
   const fallback = code ? errorCodeLabel(code) : ''
-  const message = detail || fallback || '操作失败'
+  const message = detail || fallback || humanizeStatus(status, raw, '操作失败，请稍后重试')
   if (code && !message.includes(code)) return `${message}（${code}）`
   return message
 }
