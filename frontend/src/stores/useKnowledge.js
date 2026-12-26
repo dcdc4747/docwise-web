@@ -75,37 +75,19 @@ function messageOf(error, fallback) {
   return error && error.message ? String(error.message) : fallback
 }
 
-/** 内置智能集合里「状态 = X」这种单条件规则 → 返回 X（不是这种规则返回空串）。 */
-function readingStatusRuleOf(item) {
-  const all = item && item.query && item.query.all
-  if (!Array.isArray(all) || all.length !== 1) return ''
-  const cond = all[0]
-  if (cond && cond.field === 'reading_status' && cond.op === 'eq' && typeof cond.value === 'string') {
-    return cond.value
-  }
-  return ''
-}
-
 /**
  * 拉一次三样。
  *
  * ⚠️ **各自 allSettled**：用 `Promise.all` 的话，标签接口一挂集合也跟着没——
  * 而集合恰恰是更常用的那个。
- *
- * ⚠️ 计数口径统一（返工 P1：文献库「12 篇」与「16 篇 / 待读 16」互相打架）：
- * 后端 `/api/me/overview` 与 `/api/smart-collections` 的计数把**回收站里的任务**也算进去了，
- * 而列表 `GET /api/tasks` 明确排除已删（只回 12 篇）。契约冻结、不能改后端，这里在前端把
- * 同一口径拉回来：多查一次回收站（现有端点），从概览篇数里扣掉；内置「待读/在读/已读」
- * 这类智能集合按 `GET /api/tasks?reading_status=X` 的实际条数重算——与列表、筛选标题同源。
  */
 export async function loadKnowledge() {
   loading.value = true
-  const [c, t, s, o, trash] = await Promise.allSettled([
+  const [c, t, s, o] = await Promise.allSettled([
     apiJson('/api/collections'),
     apiJson('/api/tags'),
     apiJson('/api/smart-collections'),
     apiJson('/api/me/overview'),
-    apiJson('/api/tasks?trashed=true'),
   ])
 
   const pick = (result, map, key, label) => {
@@ -122,18 +104,10 @@ export async function loadKnowledge() {
   tags.value = pick(t, mapTag, 'tags', '标签')
   smartCollections.value = pick(s, mapSmart, 'smart', '智能集合')
 
-  // 回收站条数（只数真的带 deleted_at 的行，避免把"路由兜底返回的任务数组"误当回收站）
-  const trashRows =
-    trash.status === 'fulfilled' && Array.isArray(trash.value)
-      ? trash.value.filter((row) => row && row.deleted_at)
-      : []
-  const trashCount = trashRows.length
-
   // 概览（N42）：整块拿到才用；拿不到就保持 null → 底行走诚实档（不摆一排 0）
   if (o.status === 'fulfilled' && o.value && typeof o.value === 'object') {
-    const rawTasks = toCount(o.value.tasks) ?? 0
     overview.value = {
-      tasks: Math.max(0, rawTasks - trashCount),
+      tasks: toCount(o.value.tasks) ?? 0,
       archivedTasks: toCount(o.value.archived_tasks) ?? 0,
       blocks: toCount(o.value.blocks) ?? 0,
       materials: toCount(o.value.materials) ?? 0,
@@ -148,20 +122,6 @@ export async function loadKnowledge() {
       o.status === 'rejected' ? o.reason : null,
       '网络或服务异常',
     )}）`
-  }
-
-  // 内置「状态 = X」智能集合：计数改按列表口径重算（列表已排除归档/回收站）
-  const statusSmarts = smartCollections.value.filter((item) => readingStatusRuleOf(item))
-  if (statusSmarts.length) {
-    const counted = await Promise.allSettled(
-      statusSmarts.map((item) =>
-        apiJson(`/api/tasks?reading_status=${encodeURIComponent(readingStatusRuleOf(item))}`),
-      ),
-    )
-    counted.forEach((result, index) => {
-      if (result.status !== 'fulfilled' || !Array.isArray(result.value)) return
-      statusSmarts[index].count = result.value.filter((row) => row && !row.deleted_at).length
-    })
   }
 
   loading.value = false

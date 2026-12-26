@@ -2,7 +2,7 @@
  * 真机逐页验收返工守卫（A0 集成总控）：
  * - P0 块管理：v2 文档库未建时用旧版块只读兜底（数量与详情一致）
  * - P0 PDF：worker 地址是静态字符串，不是 `?url` 导入的模块对象
- * - P1 计数：文献库 12 篇 vs 概览 16 篇 / 待读 16 条 → 前端按列表口径扣掉回收站后重算
+ * - P1 计数：文献库 12 篇 vs 概览 16 篇 / 待读 16 条 → 后端计数排除软删任务/块/素材，前端取同一口径
  * - P1 外露：个人中心 / 后台不再出现服务器绝对路径、脚本名、SQLite 语句
  * - P2 详情 Esc、筛选单一空态、页签不裁切且吸顶
  */
@@ -65,43 +65,39 @@ describe('P0 返工：PDF worker 与块管理兜底', () => {
 })
 
 describe('P1 返工：计数口径（12/16 与待读）', () => {
-  it('概览篇数扣掉回收站任务；内置「待读/在读/已读」按列表实际条数重算', async () => {
+  it('计数直接取后端口径（软删任务/块/素材已在服务端排除），前端不再二次扣减', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url) => {
         const path = String(url).split('?')[0]
-        const query = String(url).split('?')[1] || ''
         if (path.endsWith('/api/collections')) return json(200, { items: [] })
         if (path.endsWith('/api/tags')) return json(200, { items: [] })
         if (path.endsWith('/api/smart-collections')) {
           return json(200, {
             items: [
-              { id: 1, name: '待读', builtin: true, count: 16, query: { all: [{ field: 'reading_status', op: 'eq', value: 'todo' }] } },
+              { id: 1, name: '待读', builtin: true, count: 12, query: { all: [{ field: 'reading_status', op: 'eq', value: 'todo' }] } },
               { id: 2, name: '在读', builtin: true, count: 0, query: { all: [{ field: 'reading_status', op: 'eq', value: 'reading' }] } },
-              { id: 3, name: '在手边', builtin: false, count: 5, query: { all: [{ field: 'tag', op: 'eq', value: 'x' }, { field: 'status', op: 'eq', value: 'completed' }] } },
+              { id: 3, name: '在手边', builtin: false, count: 5, query: { all: [{ field: 'tag', op: 'eq', value: 'x' }] } },
             ],
           })
         }
-        if (path.endsWith('/api/me/overview')) return json(200, { tasks: 16, archived_tasks: 39, blocks: 2834, materials: 7, citations: 6 })
-        if (path.endsWith('/api/tasks')) {
-          if (query.includes('trashed=true')) {
-            return json(200, [1, 2, 3, 4].map((id) => ({ id, deleted_at: '2026-11-16T16:55:44Z' })))
-          }
-          if (query.includes('reading_status=todo')) {
-            return json(200, Array.from({ length: 12 }, (_, i) => ({ id: 100 + i, deleted_at: null })))
-          }
-          if (query.includes('reading_status=reading')) return json(200, [])
+        if (path.endsWith('/api/me/overview')) {
+          return json(200, { tasks: 12, archived_tasks: 39, blocks: 2802, materials: 5, citations: 6 })
         }
         return json(404, { detail: '没这条' })
       }),
     )
     await loadKnowledge()
     expect(overview.value.tasks).toBe(12)
+    expect(overview.value.blocks).toBe(2802)
+    expect(overview.value.materials).toBe(5)
     const todo = smartCollections.value.find((it) => it.name === '待读')
     expect(todo.count).toBe(12)
-    // 复杂规则算不了就保持后端给的原值，不瞎改
     const custom = smartCollections.value.find((it) => it.name === '在手边')
     expect(custom.count).toBe(5)
+    // 前端不再额外查回收站自行扣数：后端已排除软删任务，再扣一次会把 12 扣成 8
+    const urls = globalThis.fetch.mock.calls.map(([u]) => String(u))
+    expect(urls.some((u) => u.includes('trashed=true'))).toBe(false)
   })
 
   it('筛选空态只由筛选条说一次：空库卡与上传卡都在「有筛选」时让位', () => {
