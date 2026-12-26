@@ -11,6 +11,7 @@
 
 import { computed, reactive } from 'vue'
 import { authFetch } from '../auth'
+import { humanizeError, humanizeStatus } from '../userError'
 
 const state = reactive({
   sceneId: 'read_ask',
@@ -96,14 +97,14 @@ export async function saveAgentConfig({ baseUrl, model, tier, apiKey }) {
     })
     const body = await res.json().catch(() => ({}))
     if (!res.ok) {
-      state.saveNote = body.detail || `保存失败（HTTP ${res.status}）`
+      state.saveNote = humanizeStatus(res.status, body.detail, '保存失败，请稍后重试')
       return false
     }
     state.config = body
     state.saveNote = '已保存'
     return true
   } catch (exc) {
-    state.saveNote = String(exc && exc.message ? exc.message : exc)
+    state.saveNote = humanizeError(exc, '保存失败，请稍后重试')
     return false
   } finally {
     state.saving = false
@@ -195,7 +196,7 @@ export async function sendAgent(question, scope = {}) {
     })
     const body = await res.json().catch(() => ({}))
     if (!res.ok) {
-      turn.error = body.detail || `没答出来（HTTP ${res.status}）`
+      turn.error = humanizeStatus(res.status, body.detail, '没答出来，请稍后重试')
       return
     }
     turn.done = true
@@ -211,7 +212,7 @@ export async function sendAgent(question, scope = {}) {
     turn.usage = body.usage || null
     applyStage1Fields(turn, body)
   } catch (exc) {
-    turn.error = `请求失败：${exc && exc.message ? exc.message : exc}`
+    turn.error = humanizeError(exc, '请求失败，请稍后重试')
   } finally {
     thread.busy = false
   }
@@ -291,7 +292,7 @@ export async function sendAgentStream(question, scope = {}) {
     })
     if (!res.ok) {
       const body = await res.json().catch(() => ({}))
-      turn.error = body.detail || `没答出来（HTTP ${res.status}）`
+      turn.error = humanizeStatus(res.status, body.detail, '没答出来，请稍后重试')
       return
     }
     if (!res.body) {
@@ -323,7 +324,7 @@ export async function sendAgentStream(question, scope = {}) {
       }
     }
   } catch (exc) {
-    turn.error = `请求失败：${exc && exc.message ? exc.message : exc}`
+    turn.error = humanizeError(exc, '请求失败，请稍后重试')
   } finally {
     thread.busy = false
     if (turn.draftChanged || (turn.ops && turn.ops.length)) {
@@ -376,7 +377,7 @@ function applyEvent(turn, event) {
     applyStage1Fields(turn, event)
     if (event.steps && event.steps.length) turn.steps = event.steps
   } else if (event.type === 'error') {
-    turn.error = event.message || '模型调用失败'
+    turn.error = humanizeError(event.message, '模型调用失败，请稍后重试')
   }
 }
 

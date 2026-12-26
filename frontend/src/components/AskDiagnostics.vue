@@ -134,7 +134,7 @@
                   {{ cand.chunkKey }}
                 </span>
                 <span v-if="cand.chunkType" class="ask-diag-chip">{{ cand.chunkType }}</span>
-                <span v-if="cand.page" class="ask-diag-chip">第 {{ cand.page }} 页</span>
+                <span v-if="pageLabel(cand.page)" class="ask-diag-chip">{{ pageLabel(cand.page) }}</span>
                 <span v-if="cand.tableNumber" class="ask-diag-chip">Table {{ cand.tableNumber }}</span>
                 <span v-if="cand.evidenceStatus" class="ask-diag-chip">
                   {{ cand.evidenceStatusLabel || cand.evidenceStatus }}（{{ cand.evidenceStatus }}）
@@ -445,7 +445,7 @@
             </div>
             <div>
               <dt>trigger</dt>
-              <dd>{{ view.w47.supplementaryRecall.triggerLabel }}（{{ view.w47.supplementaryRecall.trigger || 'null' }}）</dd>
+              <dd>{{ view.w47.supplementaryRecall.triggerLabel }}（{{ view.w47.supplementaryRecall.trigger || '—' }}）</dd>
             </div>
             <div>
               <dt>before</dt>
@@ -535,6 +535,7 @@
 import { computed } from 'vue'
 
 import { normalizeDiagnostics, prettyDiagnosticsJson } from '../askDiagnostics'
+import { pageLabel } from '../pageLabel'
 
 const props = defineProps({
   /** 一轮问答（`useAgent` turn 或 `/ask` 响应）。 */

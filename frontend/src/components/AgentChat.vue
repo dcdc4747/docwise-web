@@ -76,7 +76,7 @@
             :key="q"
             type="button"
             :disabled="busy"
-            @click="$emit('quick', q)"
+            @click="askQuick(q)"
           >
             {{ q }}
           </button>
@@ -160,7 +160,7 @@
               type="button"
               @click="toggleTrace(i)"
             >
-              过程 {{ toolSteps(turn).length }} 步 · {{ traceOpen[i] ? '收起 ▴' : '展开 ▾' }}
+              {{ traceHeadText(turn) }} · {{ traceOpen[i] ? '收起 ▴' : '展开 ▾' }}
             </button>
             <div v-if="answerSettled(turn, i) && traceOpen[i]" class="agent-process">
               <div v-if="turn.thinking" class="agent-thinking">{{ turn.thinking }}</div>
@@ -505,19 +505,39 @@ function submit() {
 }
 const viewMode = ref('chat')
 
-/** 轨迹页：把每一轮的工具调用摊平，按轮次分组（Q1/Q2…） */
-const allSteps = computed(() =>
-  turns.value
-    .map((turn, index) => ({
-      turnIndex: index + 1,
-      question:
-        index > 0 && turns.value[index - 1].role === 'user'
-          ? turns.value[index - 1].text
-          : '',
-      steps: toolSteps(turn),
-    }))
-    .filter((item) => item.steps.length),
-)
+/** W2 / F-20：空态快捷问题点了要真的发出去（之前只 $emit('quick')，父组件没监听 = 点了没反应）。 */
+function askQuick(q) {
+  if (busy.value) return
+  sendAgentStream(q, props.scope)
+}
+
+/** 过程收起行：有工具步骤说「过程 N 步」；只有思考没有工具时说「思考过程」，不显示「0 步」。 */
+function traceHeadText(turn) {
+  const n = toolSteps(turn).length
+  return n ? `过程 ${n} 步` : '思考过程'
+}
+
+/** 轨迹页：把每一轮的工具调用摊平，按**用户消息**顺序编号 Q1/Q2…（不再按 messages 下标，避免出现 Q2/Q4）。 */
+const allSteps = computed(() => {
+  let userNo = 0
+  const out = []
+  turns.value.forEach((turn, index) => {
+    if (!turn) return
+    if (turn.role === 'user') {
+      userNo += 1
+      return
+    }
+    const steps = toolSteps(turn)
+    if (!steps.length) return
+    const prev = index > 0 ? turns.value[index - 1] : null
+    out.push({
+      turnIndex: userNo || 1,
+      question: prev && prev.role === 'user' ? prev.text : '',
+      steps,
+    })
+  })
+  return out
+})
 
 const totalSteps = computed(() =>
   allSteps.value.reduce((sum, item) => sum + item.steps.length, 0),
@@ -829,7 +849,20 @@ watch(
 onUnmounted(() => {
   if (revealRaf) cancelAnimationFrame(revealRaf)
   if (tickerTimer) clearInterval(tickerTimer)
+  window.removeEventListener('keydown', onAgentKeydown)
+  document.removeEventListener('click', onAgentDocClick)
 })
+
+/** W0/W2 菜单纪律（F-18）：模型下拉 Esc 关闭、点外面关闭。 */
+function onAgentKeydown(event) {
+  if (event.key === 'Escape' && modelOpen.value) modelOpen.value = false
+}
+function onAgentDocClick(event) {
+  if (!modelOpen.value) return
+  const target = event && event.target
+  if (target && typeof target.closest === 'function' && target.closest('.agent-model-wrap')) return
+  modelOpen.value = false
+}
 
 /**
  * 把 `final.notes` 分成两类：
@@ -1195,6 +1228,8 @@ function watchOps() {
 }
 
 onMounted(async () => {
+  window.addEventListener('keydown', onAgentKeydown)
+  document.addEventListener('click', onAgentDocClick)
   await Promise.all([loadScenes(), loadConfig()])
   watch(turns, watchOps, { deep: true, immediate: true })
   // ⚠️ 必须**在 loadScenes 之后**切场景：反过来会被默认场景顶掉，

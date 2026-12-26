@@ -54,12 +54,13 @@ function toList(value) {
   return value ? [value] : []
 }
 
-/** 页码：数字/数字字符串都收，空值返回 ''（`0` 页不存在，也算空）。 */
+/** 页码：只收正整数（数字/数字字符串）；null / undefined / '' / 0 / NaN / 非数字串一律返回 ''。 */
 function pageText(cite) {
   const page = cite.page
   if (page === null || page === undefined || page === '') return ''
-  const text = String(page).trim()
-  return text === '0' ? '' : text
+  const n = Number(String(page).trim())
+  if (!Number.isFinite(n) || n <= 0 || !Number.isInteger(n)) return ''
+  return String(n)
 }
 
 /** 原句开头：压平空白 → 截断 → 加省略号（不截断就不加，别为了好看硬加）。 */
