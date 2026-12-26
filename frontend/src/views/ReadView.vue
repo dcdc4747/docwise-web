@@ -5,7 +5,7 @@
     <button class="btn ghost sm" @click="backToLibrary">← 我的论文</button>
     <span class="fname">{{ currentTask.filename }}</span>
     <!-- 档位只读；想换档请在「更多」菜单里以其他档位重新翻译（会新建任务） -->
-    <span class="chip" title="上传时选定；想换档请在「更多」里以其他档位重新翻译（会新建任务）">
+    <span class="chip" title="上传时选定；换档请用「更多 → 换档位重译」">
       {{ currentTask.native ? '中文文献 · 不翻译' : tierTextMap[currentTask.tier] || currentTask.tier }}
     </span>
     <div class="menu-wrap">
@@ -26,14 +26,13 @@
       class="btn ghost sm btn-ic assist-toggle"
       :class="{ on: assistDrawerOpen }"
       :aria-expanded="assistDrawerOpen ? 'true' : 'false'"
-      title="助手：问答 / 导读 / 术语"
       @click="toggleAssistDrawer"
     >
       <Icon :name="assistDrawerOpen ? 'chev-double-right' : 'chev-double-left'" class="sm" />
       {{ assistDrawerOpen ? '收起助手' : '助手' }}
     </button>
     <button class="btn ghost sm btn-ic" @click="toggleSearch"><Icon name="search" class="sm" /> 搜索</button>
-    <button class="btn ghost sm" title="块管理与视觉任务" @click="goWeKnora">块管理</button>
+    <button class="btn ghost sm" @click="goWeKnora">块管理</button>
     <span v-if="pageChipText" class="chip">{{ pageChipText }}</span>
     <!-- 下载入口只有一个，命名统一为「下载译稿」，两项在里面选 -->
     <div class="menu-wrap">
@@ -74,7 +73,7 @@
       <input
         v-model="searchTerm"
         class="search-input"
-        placeholder="在这篇文献的正文里找…"
+        placeholder="在正文里查找…"
         @keydown.enter="runSearch"
       />
       <button class="btn sm" @click="runSearch">查找</button>
@@ -93,11 +92,10 @@
       @scroll="onPaneScroll"
     >
       <div v-if="scannedNotice" class="card doc-note">
-        这份文献是扫描件：文字由本地 OCR 识别，可能有个别错字；出处与引用都按识别结果给出。
+        扫描件 · OCR 识别，可能有错字；出处与引用按识别结果标注。
       </div>
       <div v-if="noBlockTranslationNotice" class="card doc-note">
-        这篇文献暂无「块级」译文（译文在 PDF 产物里，段落视图拿不到），下面显示的是原文；
-        问答与检索同样基于原文。
+        这篇文献暂无「块级」译文（译文只在 PDF 产物里），下面为原文；问答与检索也基于原文。
       </div>
       <div v-if="showOutline" class="toc">
         <button class="toc-head" @click="outlineOpen = !outlineOpen">
@@ -183,7 +181,6 @@
               <span
                 v-if="editedBlockIds.has(row.block.block_id)"
                 class="pg-edited"
-                title="这一句由人改过，不是模型的译文"
               >已人工修改</span>
               <!-- ⭐ 合规 #147：这一段现在还是模型的译文 → 标出来。
                    ⚠️ **段落精读有两条渲染路径**（桌面 `.page .cols p` / 手机 `.pdoc .zh`），
@@ -440,7 +437,7 @@
             </div>
             <div v-if="editFor === row.block.block_id" class="pg-edit">
               <label class="pg-edit-label" :for="'edit_' + row.block.block_id">
-                改这一段的译文（原文不动；存下之后这一句会标成「已人工修改」）
+                改译文（原文不动；保存后标为「已人工修改」）
               </label>
               <textarea
                 :id="'edit_' + row.block.block_id"
@@ -486,7 +483,7 @@
       :class="{ dragging: splitterDragging }"
       role="separator"
       aria-orientation="vertical"
-      title="拖动调整正文 / 助手宽度（双击复位）"
+      title="拖动调宽 · 双击复位"
       @pointerdown="startSplitterDrag"
       @dblclick="resetSplitter"
     >
@@ -541,12 +538,14 @@
 
         <!-- ============ 导读 ============ -->
         <div class="tabpane" :class="{ on: assistTab === 'guide' }">
-          <div v-if="understandingLoading" class="chips-hint">{{ guideEmptyText }}</div>
+          <div v-if="understandingLoading" class="chips-hint">正在生成导读…</div>
           <div v-else-if="understandingStatus === 'failed'" class="fail-card">
             {{ understandingError || '导读生成失败' }}
             <button class="btn primary sm" style="margin-top: 8px" @click="retryUnderstanding">重试</button>
           </div>
-          <div v-else-if="!guidePoints.length" class="chips-hint">{{ guideEmptyText }}</div>
+          <div v-else-if="!guidePoints.length" class="chips-hint">
+            {{ currentTask && currentTask.status === 'completed' ? '暂无导读' : guideEmptyText }}
+          </div>
           <template v-else>
             <!-- ⭐ 合规 #147：整块导读都是模型生成的。要点卡片一行一条，标在面板头一次就够——
                  标注要看得见，也不该把界面糊满芯片（`.k` 那行是用户读的要点名，不动它）。 -->
@@ -582,7 +581,7 @@
                 {{ saveState.message }}
               </div>
               <div v-if="!point.sources.length" class="dead-note">
-                该要点由全文综合而成，没有哪一段能单独代表它——所以这里不给「看原文」。
+                由全文综合而成，无单一段落出处。
               </div>
             </div>
           </template>
@@ -590,12 +589,14 @@
 
         <!-- ============ 术语 ============ -->
         <div class="tabpane" :class="{ on: assistTab === 'terms' }">
-          <div v-if="understandingLoading" class="chips-hint">{{ termsEmptyText }}</div>
+          <div v-if="understandingLoading" class="chips-hint">正在生成术语表…</div>
           <div v-else-if="understandingStatus === 'failed'" class="fail-card">
             {{ understandingError || '术语表生成失败' }}
             <button class="btn primary sm" style="margin-top: 8px" @click="retryUnderstanding">重试</button>
           </div>
-          <div v-else-if="!termItems.length" class="chips-hint">{{ termsEmptyText }}</div>
+          <div v-else-if="!termItems.length" class="chips-hint">
+            {{ currentTask && currentTask.status === 'completed' ? '暂无术语表' : termsEmptyText }}
+          </div>
           <template v-else>
             <!-- ⭐ 合规 #147：整张术语表都是模型生成的。一行一条、每行都挂一颗太吵，
                  所以在表头标一次——标注要看得见，也不该把界面糊满芯片。 -->
@@ -608,9 +609,6 @@
                   <button @click="locateTerm(item)">{{ item.locate }}</button>
                 </div>
               </div>
-            </div>
-            <div class="chips-hint">
-              点「在原文中定位」可以跳到术语出现的那一段；找不到时会直接说明。
             </div>
           </template>
         </div>
@@ -1032,3 +1030,587 @@ onUnmounted(() => {
   exposure.value = null
 })
 </script>
+
+<style scoped>
+/* ============================================================================
+   电脑端精读 + 助手：浅色纸感阅读工作区（仅桌面作用域；手机端样式保持原样）
+   背景 #F7F6F3 / 内容 #FFFFFF / 侧栏 #F0EFEC / 强调 #8B83C9 / 浅紫 #EEEBFA
+   正文 #34343D / 次级 #777782 / 边框 #E7E5E1
+   ============================================================================ */
+.dw .screen-reader > .reader-top,
+.dw .screen-reader > .thin-bar,
+.dw .screen-reader > .note-line,
+.dw .doc-pane,
+.dw .reader-body > :deep(.assist) {
+  --accent: #8B83C9;
+  --accent-soft: #EEEBFA;
+  --accent-line: rgba(139, 131, 201, 0.38);
+  --accent-hi: #766DB8;
+  --accent-press: #655CA8;
+  --accent-flash: rgba(139, 131, 201, 0.22);
+  --up-accent: #8B83C9;
+  --up-accent-hi: #766DB8;
+  --up-accent-soft: #EEEBFA;
+  --up-accent-line: rgba(139, 131, 201, 0.38);
+  --ink: #34343D;
+  --up-ink: #34343D;
+  --up-ink-2: #4E4E59;
+  --muted: #777782;
+  --up-muted: #777782;
+  --up-faint: #9A9AA5;
+  --line: #E7E5E1;
+  --up-line: #E7E5E1;
+  --up-line-soft: #EFEDE9;
+  --bg: #F7F6F3;
+  --up-bg: #F7F6F3;
+  --surface: #FFFFFF;
+  --up-surface: #FFFFFF;
+  --surface-2: #FBFAF8;
+  --up-surface-2: #FBFAF8;
+  --surface-3: #F0EFEC;
+  --hover: rgba(52, 52, 61, 0.04);
+  --cite-fg: #655CA8;
+  --cite-bg: #EEEBFA;
+  --cite-line: rgba(139, 131, 201, 0.4);
+  --ai-line: rgba(139, 131, 201, 0.42);
+  --ai-bg: #F5F3FB;
+  --r-sm: 9px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --up-r-sm: 9px;
+  --up-r-md: 10px;
+  --up-r-lg: 14px;
+  --up-shadow-1: 0 1px 2px rgba(52, 52, 61, 0.04), 0 1px 3px rgba(52, 52, 61, 0.05);
+  --up-shadow-2: 0 8px 24px rgba(52, 52, 61, 0.08);
+  --up-focus: 0 0 0 3px rgba(139, 131, 201, 0.2);
+}
+
+/* ---------------------------------------------------------------- 顶部工具条 */
+.dw .screen-reader > .reader-top {
+  min-height: 54px;
+  gap: 8px;
+  padding: 10px 18px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 14px;
+}
+.dw .reader-top .fname {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  max-width: min(30vw, 340px);
+}
+.dw .reader-top .btn,
+.dw .reader-top .chip {
+  font-size: 13px;
+  border-radius: 10px;
+}
+.dw .reader-top .btn {
+  min-height: 32px;
+  padding: 5px 10px;
+  color: #55555F;
+}
+.dw .reader-top .btn:hover {
+  background: var(--surface-3);
+  border-color: transparent;
+  color: var(--ink);
+}
+.dw .reader-top .chip {
+  padding: 4px 10px;
+  background: var(--surface-3);
+  color: #5E5E69;
+  border-radius: 999px;
+}
+.dw .reader-top .chip[role='button'] {
+  background: var(--accent-soft);
+  color: var(--accent-press);
+}
+.dw .reader-top .chip[role='button']:hover {
+  background: #E4E0F6;
+}
+.dw .reader-top .menu {
+  border-radius: 14px;
+  border-color: var(--line);
+  padding: 6px;
+  box-shadow: 0 8px 24px rgba(52, 52, 61, 0.1);
+}
+.dw .reader-top .menu button {
+  border-radius: 9px;
+  font-size: 13px;
+  color: var(--ink);
+}
+.dw .reader-top .menu button:hover {
+  background: var(--surface-3);
+}
+
+.dw .screen-reader > .thin-bar {
+  height: 2px;
+  background: #EFEDE9;
+}
+.dw .screen-reader > .note-line {
+  padding: 0 18px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.65;
+}
+.dw .screen-reader > .note-line:not(:empty) {
+  padding: 8px 18px;
+  border-bottom: 1px solid var(--line);
+}
+.dw .screen-reader > .note-line .search-row {
+  padding: 4px 0;
+}
+.dw .screen-reader > .note-line .search-input {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  padding: 6px 10px;
+}
+.dw .screen-reader > .note-line .search-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+  outline: none;
+}
+.dw .screen-reader > .note-line .btn {
+  border-radius: 10px;
+  font-size: 12.5px;
+  color: #55555F;
+}
+.dw .screen-reader > .note-line .search-hint {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* ---------------------------------------------------------------- 主体两栏 */
+.dw .doc-pane {
+  background: var(--bg);
+  padding: 26px 28px 56px;
+  scrollbar-color: transparent transparent;
+}
+/* PDF 自己负责内边距；外层不再叠一层，把宽度还给页面（computeScale 仍按 -32 计算） */
+.dw .doc-pane.pdf-mode {
+  padding: 0;
+}
+.dw .doc-pane:hover {
+  scrollbar-color: #D6D2CB transparent;
+}
+.dw .doc-pane::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.dw .doc-pane::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 999px;
+}
+.dw .doc-pane:hover::-webkit-scrollbar-thumb {
+  background: #D6D2CB;
+}
+
+/* 纸页：白底、14 圆角、极轻阴影 */
+.dw .doc-pane .page {
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 40px 48px 44px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(52, 52, 61, 0.03);
+}
+.dw .doc-pane .page + .page {
+  margin-top: 20px;
+}
+.dw .doc-pane .page h3 {
+  margin: 0 0 6px;
+  font-size: 23px;
+  line-height: 1.35;
+  font-weight: 700;
+  letter-spacing: 0.1px;
+  color: var(--ink);
+}
+.dw .doc-pane .page .authors {
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+
+/* 双语对照：中文正文 17px / 1.82；英文原文 14px 弱一档，用细线分隔 */
+.dw .doc-pane .page .cols {
+  max-width: 720px;
+  margin: 0 auto;
+  font-size: 17px;
+  line-height: 1.82;
+  color: var(--ink);
+  text-align: left;
+  letter-spacing: 0.01em;
+}
+.dw .doc-pane .page .cols p {
+  margin: 0 0 18px;
+  padding: 1px 2px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 120ms ease;
+}
+.dw .doc-pane .page .cols p:last-child {
+  margin-bottom: 0;
+}
+.dw .doc-pane .page .cols .en {
+  display: block;
+  margin-bottom: 6px;
+  padding-left: 10px;
+  border-left: 2px solid var(--line);
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--muted);
+  letter-spacing: 0;
+}
+.dw .doc-pane .page .cols p.pg-title {
+  margin-bottom: 10px;
+  font-size: 22px;
+  line-height: 1.4;
+  font-weight: 700;
+  color: var(--ink);
+}
+.dw .doc-pane .page .cols p.pg-title .en {
+  font-size: 14px;
+  font-weight: 400;
+}
+.dw .doc-pane .page .cols p.pg-heading {
+  margin-top: 12px;
+  font-size: 1.08em;
+  font-weight: 600;
+  color: var(--ink);
+}
+.dw .doc-pane .page .cols p.pg-caption {
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+.dw .doc-pane .page .cols p.pg-caption .en {
+  font-size: 13px;
+}
+.dw .doc-pane .page .cols p:not(.sel):hover {
+  background: rgba(139, 131, 201, 0.06);
+}
+.dw .doc-pane .page .cols p.sel {
+  background: var(--accent-soft);
+  box-shadow: inset 0 -2px 0 var(--accent-line);
+}
+.dw .doc-pane .page .cols p.anchor.flash {
+  background: var(--accent-flash);
+  outline: 2px solid var(--accent-line);
+}
+.dw .doc-pane .pg-edited {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border: 1px solid var(--accent-line);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-press);
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: nowrap;
+  vertical-align: 2px;
+}
+.dw .doc-pane .page .ai-badge {
+  margin-left: 6px;
+  vertical-align: 2px;
+}
+
+/* 提示卡（扫描件 / 无块级译文 / 空态）：对齐纸页宽度，左侧一条轻强调线 */
+.dw .doc-pane > .doc-note {
+  max-width: 900px;
+  margin: 0 auto 14px;
+  padding: 13px 16px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: 14px;
+  background: var(--surface);
+  color: #5E5E69;
+  font-size: 13px;
+  line-height: 1.7;
+  text-align: left;
+}
+.dw .doc-pane > .doc-note .btn {
+  margin-left: 8px;
+  border-radius: 10px;
+  font-size: 12.5px;
+}
+
+/* 行内操作条（点段落 / 划词） */
+.dw .doc-pane .selchip {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #FFFFFF;
+  color: #34343D;
+  font-size: 12.5px;
+  padding: 6px 11px;
+  box-shadow: 0 4px 12px rgba(52, 52, 61, 0.1);
+}
+.dw .doc-pane .selchip:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-press);
+}
+.dw .doc-pane .selchip-row {
+  gap: 8px;
+  margin: 2px 0 18px;
+}
+.dw .doc-pane .selchip-row .mat-save {
+  border-radius: 999px;
+  font-size: 12px;
+}
+
+/* 目录 */
+.dw .doc-pane .toc {
+  max-width: 900px;
+  margin: 0 auto 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.dw .doc-pane .toc-head {
+  padding: 10px 14px;
+  font-size: 13px;
+  color: #55555F;
+}
+.dw .doc-pane .toc-head:hover {
+  background: var(--surface-2);
+}
+.dw .doc-pane .toc-head i {
+  font-size: 12px;
+  color: var(--accent-press);
+}
+.dw .doc-pane .toc-list {
+  padding: 6px 0 8px;
+  border-top: 1px solid var(--line);
+}
+.dw .doc-pane .toc-item {
+  padding: 6px 14px;
+  font-size: 13px;
+  color: #44444E;
+}
+.dw .doc-pane .toc-item:hover {
+  background: var(--accent-soft);
+  color: var(--accent-press);
+}
+.dw .doc-pane .toc-page {
+  font-size: 12px;
+  color: var(--muted);
+}
+.dw .doc-pane .toc-title .toc-text {
+  font-weight: 600;
+}
+
+/* ---------------------------------------------------------------- 右栏助手骨架 */
+.dw .reader-body > :deep(.assist) {
+  flex: 0 0 var(--assist-w, 340px);
+  background: var(--surface-3);
+  border-left: 1px solid var(--line);
+  min-width: 0;
+}
+.dw .reader-body :deep(.assist.assist-pane > .tabs) {
+  gap: 4px;
+  padding: 12px 14px 0;
+  background: var(--surface-3);
+  border-bottom: 1px solid var(--line);
+}
+.dw .reader-body :deep(.assist.assist-pane > .tabs > button) {
+  padding: 9px 12px;
+  font-size: 14px;
+  color: var(--muted);
+  border-radius: 10px 10px 0 0;
+  border-bottom: 2px solid transparent;
+}
+.dw .reader-body :deep(.assist.assist-pane > .tabs > button:hover) {
+  color: var(--ink);
+}
+.dw .reader-body :deep(.assist.assist-pane > .tabs > button.on) {
+  color: var(--accent-press);
+  border-bottom-color: var(--accent);
+  font-weight: 600;
+}
+.dw .reader-body :deep(.assist .tabbody) {
+  background: var(--surface-3);
+}
+.dw .reader-body :deep(.assist .tabbody > .tabpane.on:not(:has(.agent-pane))) {
+  padding: 14px 14px 18px;
+}
+.dw .reader-body :deep(.assist .assist-close) {
+  color: var(--muted);
+}
+.dw .reader-body :deep(.assist .assist-close:hover) {
+  color: var(--ink);
+}
+.dw .reader-body :deep(.assist .honest) {
+  margin: 0 0 12px;
+  padding: 9px 12px;
+  border: 1px solid #F0E1C6;
+  border-radius: 10px;
+  background: #FDF8EF;
+  color: #8A5202;
+  font-size: 12.5px;
+  line-height: 1.65;
+}
+
+/* 分隔条：更轻的暖灰 */
+.dw .splitter::before {
+  border-radius: 999px;
+}
+.dw .splitter i {
+  background: #DCD8D1;
+}
+.dw .splitter:hover::before,
+.dw .splitter.dragging::before {
+  background: var(--accent);
+  opacity: 0.45;
+}
+
+/* 导读 / 术语：白卡片，13-14px 正文，不用解释小字 */
+.dw .reader-body :deep(.assist .chips-hint) {
+  margin: 2px 0 12px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+.dw .reader-body :deep(.assist .fail-card) {
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border: 1px solid #F0D5D5;
+  border-radius: 14px;
+  background: #FDF7F7;
+  color: #8F2D2D;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.dw .reader-body :deep(.assist .fail-card .btn) {
+  border-radius: 10px;
+  font-size: 12.5px;
+}
+.dw .reader-body :deep(.assist .ai-badge-row) {
+  margin-bottom: 10px;
+}
+.dw .reader-body :deep(.assist .ai-badge) {
+  font-size: 12px;
+  border-radius: 9px;
+  padding: 0 6px;
+}
+.dw .reader-body :deep(.assist .guide-card) {
+  margin-bottom: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgba(52, 52, 61, 0.03);
+}
+.dw .reader-body :deep(.assist .guide-card .k) {
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.dw .reader-body :deep(.assist .guide-card .v) {
+  font-size: 14px;
+  line-height: 1.75;
+  color: #4A4A55;
+}
+.dw .reader-body :deep(.assist .guide-card .ops) {
+  gap: 8px 14px;
+  margin-top: 10px;
+}
+.dw .reader-body :deep(.assist .guide-card .ops button) {
+  font-size: 13px;
+  color: var(--accent-press);
+  line-height: 1.6;
+}
+.dw .reader-body :deep(.assist .guide-card .ops button:hover) {
+  color: var(--accent-hi);
+}
+.dw .reader-body :deep(.assist .guide-card .ops .dead),
+.dw .reader-body :deep(.assist .guide-card .ops .dead:hover) {
+  color: #A0A0AA;
+}
+.dw .reader-body :deep(.assist .dead-note) {
+  margin-top: 6px;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+.dw .reader-body :deep(.assist .mat-saveerr) {
+  margin-top: 8px;
+  font-size: 12.5px;
+  color: var(--danger-ink, #A01F1F);
+}
+.dw .reader-body :deep(.assist .termlist) {
+  gap: 10px;
+}
+.dw .reader-body :deep(.assist .term) {
+  padding: 13px 15px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.dw .reader-body :deep(.assist .term b) {
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+.dw .reader-body :deep(.assist .term .cn) {
+  font-size: 13px;
+  color: var(--accent-press);
+}
+.dw .reader-body :deep(.assist .term .def) {
+  margin-top: 4px;
+  font-size: 13.5px;
+  line-height: 1.72;
+  color: #5E5E69;
+}
+.dw .reader-body :deep(.assist .term .ops) {
+  margin-top: 6px;
+}
+.dw .reader-body :deep(.assist .term .ops button) {
+  font-size: 13px;
+  color: var(--accent-press);
+  line-height: 1.6;
+}
+.dw .reader-body :deep(.assist .term .ops button:hover) {
+  color: var(--accent-hi);
+}
+
+/* ---------------------------------------------------------------- 窄桌面（仍 ≥1024） */
+@media (max-width: 1279px) {
+  .dw .screen-reader > .reader-top {
+    flex-wrap: wrap;
+    row-gap: 6px;
+    gap: 6px;
+    padding: 8px 14px;
+  }
+  .dw .reader-top .btn {
+    padding: 5px 8px;
+  }
+  .dw .doc-pane {
+    padding: 22px 22px 48px;
+  }
+  .dw .doc-pane.pdf-mode {
+    padding: 0;
+  }
+  .dw .doc-pane .page {
+    padding: 34px 36px 38px;
+  }
+  .dw .doc-pane .page .cols {
+    font-size: 16px;
+    line-height: 1.8;
+  }
+  .dw .doc-pane .page .cols .en {
+    font-size: 13px;
+  }
+}
+</style>

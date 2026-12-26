@@ -2,7 +2,7 @@
   <section class="lib-filters" aria-label="知识库筛选">
     <!-- 自跑模式：不登录取数也能看到筛选条 + 「当前筛选」+ 「筛空了给出口」三样。
          ⚠️ 说清"这是示例数据"——示例不标注就成了假数据。 -->
-    <HonestNote v-if="showDemo" text="自跑模式：下面用的是组件自带的示例数据（不是你的库）" />
+    <HonestNote v-if="showDemo" text="自跑模式：示例数据，非你的库" />
 
     <div class="lib-fl-card">
       <!-- ① 状态（读没读）：四档单选，点当前档 = 取消这一档（这也是"筛选能清空"的一种） -->
@@ -373,8 +373,190 @@ const filteredEmpty = computed(
 const filteredDesc = computed(() => {
   const who = activeLabels.value.join(' · ')
   if (totalValue.value === null) {
-    return `当前筛选（${who}）下没有匹配的文献。库里一共几篇这一项没拿到，所以说不清是「筛没了」还是「库本来就是空的」——先清除筛选看看。`
+    return `当前筛选（${who}）下没有匹配；总篇数未取到，说不清是库空还是筛空，先清除筛选看看。`
   }
-  return `库里共 ${totalValue.value} 篇，当前筛选（${who}）下没有匹配的文献。`
+  return `库里共 ${totalValue.value} 篇，当前筛选（${who}）下没有匹配。`
 })
 </script>
+
+<style scoped>
+/* 仅桌面宽屏（≥1100px）：窄屏沿用既有样式，不做改动 */
+@media (min-width: 1100px) {
+  .dw .lib-filters {
+    --lib-accent: #8B83C9;
+    --lib-accent-ink: #655DB0;
+    --lib-soft: #EEEBFA;
+    --lib-ink: #34343D;
+    --lib-muted: #777782;
+    --lib-line: #E7E5E1;
+    --lib-shadow: 0 1px 2px rgba(52, 52, 61, 0.04), 0 6px 16px rgba(52, 52, 61, 0.04);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .dw .lib-filters .lib-fl-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px 16px;
+    border: 1px solid var(--lib-line);
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: var(--lib-shadow);
+  }
+
+  .dw .lib-filters .lib-fl-row {
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 10px;
+  }
+
+  .dw .lib-filters .lib-fl-key {
+    flex: none;
+    min-width: 4em;
+    color: var(--lib-muted);
+    font-size: 12px;
+  }
+
+  .dw .lib-filters .lib-fl-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .dw .lib-filters .lib-chip {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+    padding: 5px 10px;
+    border: 1px solid var(--lib-line);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--lib-ink);
+    font: inherit;
+    font-size: 12.5px;
+    line-height: 1.4;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+  }
+
+  .dw .lib-filters .lib-chip:hover {
+    border-color: #D5D2CC;
+    background: #F7F6F3;
+  }
+
+  .dw .lib-filters .lib-chip:focus-visible {
+    outline: 2px solid var(--lib-accent);
+    outline-offset: 2px;
+  }
+
+  .dw .lib-filters .lib-chip.is-on {
+    border-color: #C9C2EE;
+    background: var(--lib-soft);
+    color: var(--lib-accent-ink);
+    font-weight: 600;
+  }
+
+  .dw .lib-filters .lib-chip-n {
+    color: var(--lib-muted);
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dw .lib-filters .lib-chip.is-on .lib-chip-n {
+    color: var(--lib-accent-ink);
+  }
+
+  /* 「更多筛选」是控件，不是一颗筛选项 */
+  .dw .lib-filters .lib-fl-card > .lib-fl-row:first-child .lib-fl-chips > .lib-chip:last-child {
+    margin-left: auto;
+    padding: 5px 8px;
+    border-color: transparent;
+    background: transparent;
+    color: var(--lib-accent-ink);
+  }
+
+  .dw .lib-filters .lib-fl-card > .lib-fl-row:first-child .lib-fl-chips > .lib-chip:last-child:hover {
+    border-color: transparent;
+    background: var(--lib-soft);
+  }
+
+  .dw .lib-filters .lib-fl-active {
+    padding-top: 10px;
+    border-top: 1px solid #F0EFEC;
+  }
+
+  .dw .lib-filters .lib-fl-sum {
+    color: var(--lib-ink);
+    font-size: 12.5px;
+  }
+
+  .dw .lib-filters .lib-fl-clear {
+    margin-left: auto;
+    padding: 4px 10px;
+    border: 1px solid var(--lib-line);
+    border-radius: 10px;
+    background: transparent;
+    color: var(--lib-muted);
+    font: inherit;
+    font-size: 12.5px;
+    cursor: pointer;
+  }
+
+  .dw .lib-filters .lib-fl-clear:hover {
+    background: #F0EFEC;
+    color: var(--lib-ink);
+  }
+
+  .dw .lib-filters .lib-fl-clear:focus-visible {
+    outline: 2px solid var(--lib-accent);
+    outline-offset: 2px;
+  }
+
+  .dw .lib-filters :deep(.hnote) {
+    margin: 0;
+    color: var(--lib-muted);
+    font-size: 12px;
+  }
+
+  .dw .lib-filters :deep(.empty) {
+    gap: 6px;
+    padding: 22px 16px;
+    border: 1px dashed #DDDAD4;
+    border-radius: 14px;
+    background: #fff;
+  }
+
+  .dw .lib-filters :deep(.empty-title) {
+    color: var(--lib-ink);
+    font-size: 15px;
+  }
+
+  .dw .lib-filters :deep(.empty-desc) {
+    color: var(--lib-muted);
+    font-size: 13px;
+    line-height: 1.7;
+  }
+
+  .dw .lib-filters :deep(.empty-clear) {
+    padding: 6px 14px;
+    border: 1px solid var(--lib-line);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--lib-ink);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  .dw .lib-filters :deep(.empty-clear:hover) {
+    background: #F7F6F3;
+  }
+
+  .dw .lib-filters :deep(.empty-clear:focus-visible) {
+    outline: 2px solid var(--lib-accent);
+    outline-offset: 2px;
+  }
+}
+</style>

@@ -493,3 +493,2009 @@
     top: 52px;
   }
 }
+
+/* ============================================================================
+   [DW-VISUAL] 全局视觉升级 —— 安静柔和的学术阅读空间
+   ----------------------------------------------------------------------------
+   纪律：
+   - 只在本段追加：不改写、不删除、不重排上面的任何一行；
+   - 所有选择器都在 `.dw` 命名空间内，不污染登录页 / 管理后台；
+   - 不写 transition / animation（仅把旧装饰动画压成 none）、不新增 gradient；
+   - 不写 `.rail*` / `.tabbar*` / `.topbar`（导航与顶栏由 [DW-NAV] 补丁负责）；
+   - 不写 `.dw .tabs {`（旧页签规则必须保持首次出现），助手页签用 `.assist .tabs` / `.wr-helper .tabs`；
+   - 旧变量（--bg/--surface/--ink/--accent/--cite-* 与 --rail 等）在 `.dw` 上覆盖，
+     依赖「本文件后加载、同权重覆盖」生效；--up-* 同步换色，保证旧升级层规则一致。
+   ============================================================================ */
+
+/* ---------------------------------------------------------------- token */
+.dw {
+  /* 表面 */
+  --dw-bg: #F7F6F3;
+  --dw-surface: #FFFFFF;
+  --dw-surface-2: #FCFBF9;
+  --dw-surface-3: #F3F1ED;
+  --dw-warm: #FAF9F6;
+  --dw-warm-2: #FBFAF8;
+  /* 描边 */
+  --dw-line: #E7E5E1;
+  --dw-line-soft: #EFEDE9;
+  --dw-line-strong: #D8D4CC;
+  --dw-accent-lilac: #CFC9E8;
+  --dw-hover: rgba(52, 52, 61, 0.045);
+  /* 文字 */
+  --dw-ink: #34343D;
+  --dw-ink-2: #5A5A66;
+  --dw-muted: #777782;
+  --dw-faint: #8A8A93;
+  /* 强调（#8B83C9 只用于描边/图标/选中底色/装饰；实心按钮与小字用 accent-hi / cite-fg） */
+  --dw-accent: #8B83C9;
+  --dw-accent-hi: #766CB8;
+  --dw-accent-press: #695FAE;
+  --dw-accent-soft: #EEEBFA;
+  --dw-accent-line: rgba(139, 131, 201, 0.38);
+  --dw-accent-flash: rgba(139, 131, 201, 0.24);
+  --dw-cite-fg: #6B61B0;
+  --dw-cite-bg: #F1EEFB;
+  --dw-cite-line: rgba(139, 131, 201, 0.36);
+  --dw-ai-line: rgba(139, 131, 201, 0.5);
+  --dw-ai-bg: #FAF8FE;
+  --dw-rail: #F0EFEC;
+  /* 语义色（可读深色 + 柔和底） */
+  --dw-ok-ink: #2F7D57;
+  --dw-warn-ink: #8A5A18;
+  --dw-danger-ink: #B44949;
+  --dw-ok-soft: #EAF5EF;
+  --dw-warn-soft: #FBF2E3;
+  --dw-danger-soft: #FBEDED;
+  --dw-ok-line: rgba(47, 125, 87, 0.28);
+  --dw-warn-line: rgba(138, 90, 24, 0.28);
+  --dw-danger-line: rgba(180, 73, 73, 0.3);
+  /* 圆角 */
+  --dw-r-btn: 10px;
+  --dw-r-card: 14px;
+  --dw-r-lg: 18px;
+  --dw-r-input: 9px;
+  /* 阴影 / 焦点 */
+  --dw-shadow-1: 0 1px 2px rgba(52, 52, 61, 0.04);
+  --dw-shadow-2: 0 2px 8px rgba(52, 52, 61, 0.04);
+  --dw-shadow-pop: 0 8px 24px rgba(52, 52, 61, 0.08);
+  --dw-focus: 0 0 0 3px rgba(139, 131, 201, 0.2);
+
+  /* 覆盖 style.css 的旧变量 */
+  --bg: var(--dw-bg);
+  --surface: var(--dw-surface);
+  --surface-2: var(--dw-surface-2);
+  --surface-3: var(--dw-surface-3);
+  --line: var(--dw-line);
+  --line-soft: var(--dw-line-soft);
+  --hover: var(--dw-hover);
+  --ink: var(--dw-ink);
+  --muted: var(--dw-muted);
+  --accent: var(--dw-accent);
+  --accent-hi: var(--dw-accent-hi);
+  --accent-press: var(--dw-accent-press);
+  --accent-soft: var(--dw-accent-soft);
+  --accent-line: var(--dw-accent-line);
+  --accent-flash: var(--dw-accent-flash);
+  --cite-fg: var(--dw-cite-fg);
+  --cite-bg: var(--dw-cite-bg);
+  --cite-line: var(--dw-cite-line);
+  --ai-line: var(--dw-ai-line);
+  --ai-bg: var(--dw-ai-bg);
+  --rail: var(--dw-rail);
+  --ok-ink: var(--dw-ok-ink);
+  --warn-ink: var(--dw-warn-ink);
+  --danger-ink: var(--dw-danger-ink);
+  --radius: var(--dw-r-card);
+
+  /* 字号层级（旧规则用 var(--fs-*) 的地方一起升级） */
+  --fs-display: 27px;
+  --fs-h1: 24px;
+  --fs-h2: 20px;
+  --fs-h3: 16px;
+  --fs-body: 16px;
+  --fs-body-en: 13.5px;
+  --fs-ui: 14px;
+  --fs-meta: 12.5px;
+  --fs-micro: 12px;
+  --lh-body: 1.8;
+
+  /* 旧升级层 --up-* 同步换色（旧 token 名保留，测试要求仍存在） */
+  --up-bg: #F7F6F3;
+  --up-surface: #FFFFFF;
+  --up-surface-2: #FCFBF9;
+  --up-line: #E7E5E1;
+  --up-line-soft: #EFEDE9;
+  --up-ink: #34343D;
+  --up-ink-2: #5A5A66;
+  --up-muted: #777782;
+  --up-faint: #8A8A93;
+  --up-accent: #8B83C9;
+  --up-accent-hi: #766CB8;
+  --up-accent-soft: rgba(139, 131, 201, 0.12);
+  --up-accent-line: rgba(139, 131, 201, 0.38);
+  --up-ok: #2F7D57;
+  --up-warn: #8A5A18;
+  --up-danger: #B44949;
+  --up-r-sm: 8px;
+  --up-r-md: 12px;
+  --up-r-lg: 16px;
+  --up-shadow-1: 0 1px 2px rgba(52, 52, 61, 0.04);
+  --up-shadow-2: 0 8px 24px rgba(52, 52, 61, 0.08);
+  --up-focus: 0 0 0 3px rgba(139, 131, 201, 0.2);
+
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--dw-ink);
+  background: var(--dw-bg);
+}
+
+/* 焦点环：浅紫描边 */
+.dw button:focus-visible,
+.dw a:focus-visible,
+.dw [role='button']:focus-visible,
+.dw [role='tab']:focus-visible,
+.dw [tabindex]:not(input):not(textarea):not(select):focus-visible {
+  outline: 2px solid var(--dw-accent);
+  outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------- 通用零件 */
+.dw .muted {
+  color: var(--dw-muted);
+}
+.dw .tiny {
+  font-size: 12.5px;
+  color: var(--dw-muted);
+}
+.dw .card {
+  border-radius: var(--dw-r-card);
+  border-color: var(--dw-line);
+  background: var(--dw-surface);
+  box-shadow: var(--dw-shadow-1);
+}
+
+/* 按钮：圆角 10、min-height 34、主按钮用深紫白字 */
+.dw .btn {
+  border-radius: var(--dw-r-btn);
+  min-height: 34px;
+  padding: 7px 14px;
+  font-size: 13.5px;
+  line-height: 1.35;
+  border-color: var(--dw-line);
+  background: var(--dw-surface);
+  color: var(--dw-ink);
+}
+.dw .btn:hover {
+  border-color: var(--dw-accent-lilac);
+  background: var(--dw-surface-2);
+}
+.dw .btn.primary {
+  background: var(--dw-accent-hi);
+  border-color: var(--dw-accent-hi);
+  color: #FFFFFF;
+}
+.dw .btn.primary:hover {
+  background: var(--dw-accent-press);
+  border-color: var(--dw-accent-press);
+}
+.dw .btn.ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--dw-ink-2);
+}
+.dw .btn.ghost:hover {
+  border-color: transparent;
+  background: var(--dw-hover);
+  color: var(--dw-ink);
+}
+.dw .btn.sm {
+  padding: 4px 10px;
+  font-size: 13px;
+  min-height: 30px;
+  border-radius: 9px;
+}
+.dw .btn.danger {
+  background: var(--dw-danger-ink);
+  border-color: var(--dw-danger-ink);
+  color: #FFFFFF;
+}
+.dw .btn.danger:hover {
+  background: #9F3E3E;
+  border-color: #9F3E3E;
+}
+
+/* 状态 / 类型 chip：暖灰底 + 柔和语义色 */
+.dw .chip {
+  font-size: 12px;
+  padding: 3px 10px;
+  background: var(--dw-surface-3);
+  color: #6C6C77;
+}
+.dw .chip.blue {
+  background: var(--dw-accent-soft);
+  color: var(--dw-cite-fg);
+}
+.dw .chip.ok {
+  background: var(--dw-ok-soft);
+  color: var(--dw-ok-ink);
+}
+.dw .chip.fail {
+  background: var(--dw-danger-soft);
+  color: var(--dw-danger-ink);
+}
+.dw .chip.warn {
+  background: var(--dw-warn-soft);
+  color: var(--dw-warn-ink);
+}
+
+/* 分段控件：选中浅紫底深紫字 */
+.dw .seg {
+  border-radius: 10px;
+  border-color: var(--dw-line);
+  background: var(--dw-surface-2);
+}
+.dw .seg span {
+  padding: 7px 16px;
+  font-size: 13px;
+  color: var(--dw-muted);
+  border-right-color: var(--dw-line);
+}
+.dw .seg span.on {
+  background: var(--dw-accent-soft);
+  color: var(--dw-cite-fg);
+  font-weight: 600;
+}
+
+/* 下拉菜单：圆角 12、浅阴影、暖灰 hover */
+.dw .menu {
+  border-radius: 12px;
+  border: 1px solid var(--dw-line);
+  background: var(--dw-surface);
+  box-shadow: var(--dw-shadow-pop);
+  padding: 6px;
+}
+.dw .menu button {
+  font-size: 13.5px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: var(--dw-ink);
+}
+.dw .menu button:hover {
+  background: #F4F2EE;
+}
+.dw .menu button.danger {
+  color: var(--dw-danger-ink);
+}
+.dw .menu button.danger:hover {
+  background: var(--dw-danger-soft);
+}
+.dw .menu button:disabled {
+  color: var(--dw-faint);
+}
+.dw .menu .sep {
+  background: var(--dw-line-soft);
+}
+
+/* toast：深暖灰底白字 */
+.dw .toast {
+  background: #34343D;
+  color: #FFFFFF;
+  border-radius: 12px;
+  font-size: 13px;
+  box-shadow: var(--dw-shadow-pop);
+}
+.dw .toast button {
+  color: #C9C3F0;
+}
+
+/* 输入类控件：圆角 9、暖白细边、聚焦浅紫 ring */
+.dw .search-input,
+.dw .wr-title,
+.dw .wr-select,
+.dw .wr-biblio-style,
+.dw .lib-assign-select,
+.dw .mats-select,
+.dw .proc-select,
+.dw .kn-input,
+.dw .kn-select,
+.dw .kn-move,
+.dw .wk-page .wk-doc-input,
+.dw .pg-edit-box,
+.dw .agent-config input,
+.dw .agent-config select,
+.dw .agent-modal-body input,
+.dw .agent-modal-body select,
+.dw .agent-composer textarea,
+.dw .composer textarea {
+  border-radius: var(--dw-r-input);
+  border: 1px solid var(--dw-line);
+  background: var(--dw-surface);
+  color: var(--dw-ink);
+  font-size: 13px;
+}
+.dw .search-input,
+.dw .wr-select,
+.dw .wr-biblio-style,
+.dw .lib-assign-select,
+.dw .mats-select,
+.dw .proc-select,
+.dw .kn-input,
+.dw .kn-select,
+.dw .kn-move,
+.dw .wk-page .wk-doc-input,
+.dw .pg-edit-box,
+.dw .agent-config input,
+.dw .agent-config select,
+.dw .agent-modal-body input,
+.dw .agent-modal-body select {
+  padding: 6px 10px;
+  min-height: 34px;
+}
+.dw .search-input {
+  font-size: 13px;
+  padding: 7px 12px;
+}
+.dw .wr-select {
+  max-width: 180px;
+}
+.dw .wr-title {
+  padding: 6px 10px;
+  border: 1px solid var(--dw-line);
+  border-radius: var(--dw-r-input);
+  background: var(--dw-surface);
+}
+.dw .search-input:focus,
+.dw .wr-title:focus,
+.dw .wr-select:focus,
+.dw .wr-biblio-style:focus,
+.dw .lib-assign-select:focus,
+.dw .mats-select:focus,
+.dw .proc-select:focus,
+.dw .kn-input:focus,
+.dw .kn-select:focus,
+.dw .kn-move:focus,
+.dw .wk-page .wk-doc-input:focus,
+.dw .pg-edit-box:focus,
+.dw .agent-config input:focus,
+.dw .agent-config select:focus,
+.dw .agent-modal-body input:focus,
+.dw .agent-modal-body select:focus,
+.dw .agent-composer textarea:focus,
+.dw .composer textarea:focus {
+  outline: none;
+  border-color: var(--dw-accent);
+  box-shadow: var(--dw-focus);
+}
+
+/* 旧蓝色残留（用户气泡 / 答案气泡 / hover / 引导按钮等）统一改暖色 */
+.dw .bubble-q {
+  background: var(--dw-accent-soft);
+  color: #3B3658;
+  border-radius: 12px 12px 4px 12px;
+  font-size: 13px;
+}
+.dw .bubble-a {
+  background: var(--dw-warm-2);
+  border-color: #ECE9E3;
+  border-radius: 12px 12px 12px 4px;
+  font-size: 13px;
+  color: var(--dw-ink);
+}
+.dw .src-tag.unknown {
+  background: var(--dw-surface-3);
+  border-color: var(--dw-line);
+  color: var(--dw-muted);
+}
+.dw .ask-mode button.on {
+  border-color: var(--dw-accent-line);
+  color: var(--dw-cite-fg);
+  background: var(--dw-accent-soft);
+}
+.dw .chips button {
+  font-size: 12.5px;
+  padding: 5px 11px;
+  border-color: var(--dw-line);
+  background: var(--dw-warm-2);
+  color: var(--dw-ink-2);
+}
+.dw .chips button:hover {
+  border-color: var(--dw-accent-line);
+  color: var(--dw-cite-fg);
+  background: var(--dw-accent-soft);
+}
+.dw .chips-hint {
+  font-size: 12px;
+  color: var(--dw-muted);
+}
+.dw .fail-card {
+  border-color: #EFD3D3;
+  background: var(--dw-danger-soft);
+  color: var(--dw-danger-ink);
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.dw .fail-card .q-kept {
+  font-size: 12px;
+}
+
+/* 文献库容器：1120 居中、克制留白 */
+.dw .lib-wrap,
+.dw .rh,
+.dw .mats,
+.dw .proc,
+.dw .kn,
+.dw .wk-page,
+.dw .dw-main .wk-page {
+  max-width: 1120px;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 28px 32px 56px;
+}
+
+/* ---------------------------------------------------------------- 文献库 */
+.dw .title-row h2 {
+  font-size: 24px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--dw-ink);
+}
+.dw .upload-card {
+  border-radius: var(--dw-r-lg);
+  padding: 24px;
+  background: var(--dw-surface);
+  border: 1px solid var(--dw-line);
+  box-shadow: var(--dw-shadow-1);
+  gap: 24px;
+}
+.dw .drop {
+  border: 1.5px dashed var(--dw-line-strong);
+  border-radius: 14px;
+  background: var(--dw-warm);
+  padding: 36px 20px;
+  color: var(--dw-muted);
+  cursor: pointer;
+}
+.dw .drop:hover {
+  border-color: var(--dw-accent-line);
+  background: #F8F6FD;
+}
+.dw .drop-over {
+  border-color: var(--dw-accent);
+  background: var(--dw-accent-soft);
+}
+.dw .drop .big {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--dw-ink);
+  margin-bottom: 6px;
+}
+.dw .drop .tiny {
+  font-size: 12.5px;
+  color: var(--dw-muted);
+  line-height: 1.7;
+}
+.dw .drop-hint {
+  font-size: 12.5px;
+  color: var(--dw-muted);
+  line-height: 1.7;
+  margin-top: 10px;
+}
+.dw .tier-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--dw-ink-2);
+  margin-bottom: 10px;
+}
+.dw .tier-note {
+  font-size: 12.5px;
+  color: var(--dw-muted);
+  line-height: 1.8;
+}
+.dw .sample-link {
+  font-size: 12.5px;
+  color: var(--dw-cite-fg);
+}
+.dw .running {
+  border-radius: var(--dw-r-card);
+  padding: 14px 20px;
+}
+.dw .running .queue {
+  font-size: 12.5px;
+  color: var(--dw-muted);
+}
+.dw .bar {
+  background: #EFEDE9;
+}
+.dw .bar > i {
+  background: var(--dw-accent);
+}
+.dw .taskbar-ok {
+  border-color: #CFE8DA;
+  background: #F2FBF5;
+  border-radius: var(--dw-r-card);
+}
+.dw .taskbar-ok .ok-text {
+  color: var(--dw-ok-ink);
+}
+.dw .paper-card {
+  border-radius: var(--dw-r-card);
+  padding: 20px;
+  border: 1px solid var(--dw-line);
+  background: var(--dw-surface);
+  box-shadow: none;
+}
+.dw .paper-card:hover {
+  border-color: var(--dw-accent-lilac);
+  box-shadow: var(--dw-shadow-2);
+}
+.dw .paper-card .fname {
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--dw-ink);
+}
+.dw .paper-card .meta {
+  font-size: 12.5px;
+  color: var(--dw-muted);
+}
+.dw .paper-card .lastpos {
+  font-size: 12.5px;
+  color: var(--dw-cite-fg);
+}
+.dw .footline {
+  font-size: 12.5px;
+  color: var(--dw-muted);
+}
+
+/* 筛选卡（LibFilters）：整洁统一、不破坏换行 */
+.dw .lib-filters {
+  gap: 12px;
+}
+.dw .lib-fl-card {
+  border-radius: var(--dw-r-card);
+  border-color: var(--dw-line);
+  background: var(--dw-surface);
+  padding: 14px 18px;
+  gap: 10px;
+  box-shadow: var(--dw-shadow-1);
+}
+.dw .lib-fl-row {
+  gap: 8px;
+}
+.dw .lib-fl-key {
+  font-size: 12.5px;
+  color: var(--dw-muted);
+}
+.dw .lib-fl-chips {
+  gap: 6px;
+}
+.dw .lib-chip {
+  border-radius: 999px;
+  border-color: var(--dw-line);
+  background: var(--dw-surface-2);
+  color: var(--dw-ink-2);
+  font-size: 12.5px;
+  padding: 4px 11px;
+}
+.dw .lib-chip:hover {
+  background: #F4F2EE;
+}
+.dw .lib-chip.is-on {
+  border-color: var(--dw-accent-line);
+  background: var(--dw-accent-soft);
+  color: var(--dw-cite-fg);
+}
+.dw .lib-chip-n {
+  font-size: 12px;
+  color: var(--dw-muted);
+}
+.dw .lib-chip.is-on .lib-chip-n {
+  color: var(--dw-cite-fg);
+}
+.dw .lib-fl-active {
+  border-top-color: var(--dw-line-soft);
+}
+.dw .lib-fl-sum {
+  font-size: 12.5px;
+  color: var(--dw-ink-2);
+}
+.dw .lib-assign {
+  font-size: 12.5px;
+  color: var(--dw-muted);
+}
+.dw .lib-tag-input {
+  border-radius: var(--dw-r-input);
+  border-color: var(--dw-line);
+  background: var(--dw-surface);
+  font-size: 13px;
+}
+.dw .lib-tag-add {
+  font-size: 12.5px;
+  color: var(--dw-muted);
+}
+
+/* ---------------------------------------------------------------- 阅读首页（开工页） */
+.dw .rh-h1 {
+  font-size: 27px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--dw-ink);
+}
+.dw .rh-tagline {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--dw-ink);
+}
+.dw .rh-lede {
+  font-size: 13.5px;
+  color: var(--dw-muted);
+  line-height: 1.75;
+}
+.dw .rh-pills .pill,
+.dw .pill {
+  font-size: 13px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--dw-accent-line);
+  background: var(--dw-surface);
+  color: var(--dw-cite-fg);
+}
+.dw .pill:hover {
+  background: var(--dw-accent-soft);
+  border-color: var(--dw-accent);
+}
+.dw .rh-continue {
+  border-radius: var(--dw-r-card);
+  border: 1px solid var(--dw-accent-line);
+  background: var(--dw-accent-soft);
+  padding: 14px 18px;
+}
+.dw .rh-continue-k {
+  font-size: 12px;
+  color: var(--dw-cite-fg);
+}
+.dw .rh-continue-name {
+  color: var(--dw-ink);
+}
+.dw .rh-continue-page {
+  font-size: 12.5px;
+  color: var(--dw-muted);
+}
+.dw .rh-upload {
+  border-radius: var(--dw-r-lg);
+  padding: 20px;
+}
+.dw .rh-h2 {
+  font-size: 20px;
+  font-weight: 650;
+  color: var(--dw-ink);
+}
+.dw .rh-recent-grid {
+  gap: 16px;
+}
+.dw .rh-card {
+  border-radius: var(--dw-r-card);
+  padding: 16px 18px;
+}
+.dw .rh-card:hover {
+  border-color: var(--dw-accent-lilac);
+  box-shadow: var(--dw-shadow-2);
+}
+.dw .rh-card-name {
+  font-size: 14px;
+  color: var(--dw-ink);
+}
+.dw .rh-empty {
+  font-size: 13px;
+  color: var(--dw-muted);
+}
+.dw .rh-link {
+  color: var(--dw-cite-fg);
+}
+
+/* ---------------------------------------------------------------- 精读（桌面） */
+.dw .reader-top {
+  background: var(--dw-surface);
+  border-bottom: 1px solid var(--dw-line);
+  padding: 12px 20px;
+  color: var(--dw-ink);
+}
+.dw .thin-bar {
+  background: #EFEDE9;
+}
+.dw .thin-bar > i {
+  background: var(--dw-accent);
+}
+.dw .note-line {
+  font-size: 12.5px;
+  color: var(--dw-muted);
+  background: var(--dw-surface);
+}
+.dw .note-line:not(:empty) {
+  border-bottom-color: var(--dw-line-soft);
+}
+.dw .search-hint {
+  font-size: 12px;
+  color: var(--dw-muted);
+}
+.dw .doc-pane {
+  background: #F1EFEA;
+  padding: 28px 24px;
+}
+.dw .doc-pane:hover {
+  scrollbar-color: #D4D0C8 transparent;
+}
+.dw .doc-pane:hover::-webkit-scrollbar-thumb {
+  background: #D4D0C8;
+}
+.dw .doc-note {
+  font-size: 13px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  color: var(--dw-muted);
+  line-height: 1.7;
+}
+.dw .page {
+  width: 100%;
+  max-width: 920px;
+  background: var(--dw-surface);
+  border: 1px solid var(--dw-line);
+  border-radius: var(--dw-r-card);
+  box-shadow: var(--dw-shadow-1);
+  padding: 40px 48px;
+}
+.dw .page + .page {
+  margin-top: 24px;
+}
+.dw .page h3 {
+  margin: 0 0 6px;
+  font-size: 22px;
+  font-weight: 650;
+  line-height: 1.35;
+  color: var(--dw-ink);
+  letter-spacing: -0.005em;
+}
+.dw .page .authors {
+  font-size: 13px;
+  color: var(--dw-muted);
+  line-height: 1.6;
+  margin-bottom: 20px;
+}
+.dw .page .cols {
+  font-size: 16.5px;
+  line-height: 1.8;
+  color: var(--dw-ink);
+}
+.dw .page .cols p {
+  margin: 0 0 14px;
+}
+.dw .page .cols .en {
+  display: block;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--dw-faint);
+  margin-bottom: 4px;
+}
+.dw .page .cols p.pg-title {
+  color: var(--dw-ink);
+}
+.dw .page .cols p.pg-heading {
+  color: var(--dw-ink);
+}
+.dw .page .cols p.pg-caption {
+  font-size: 12.5px;
+  color: var(--dw-muted);
+}
+.dw .page .fig {
+  background: var(--dw-warm);
+  border-color: var(--dw-line);
+  border-radius: 8px;
+  color: var(--dw-faint);
+  font-size: 12px;
+}
+.dw .selchip {
+  border-radius: 10px;
+  background: #34343D;
+  color: #FFFFFF;
+  font-size: 12.5px;
+  padding: 6px 12px;
+  box-shadow: var(--dw-shadow-pop);
+}
+.dw .selchip:hover {
+  background: #24242B;
+}
+
+/* 目录 */
+.dw .toc {
+  border-radius: var(--dw-r-card);
+  border: 1px solid var(--dw-line);
+  background: var(--dw-warm-2);
+}
+.dw .toc-head {
+  font-size: 13px;
+  color: var(--dw-ink-2);
+  padding: 9px 14px;
+}
+.dw .toc-head i {
+  font-size: 12px;
+  color: var(--dw-cite-fg);
+}
+.dw .toc-list {
+  border-top-color: var(--dw-line-soft);
+}
+.dw .toc-item {
+  font-size: 13px;
+  color: var(--dw-ink);
+  padding: 7px 14px;
+}
+.dw .toc-item:hover {
+  background: var(--dw-accent-soft);
+  color: var(--dw-cite-fg);
+}
+.dw .toc-page {
+  font-size: 12px;
+  color: var(--dw-muted);
+}
+
+/* 助手右栏 + 分隔条 */
+.dw .assist {
+  background: var(--dw-surface);
+  border-left: 1px solid var(--dw-line);
+}
+.dw .assist .tabs,
+.dw .wr-helper .tabs {
+  padding: 12px 14px 0;
+  gap: 4px;
+  border-bottom: 1px solid var(--dw-line);
+  background: var(--dw-surface);
+}
+.dw .assist .tabs > button,
+.dw .wr-helper .tabs > button {
+  font-size: 14px;
+  padding: 8px 9px;
+  color: var(--dw-muted);
+}
+.dw .assist .tabs > button.on,
+.dw .wr-helper .tabs > button.on {
+  color: var(--dw-cite-fg);
+  border-bottom-color: var(--dw-accent);
+  font-weight: 600;
+}
+.dw .assist-pane-body {
+  padding: 16px;
+}
+.dw .assist .tabbody:has(.agent-pane) {
+  padding: 16px;
+}
+.dw .splitter i {
+  background: #DEDAD4;
+}
+.dw .guide-card {
+  border-radius: 12px;
+  border-color: var(--dw-line);
+  background: var(--dw-warm-2);
+  padding: 14px 16px;
+}
+.dw .guide-card .k {
+  font-size: 13.5px;
+  color: var(--dw-ink);
+}
+.dw .guide-card .v {
+  font-size: 13.5px;
+  color: var(--dw-ink-2);
+  line-height: 1.75;
+}
+.dw .guide-card .ops button {
+  font-size: 12.5px;
+  color: var(--dw-cite-fg);
+}
+.dw .guide-card .ops .dead {
+  color: var(--dw-faint);
+}
+.dw .dead-note {
+  font-size: 12px;
+  color: var(--dw-muted);
+}
+.dw .termlist {
+  gap: 12px;
+}
+.dw .term {
+  border-bottom-color: var(--dw-line-soft);
+}
+.dw .term .cn {
+  color: var(--dw-cite-fg);
+  font-size: 13px;
+}
+.dw .term .def {
+  font-size: 12.5px;
+  color: var(--dw-muted);
+  line-height: 1.7;
+}
+.dw .term .ops button {
+  font-size: 12.5px;
+  color: var(--dw-cite-fg);
+}
+
+/* ---------------------------------------------------------------- 精读：块操作与 PDF（仅桌面） */
+.dw .pg-chip {
+  background: #34343D;
+  color: #FFFFFF;
+  border-radius: 10px;
+  font-size: 12px;
+  padding: 5px 11px;
+}
+
+.dw .pg-edit-label {
+  font-size: 12.5px;
+  color: var(--dw-muted);
+  line-height: 1.6;
+}
+
+.dw .pg-edit-box {
+  padding: 10px 12px;
+  line-height: 1.7;
+  background: var(--dw-surface);
+}
+
+.dw .pg-edit-error {
+  font-size: 12.5px;
+  color: var(--dw-danger-ink);
+}
+
+.dw .pdf-pane {
+  background: #F1EFEA;
+}
+
+.dw .pdf-chip {
+  background: #34343D;
+  border-radius: 10px;
+  font-size: 12px;
+  padding: 5px 11px;
+}
+
+.dw .pdf-chip:hover {
+  background: #24242B;
+}
+
+/* ---------------------------------------------------------------- 问答（AgentChat） */
+.dw .agent-pane {
+  background: transparent;
+}
+.dw .agent-views {
+  gap: 4px;
+  border-bottom-color: var(--dw-line);
+}
+.dw .agent-views button {
+  font-size: 13px;
+  color: var(--dw-muted);
+}
+.dw .agent-views button.on {
+  color: var(--dw-cite-fg);
+  border-bottom-color: var(--dw-accent);
+  font-weight: 600;
+}
+.dw .agent-views .agent-new-thread {
+  font-size: 12.5px;
+  color: var(--dw-muted);
+  border-radius: 8px;
+}
+.dw .agent-views .agent-new-thread:hover:not(:disabled) {
+  background: #F4F2EE;
+  color: var(--dw-ink);
+}
+.dw .agent-empty {
+  font-size: 13px;
+  color: var(--dw-muted);
+  line-height: 1.7;
+}
+.dw .agent-quick {
+  gap: 8px;
+}
+.dw .agent-quick button {
+  border-radius: 10px;
+  border-color: var(--dw-line);
+  background: var(--dw-warm-2);
+  color: var(--dw-ink);
+  font-size: 13px;
+  padding: 7px 13px;
+}
+.dw .agent-quick button:hover {
+  border-color: var(--dw-accent-line);
+  background: var(--dw-accent-soft);
+  color: var(--dw-cite-fg);
+}
+.dw .agent-turn .agent-bubble {
+  font-size: 13.5px;
+  line-height: 1.75;
+  border-radius: var(--dw-r-card);
+}
+.dw .agent-turn .agent-bubble.user {
+  align-self: flex-end;
+  max-width: 92%;
+  background: var(--dw-accent-soft);
+  color: #3B3658;
+  border: 1px solid rgba(139, 131, 201, 0.22);
+  padding: 9px 13px;
+  font-weight: 500;
+  margin-bottom: 0;
+}
+.dw .agent-turn .agent-bubble.answer {
+  align-self: stretch;
+  background: var(--dw-warm-2);
+  border: 1px solid #ECE9E3;
+  border-radius: var(--dw-r-card);
+  padding: 12px 14px;
+  color: var(--dw-ink);
+}
+.dw .agent-bubble.err {
+  background: var(--dw-danger-soft);
+  border: 1px solid #EFD3D3;
+  color: var(--dw-danger-ink);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.dw .agent-bubble.pending {
+  color: var(--dw-muted);
+  font-size: 12.5px;
+}
+.dw .agent-trace-head {
+  font-size: 12.5px;
+  color: var(--dw-cite-fg);
+}
+.dw .agent-trace-list li.bad {
+  color: var(--dw-danger-ink);
+}
+.dw .agent-trace-list code {
+  font-size: 12px;
+}
+.dw .agent-process {
+  font-size: 12.5px;
+  line-height: 1.7;
+  border-left-color: var(--dw-line);
+  color: var(--dw-muted);
+}
+.dw .agent-src,
+.dw .agent-usage {
+  font-size: 12px;
+  color: var(--dw-muted);
+}
+.dw .agent-src-drop {
+  color: var(--dw-warn-ink);
+}
+.dw .agent-meta {
+  font-size: 12px;
+  color: var(--dw-muted);
+}
+.dw .agent-notes {
+  font-size: 12px;
+  color: var(--dw-warn-ink);
+}
+.dw .agent-model {
+  font-size: 12.5px;
+  background: var(--dw-surface-3);
+  color: var(--dw-ink-2);
+}
+.dw .agent-model.warn {
+  background: var(--dw-warn-soft);
+  color: var(--dw-warn-ink);
+}
+.dw .agent-gear {
+  border-color: var(--dw-line);
+  background: var(--dw-surface);
+  border-radius: var(--dw-r-input);
+}
+.dw .agent-config {
+  border-radius: var(--dw-r-card);
+  border-color: var(--dw-line);
+  background: var(--dw-surface);
+  box-shadow: var(--dw-shadow-pop);
+  padding: 14px 16px;
+}
+.dw .agent-config-head {
+  border-bottom-color: var(--dw-line-soft);
+}
+.dw .agent-config-head b {
+  font-size: 13px;
+}
+.dw .agent-config label > span {
+  font-size: 12px;
+  color: var(--dw-muted);
+}
+.dw .agent-note,
+.dw .agent-hint {
+  font-size: 12px;
+  color: var(--dw-muted);
+}
+.dw .agent-composer {
+  margin-top: 10px;
+  padding: 12px;
+  gap: 8px;
+  background: var(--dw-surface);
+  border: 1px solid var(--dw-line);
+  border-top: 1px solid var(--dw-line);
+  border-radius: var(--dw-r-card);
+  box-shadow: var(--dw-shadow-1);
+}
+.dw .agent-composer:focus-within {
+  border-color: var(--dw-accent);
+  box-shadow: var(--dw-focus);
+}
+.dw .agent-composer textarea {
+  border: 1px solid var(--dw-line);
+  border-radius: var(--dw-r-input);
+  background: var(--dw-warm);
+  padding: 10px 12px 14px;
+  font-size: 13.5px;
+  line-height: 1.65;
+}
+.dw .agent-composer textarea:focus {
+  outline: none;
+  border-color: var(--dw-accent);
+  box-shadow: none;
+}
+.dw .agent-send {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--dw-surface-3);
+  color: #A8A8B2;
+}
+.dw .agent-send.ready {
+  background: var(--dw-accent-hi);
+  color: #FFFFFF;
+}
+.dw .agent-send.ready:hover {
+  background: var(--dw-accent-press);
+  transform: none;
+}
+.dw .agent-model-btn {
+  font-size: 13px;
+  padding: 4px 11px;
+  background: var(--dw-surface-2);
+  border-color: var(--dw-line);
+  color: var(--dw-ink-2);
+}
+.dw .agent-model-btn:hover {
+  border-color: var(--dw-accent-line);
+  background: var(--dw-accent-soft);
+  color: var(--dw-cite-fg);
+}
+.dw .agent-model-btn.warn {
+  background: var(--dw-warn-soft);
+  border-color: #EAD6B4;
+  color: var(--dw-warn-ink);
+}
+.dw .agent-kbd-hint {
+  font-size: 12px;
+  color: var(--dw-faint);
+}
+.dw .agent-models {
+  border-radius: 12px;
+  border-color: var(--dw-line);
+  background: var(--dw-surface);
+  box-shadow: var(--dw-shadow-pop);
+}
+.dw .agent-models-head {
+  font-size: 12px;
+  color: var(--dw-muted);
+}
+.dw .agent-models-item {
+  font-size: 13px;
+  border-radius: 8px;
+  color: var(--dw-ink);
+}
+.dw .agent-models-item:hover {
+  background: #F4F2EE;
+}
+.dw .agent-models-item.on {
+  background: var(--dw-accent-soft);
+  color: var(--dw-cite-fg);
+}
+.dw .agent-models-provider {
+  font-size: 12px;
+  color: var(--dw-muted);
+}
+.dw .agent-models-check {
+  color: var(--dw-accent-hi);
+}
+.dw .agent-models-more {
+  font-size: 12px;
+  color: var(--dw-muted);
+}
+.dw .agent-modal {
+  background: rgba(52, 52, 61, 0.28);
+}
+.dw .agent-modal-card {
+  border-radius: var(--dw-r-lg);
+  background: var(--dw-surface);
+  box-shadow: var(--dw-shadow-pop);
+}
+.dw .agent-modal-nav {
+  background: var(--dw-warm-2);
+  border-right-color: var(--dw-line);
+}
+.dw .agent-modal-nav button {
+  font-size: 13px;
+  border-radius: 8px;
+  color: var(--dw-muted);
+}
+.dw .agent-modal-nav button.on {
+  background: var(--dw-accent-soft);
+  color: var(--dw-cite-fg);
+}
+.dw .agent-modal-title {
+  font-size: 13px;
+  color: var(--dw-ink);
+}
+.dw .agent-modal-hint,
+.dw .agent-modal-body label > span {
+  font-size: 12px;
+  color: var(--dw-muted);
+}
+.dw .agent-error {
+  background: var(--dw-danger-soft);
+  border: 1px solid #EFD3D3;
+  color: var(--dw-danger-ink);
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.dw .agent-error button {
+  border-color: #E6C2C2;
+  color: var(--dw-danger-ink);
+  font-size: 12px;
+}
+.dw .agent-error button:hover {
+  background: #F6DDDD;
+}
+.dw .agent-revisions {
+  gap: 8px;
+}
+.dw .agent-rev {
+  border-radius: 12px;
+  border-color: var(--dw-line);
+  background: var(--dw-warm-2);
+  padding: 10px 12px;
+}
+.dw .agent-rev-orig {
+  font-size: 12.5px;
+  color: var(--dw-faint);
+  text-decoration-color: #D8D4CC;
+  line-height: 1.7;
+}
+.dw .agent-rev-new {
+  font-size: 12.5px;
+  color: var(--dw-ink);
+  line-height: 1.7;
+  border-left: 3px solid var(--dw-accent);
+}
+.dw .agent-rev-reason {
+  font-size: 12px;
+  color: var(--dw-muted);
+}
+.dw .agent-rev-foot button {
+  border-color: var(--dw-accent-line);
+  background: var(--dw-surface);
+  color: var(--dw-cite-fg);
+  font-size: 12px;
+}
+.dw .agent-rev-foot button:hover {
+  background: var(--dw-accent-soft);
+}
+.dw .agent-revs-head button {
+  border-color: var(--dw-accent-line);
+  background: var(--dw-surface);
+  color: var(--dw-cite-fg);
+  font-size: 12px;
+}
+.dw .agent-revs-head button:hover:not(:disabled) {
+  background: var(--dw-accent-soft);
+}
+.dw .agent-revs-count,
+.dw .agent-revs-hint,
+.dw .agent-rev-hint {
+  font-size: 12px;
+  color: var(--dw-muted);
+}
+.dw .agent-ability-count,
+.dw .agent-ability-chip {
+  font-size: 12px;
+}
+.dw .agent-ability-chip,
+.dw .agent-inline-code {
+  background: var(--dw-surface-3);
+  border-color: var(--dw-line);
+}
+.dw .agent-inline-code {
+  font-size: 12px;
+}
+
+/* AgentChat 组件内 scoped 的旧蓝色块：同命名空间提权换暖紫 */
+.dw .agent-pane .agent-model-scene,
+.dw .agent-pane .agent-note-metric,
+.dw .agent-pane .agent-result-chip {
+  background: var(--dw-accent-soft);
+  color: var(--dw-cite-fg);
+  border-radius: 999px;
+}
+.dw .agent-pane .agent-result-card {
+  border-color: var(--dw-line);
+  background: var(--dw-warm-2);
+  border-radius: 10px;
+}
+.dw .agent-pane .agent-result-line {
+  font-size: 12px;
+  color: var(--dw-muted);
+}
+.dw .agent-pane .agent-trace-list li.running {
+  background: var(--dw-accent-soft);
+}
+.dw .agent-pane .agent-rev-orig {
+  font-size: 12.5px;
+}
+.dw .agent-pane .agent-rev-new {
+  font-size: 12.5px;
+}
+.dw .agent-pane .agent-new-thread:hover:not(:disabled) {
+  background: #F4F2EE;
+  color: var(--dw-ink);
+}
+
+/* ---------------------------------------------------------------- 写作 */
+.dw .wr-top {
+  background: var(--dw-surface);
+  border-bottom: 1px solid var(--dw-line);
+  padding: 12px 20px;
+  color: var(--dw-ink);
+}
+.dw .wr-save {
+  font-size: 12.5px;
+  color: var(--dw-muted);
+}
+.dw .wr-menu-meta {
+  font-size: 12px;
+  color: var(--dw-muted);
+}
+.dw .wr-switch button {
+  font-size: 12.5px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border-color: var(--dw-line);
+  background: var(--dw-surface);
+  color: var(--dw-ink-2);
+}
+.dw .wr-switch button.on {
+  background: var(--dw-accent-soft);
+  border-color: var(--dw-accent-line);
+  color: var(--dw-cite-fg);
+  font-weight: 600;
+}
+.dw .wr-doc {
+  background: var(--dw-surface);
+}
+.dw .wr-doc-head {
+  padding: 14px 28px;
+  border-bottom: 1px solid var(--dw-line-soft);
+}
+.dw .wr-title {
+  font-size: 20px;
+  font-weight: 650;
+  line-height: 1.4;
+  color: var(--dw-ink);
+  border-bottom-color: var(--dw-line);
+}
+.dw .wr-editor {
+  color: var(--dw-ink);
+  background: var(--dw-surface);
+}
+.dw .wr-pv-h {
+  font-size: 18px;
+  font-weight: 650;
+  color: var(--dw-ink);
+}
+.dw .wr-doc-foot {
+  font-size: 12.5px;
+  color: var(--dw-muted);
+  padding: 10px 28px;
+  border-top-color: var(--dw-line-soft);
+}
+.dw .wr-helper {
+  background: var(--dw-warm-2);
+  border-left: 1px solid var(--dw-line);
+}
+.dw .wr-helper .tabs {
+  background: var(--dw-warm-2);
+}
+.dw .wr-helper-body {
+  padding: 16px;
+}
+.dw .wr-helper-body > .wr-chat > .agent-pane {
+  padding: 0;
+}
+.dw .wr-colhead {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--dw-ink-2);
+  padding: 12px 16px;
+  border-bottom-color: var(--dw-line-soft);
+}
+.dw .wr-muted {
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--dw-muted);
+}
+.dw .wr-start {
+  padding: 32px;
+}
+.dw .wr-tpl {
+  border-radius: var(--dw-r-card);
+  border-color: var(--dw-line);
+  padding: 16px;
+  background: var(--dw-surface);
+}
+.dw .wr .wr-tpl-item {
+  border-radius: 10px;
+  border-color: var(--dw-line);
+  background: var(--dw-warm-2);
+  padding: 12px;
+}
+.dw .wr .wr-tpl-item:hover {
+  border-color: var(--dw-accent-line);
+  background: var(--dw-surface);
+}
+.dw .wr .wr-tplbar {
+  border: 1px solid #DCD5F2;
+  border-radius: 10px;
+  background: #F7F5FD;
+  padding: 10px 14px;
+  margin: 12px 28px 0;
+  font-size: 12.5px;
+  color: var(--dw-ink-2);
+}
+.dw .wr-tplbar-text {
+  color: var(--dw-ink);
+}
+.dw .wr-tplbar-tip {
+  color: var(--dw-muted);
+}
+.dw .wr-versions .wr-verlist > li {
+  border-radius: 12px;
+  border-color: var(--dw-line);
+  background: var(--dw-warm-2);
+  padding: 12px;
+}
+.dw .wr-versions .wr-verpreview {
+  border-radius: 10px;
+  border-color: var(--dw-line);
+  background: var(--dw-surface);
+}
+.dw .wr-versions .wr-verbody {
+  color: var(--dw-ink-2);
+  font-size: 12.5px;
+}
+.dw .wr-check {
+  width: min(420px, 92vw);
+  background: var(--dw-surface);
+  border-left: 1px solid var(--dw-line);
+  box-shadow: -6px 0 24px rgba(52, 52, 61, 0.08);
+}
+.dw .wr-checkmask {
+  background: rgba(52, 52, 61, 0.28);
+}
+.dw .wr-checkhead {
+  padding: 14px 18px;
+  border-bottom-color: var(--dw-line);
+  color: var(--dw-ink);
+}
+.dw .wr-checkbody {
+  padding: 18px;
+}
+.dw .wr-confirm {
+  background: var(--dw-danger-soft);
+  border-color: #E6C2C2;
+  color: var(--dw-danger-ink);
+  border-radius: 12px;
+}
+.dw .wr-confirm p {
+  line-height: 1.7;
+}
+.dw .wr .wr-exportmenu {
+  border-radius: 12px;
+  border-color: var(--dw-line);
+  background: var(--dw-surface);
+  box-shadow: var(--dw-shadow-pop);
+  padding: 6px;
+}
+.dw .wr .wr-exportmenu button {
+  font-size: 13.5px;
+  border-radius: 8px;
+  color: var(--dw-ink);
+}
+.dw .wr .wr-exportmenu button:hover {
+  background: #F4F2EE;
+}
+.dw .wr-biblio-style {
+  font-size: 13px;
+  min-height: 34px;
+}
+.dw .wr-biblio {
+  border-top-color: var(--dw-line-soft);
+}
+.dw .wr-cite {
+  border-bottom-color: var(--dw-line-soft);
+}
+.dw .wr-log li {
+  border-bottom-color: var(--dw-line-soft);
+}
+
+/* ---------------------------------------------------------------- 辅助页：素材库 / 处理过程 / 集合标签 / 块管理 */
+.dw .mats-t,
+.dw .proc-t {
+  font-size: 24px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--dw-ink);
+}
+.dw .mats-sub,
+.dw .proc-sub {
+  font-size: 13px;
+  color: var(--dw-muted);
+  line-height: 1.65;
+}
+.dw .mats-count,
+.dw .mats-current,
+.dw .proc-muted {
+  font-size: 12.5px;
+  color: var(--dw-muted);
+}
+.dw .mats-filters,
+.dw .proc-filters {
+  gap: 8px 14px;
+  margin: 16px 0;
+  padding: 12px 16px;
+  border: 1px solid var(--dw-line);
+  border-radius: var(--dw-r-card);
+  background: var(--dw-surface);
+  box-shadow: var(--dw-shadow-1);
+}
+.dw .mats-field,
+.dw .proc-field {
+  font-size: 12.5px;
+  color: var(--dw-muted);
+}
+.dw .mats-select {
+  flex: 0 1 200px;
+  min-height: 34px;
+}
+.dw .proc-select {
+  min-height: 34px;
+}
+.dw .mats-grid {
+  gap: 16px;
+  margin-top: 16px;
+}
+.dw .mats-empty,
+.dw .proc-empty {
+  padding: 20px 22px;
+  border: 1px dashed var(--dw-line-strong);
+  border-radius: var(--dw-r-card);
+  background: var(--dw-warm);
+  color: var(--dw-muted);
+  font-size: 13px;
+  line-height: 1.75;
+}
+.dw .mats-loading {
+  font-size: 13px;
+  color: var(--dw-muted);
+}
+.dw .proc-list {
+  gap: 10px;
+  margin-top: 16px;
+}
+.dw .proc-item {
+  padding: 14px 16px;
+  border: 1px solid var(--dw-line);
+  border-radius: 12px;
+  background: var(--dw-surface);
+  box-shadow: var(--dw-shadow-1);
+}
+.dw .proc-head {
+  gap: 8px;
+}
+.dw .proc-at,
+.dw .proc-tool {
+  font-size: 12px;
+  color: var(--dw-muted);
+}
+.dw .proc-stage {
+  font-size: 12.5px;
+  color: var(--dw-ink);
+}
+.dw .proc-flow {
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+.dw .proc-flow.is-api {
+  background: var(--dw-accent-soft);
+  color: var(--dw-cite-fg);
+}
+.dw .proc-sum {
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--dw-ink-2);
+}
+.dw .proc-more {
+  font-size: 12.5px;
+  color: var(--dw-cite-fg);
+}
+.dw .proc-json {
+  background: var(--dw-warm-2);
+  border-radius: var(--dw-r-input);
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--dw-ink-2);
+}
+.dw .kn-t {
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--dw-ink);
+}
+.dw .kn-sub {
+  font-size: 13px;
+  color: var(--dw-muted);
+  line-height: 1.65;
+}
+.dw .kn-tabs {
+  gap: 4px;
+  border-bottom-color: var(--dw-line);
+}
+.dw .kn-tabs button {
+  font-size: 13.5px;
+  padding: 9px 12px;
+  color: var(--dw-muted);
+}
+.dw .kn-tabs button.on {
+  color: var(--dw-cite-fg);
+  border-bottom-color: var(--dw-accent);
+  font-weight: 600;
+}
+.dw .kn-count,
+.dw .kn-note,
+.dw .kn-num,
+.dw .kn-kind {
+  font-size: 12.5px;
+  color: var(--dw-muted);
+}
+.dw .kn-row {
+  padding: 10px 14px;
+  border-radius: var(--dw-r-card);
+}
+.dw .kn-row-main {
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+.dw .kn-row-main:hover {
+  background: #F4F2EE;
+}
+.dw .kn-unfiled {
+  padding: 10px 14px;
+  border-radius: 12px;
+}
+.dw .kn-empty {
+  padding: 20px 22px;
+  border: 1px dashed var(--dw-line-strong);
+  border-radius: var(--dw-r-card);
+  background: var(--dw-warm);
+  color: var(--dw-muted);
+  font-size: 13px;
+  line-height: 1.75;
+}
+.dw .kn-smart {
+  border-top-color: var(--dw-line-soft);
+}
+.dw .kn-h2 {
+  font-weight: 650;
+  color: var(--dw-ink);
+}
+.dw .kn-editor {
+  gap: 8px;
+}
+.dw .kn-input {
+  padding: 8px 12px;
+  min-height: 36px;
+}
+.dw .kn-move {
+  min-height: 32px;
+  padding: 4px 8px;
+  font-size: 12.5px;
+}
+
+/* 块与视觉任务（WeKnoraView 带 scoped 样式：用 .wk-page 前缀提权覆盖） */
+.dw .wk-page .wk-page-head {
+  align-items: flex-start;
+  gap: 12px;
+}
+.dw .wk-page .wk-page-title {
+  font-size: 24px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--dw-ink);
+}
+.dw .wk-page .wk-page-sub {
+  font-size: 13px;
+  color: var(--dw-muted);
+  line-height: 1.65;
+}
+.dw .wk-page .wk-doc-bar {
+  padding: 14px 16px;
+  border: 1px solid var(--dw-line);
+  border-radius: var(--dw-r-card);
+  background: var(--dw-surface);
+  box-shadow: var(--dw-shadow-1);
+}
+.dw .wk-page .wk-doc-field {
+  font-size: 12.5px;
+  color: var(--dw-muted);
+}
+.dw .wk-page .wk-doc-input {
+  min-height: 36px;
+  padding: 7px 10px;
+  font-size: 13px;
+}
+.dw .wk-page .wk-doc-current {
+  font-size: 12.5px;
+  color: var(--dw-muted);
+}
+.dw .wk-page .wk-doc-error {
+  font-size: 12.5px;
+  color: var(--dw-danger-ink);
+}
+.dw .wk-page .wk-tabs {
+  gap: 4px;
+  border-bottom: 1px solid var(--dw-line);
+}
+.dw .wk-page .wk-tab {
+  font-size: 13.5px;
+  padding: 9px 12px;
+  border-radius: 8px 8px 0 0;
+  color: var(--dw-muted);
+}
+.dw .wk-page .wk-tab.on {
+  color: var(--dw-cite-fg);
+  border-bottom-color: var(--dw-accent);
+  font-weight: 600;
+}
+.dw .wk-page .wk-tab-panel {
+  padding: 16px;
+  border: 1px solid var(--dw-line);
+  border-radius: var(--dw-r-card);
+  background: var(--dw-surface);
+  box-shadow: var(--dw-shadow-1);
+}
+
+/* ---------------------------------------------------------------- 砍装饰（仅桌面） */
+.dw .bar.striped > i,
+.dw .thin-bar.striped > i {
+  background-image: none;
+  background-color: #8B83C9;
+}
+.dw .agent-caret,
+.dw .agent-pane .agent-caret {
+  animation: none;
+}
+
+/* ============================================================================
+   [DW-NAV] 导航 / 侧栏 / 顶栏呈现补丁（子 Agent C；主 Agent 已按「只做电脑端」裁掉手机底栏与窄屏媒体查询）
+   —— 直接追加到 upgrade.css 末尾（在子 Agent B 的 [DW-VISUAL] 段之后）。
+
+   视觉口径：安静柔和的学术阅读空间（浅色干净、柔和圆角、克制留白）。
+   色板：背景 #F7F6F3 / 内容 #FFFFFF / 侧栏 #F0EFEC / 强调 #8B83C9 /
+         浅紫 #EEEBFA / 正文 #34343D / 次级 #777782 / 边框 #E7E5E1 /
+         选中深紫 #6B61B0。
+   纪律：
+   - 只改呈现（颜色 / 边框 / 圆角 / 字号 / 间距），不动布局骨架与业务；
+   - 不写 animation / transition / gradient；
+   - 不用任何未定义变量：色值直接写死，间距只用 style.css 已有的 --sp-*；
+   - 与 style.css 旧规则同权重时依赖「本文件后加载」覆盖，不加 !important；
+   - 不碰 `.dw .rail { display:none }`（<720 隐藏左栏）与 `.rail-min` 的显隐骨架；
+   - 所有规则都以 `.dw ` 开头，不污染登录页 / 管理后台。
+   ============================================================================ */
+
+/* ---------------------------------------------------------------- 左栏：浅暖灰底 */
+.dw .rail {
+  background: #f0efec;
+  color: #5f5f6a;
+  border-right: 1px solid #e7e5e1;
+}
+/* 滚动条（仅矮窗口 <740px 或收起态才出现）从深蓝灰改浅 */
+.dw .rail-main {
+  scrollbar-color: #cfcbc4 transparent;
+  scrollbar-width: thin;
+}
+
+/* 品牌区 */
+.dw .rail-brand {
+  color: #34343d;
+  font-weight: 650;
+  letter-spacing: 0.1px;
+}
+.dw .rail-brand span {
+  color: #777782;
+}
+/* ⚠️ 字号只能写在 ≥860 档：style.css 的 @media (max-width:859px) 用同权重
+   `.dw .rail-brand { font-size: 0 }` 把品牌字藏起来（58px 图标态），
+   这里若在基础段写 font-size 会因后加载把它顶掉。 */
+@media (min-width: 860px) {
+  .dw .rail-brand {
+    font-size: 17px;
+  }
+}
+
+/* 收起 / 展开按钮：浅边框 + 次级图标，hover 浅紫底深紫字 */
+.dw .rail-toggle {
+  border-color: #e2dfd9;
+  border-radius: 8px;
+  color: #777782;
+}
+.dw .rail-toggle:hover {
+  background: #eeebfa;
+  border-color: #d9d4ee;
+  color: #6b61b0;
+}
+.dw .rail-toggle:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px #f0efec, 0 0 0 4px #8b83c9;
+}
+
+/* 段标题（做什么 / 历史记录） */
+.dw .rail-sec-t {
+  color: #8a8a93;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.4px;
+}
+
+/* 导航项：默认次级灰，hover 暖灰底深字，选中浅紫底深紫字 600 */
+.dw .rail-item {
+  border-radius: 10px;
+  color: #5f5f6a;
+  font-size: 14px;
+}
+.dw .rail-item:hover {
+  background: #e8e5e0;
+  color: #34343d;
+}
+.dw .rail-item.on {
+  background: #eeebfa;
+  color: #6b61b0;
+  font-weight: 600;
+}
+.dw .rail-item:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px #f0efec, 0 0 0 4px #8b83c9;
+}
+
+/* 分隔线与状态文字（「本地优先 · 服务自持」） */
+.dw .rail-div {
+  background: #e2dfd9;
+}
+.dw .rail-sw {
+  color: #777782;
+  font-size: 12px;
+}
+
+/* 账号区（RailAccount.vue）：与导航项同一套浅色 hover / 选中 */
+.dw .rail-account {
+  border-radius: 10px;
+  color: #5f5f6a;
+  font-size: 14px;
+}
+.dw .rail-account:hover {
+  background: #e8e5e0;
+  color: #34343d;
+}
+.dw .rail-account.on {
+  background: #eeebfa;
+  color: #6b61b0;
+  font-weight: 600;
+}
+.dw .rail-account:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px #f0efec, 0 0 0 4px #8b83c9;
+}
+.dw .rail-av {
+  background: #e4e0f6;
+  color: #6b61b0;
+  font-weight: 600;
+}
+.dw .rail-account:hover .rail-av {
+  background: #dcd6f4;
+}
+/* 选中态头像：深紫底白字（旧规则是 rgba(255,255,255,.22)，在浅底上会变「隐形」） */
+.dw .rail-account.on .rail-av {
+  background: #6b61b0;
+  color: #ffffff;
+}
+.dw .rail-account .rail-arrow {
+  color: #9c99a6;
+  opacity: 0.9;
+}
+.dw .rail-account:hover .rail-arrow,
+.dw .rail-account.on .rail-arrow {
+  color: #6b61b0;
+  opacity: 1;
+}
+
+/* 收起态 tooltip：旧规则是深蓝黑底（#101b2e），在浅侧栏上突兀 → 改成白底细边深字。
+   ⚠️ 选择器与 style.css 的 [M0] 段逐条对齐（:hover 与 :focus-visible 两条都要），
+   并顺带补上账号区的 data-tip（旧样式漏了 `.rail-account`，收起态只剩头像时看不到提示）。 */
+.dw .rail-min .rail-item:hover::after,
+.dw .rail-min .rail-item:focus-visible::after,
+.dw .rail-min .rail-account:hover::after,
+.dw .rail-min .rail-account:focus-visible::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: calc(100% + 8px);
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 80;
+  padding: 4px 8px;
+  border: 1px solid #e7e5e1;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #34343d;
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.5;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(52, 52, 61, 0.1);
+  pointer-events: none;
+}
+
+/* ---------------------------------------------------------------- 开工页 / 库页顶栏 .topbar */
+.dw .topbar {
+  background: #f7f6f3;
+  border-bottom: 1px solid #efede9;
+  padding: 14px 28px;
+}
+.dw .topbar .brand {
+  color: #34343d;
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: 0.1px;
+}
+.dw .topbar .btn.ghost.sm {
+  border-radius: 10px;
+  color: #777782;
+}
+.dw .topbar .btn.ghost:hover {
+  background: #eeebfa;
+  color: #6b61b0;
+}
+.dw .topbar .btn:focus-visible {
+  outline: 2px solid #8b83c9;
+  outline-offset: 2px;
+}
+/* ---------------------------------------------------------------- 阅读 / 写作顶栏（只做导航条本身） */
+.dw .reader-top {
+  background: #ffffff;
+  border-bottom: 1px solid #e7e5e1;
+  padding: 12px 20px;
+  color: #34343d;
+}
+.dw .wr-top {
+  background: #ffffff;
+  border-bottom: 1px solid #e7e5e1;
+  padding: 12px 20px;
+  color: #34343d;
+}
+/* 窄屏按钮触控下限沿用 style.css [D]③ 的 44px 口径：只保证不因新圆角/字号把按钮压小 */
+.dw .topbar .btn.sm {
+  min-height: 32px;
+}

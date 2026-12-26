@@ -8,7 +8,7 @@
         <div>
           <h1 class="wk-page-title">块与视觉任务</h1>
           <p class="wk-page-sub">
-            按文献查看分块内容、提交扫描页与图表的补读任务。
+            按文献查看分块内容，补读扫描页与图表。
           </p>
         </div>
       </div>
@@ -23,7 +23,7 @@
           type="text"
           inputmode="numeric"
           aria-label="文档编号"
-          placeholder="输入正整数文档编号"
+          placeholder="正整数"
           @keydown.enter="applyDocument"
         />
       </label>
@@ -42,7 +42,7 @@
         当前文献：<template v-if="readerCtx && readerCtx.filename">{{ readerCtx.filename }} · </template>文档编号 {{ appliedDocumentId }}
       </span>
       <span v-else class="wk-doc-current">
-        未指定文献（查看分块需先填文献编号；补读任务可直接列出全部）
+        未指定文献（查看分块需先填编号）
       </span>
     </div>
 
@@ -51,7 +51,7 @@
       v-if="!appliedDocumentId && readerCtx"
       class="wk-ctx-empty"
       title="已带入当前文献"
-      :description="`文档编号 ${readerCtx.taskId}${readerCtx.filename ? '（' + readerCtx.filename + '）' : ''}——点下面按钮打开块管理。`"
+      :description="`文档编号 ${readerCtx.taskId}${readerCtx.filename ? '（' + readerCtx.filename + '）' : ''}`"
       action-text="打开当前文献的块管理"
       @action="applyReaderContext"
     />
@@ -193,13 +193,35 @@ function goBack() {
 </script>
 
 <style scoped>
+/* 块与视觉任务 · 视觉升级（对话4/4）：只改呈现，不动取数、兜底与页签逻辑。 */
+@media (min-width: 1024px) {
+  :global(.dw .dw-main > .screen-weknora) { flex: 1 0 auto; display: flex; flex-direction: column; }
+}
 .wk-page {
-  display: flex;
-  flex-direction: column;
+  --ax-bg: #F7F6F3;
+  --ax-surface: #FFFFFF;
+  --ax-accent: #8B83C9;
+  --ax-accent-ink: #5E569E;
+  --ax-accent-soft: #EEEBFA;
+  --ax-accent-line: #D6CFF1;
+  --ax-ink: #34343D;
+  --ax-ink-2: #777782;
+  --ax-line: #E7E5E1;
+  --ax-line-soft: #EFEDE9;
+  --ax-r-btn: 10px;
+  --ax-r-card: 14px;
+  --ax-r-input: 9px;
+  --ax-shadow-1: 0 1px 2px rgba(52, 52, 61, 0.04);
+  --ax-shadow-2: 0 6px 20px rgba(52, 52, 61, 0.06);
+
+  flex: 1 0 auto;
+  width: 100%;
+  max-width: none;
+  margin: 0;
   gap: 14px;
-  padding: 18px 20px 28px;
-  max-width: 1200px;
-  margin: 0 auto;
+  padding: 24px max(24px, calc((100% - 1120px) / 2)) 40px;
+  background: var(--ax-bg);
+  color: var(--ax-ink);
 }
 .wk-page-head {
   display: flex;
@@ -209,90 +231,143 @@ function goBack() {
 }
 .wk-page-title-row {
   display: flex;
-  align-items: flex-start;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 12px;
 }
+.wk-page-title-row .btn {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--ax-line);
+  border-radius: var(--ax-r-btn);
+  background: var(--ax-surface);
+  color: #5A5A66;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+.wk-page-title-row .btn:hover { background: #F4F2EE; border-color: #DBD7D0; color: var(--ax-ink); }
 .wk-page-title {
   margin: 0;
-  font-size: 21px;
+  font-size: 24px;
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  color: var(--ax-ink);
 }
 .wk-page-sub {
-  margin: 4px 0 0;
-  color: var(--muted, #6b7280);
+  margin: 6px 0 0;
   font-size: 13px;
+  line-height: 1.65;
+  color: var(--ax-ink-2);
 }
+
 .wk-doc-bar {
-  display: flex;
-  flex-wrap: wrap;
   align-items: flex-end;
   gap: 10px;
-  padding: 12px;
-  border: 1px solid var(--line, #e5e7eb);
-  border-radius: var(--r-md, 10px);
-  background: var(--surface, #fff);
+  padding: 14px 16px;
+  background: var(--ax-surface);
+  border: 1px solid var(--ax-line);
+  border-radius: var(--ax-r-card);
+  box-shadow: var(--ax-shadow-1);
 }
 .wk-doc-field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  gap: 6px;
+  min-width: 0;
   font-size: 12.5px;
-  color: var(--muted, #6b7280);
+  color: var(--ax-ink-2);
 }
 .wk-doc-input {
-  min-height: 32px;
-  width: 180px;
-  padding: 5px 8px;
-  border: 1px solid var(--line, #e5e7eb);
-  border-radius: var(--r-sm, 6px);
-  background: var(--surface, #fff);
-  color: var(--ink, #1f2329);
+  width: 200px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--ax-line);
+  border-radius: var(--ax-r-input);
+  background: var(--ax-surface);
+  color: var(--ax-ink);
   font: inherit;
+  font-size: 13.5px;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+.wk-doc-input:hover { border-color: #D6D2CA; }
+.wk-doc-input:focus-visible {
+  outline: none;
+  border-color: var(--ax-accent);
+  box-shadow: 0 0 0 3px rgba(139, 131, 201, 0.18);
+}
+.wk-doc-bar .btn {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--ax-accent-line);
+  border-radius: var(--ax-r-btn);
+  background: var(--ax-accent-soft);
+  color: var(--ax-accent-ink);
   font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
 }
-.wk-doc-error {
-  color: var(--danger-ink, #a01f1f);
-  font-size: 12.5px;
-}
-.wk-doc-current {
-  color: var(--muted, #6b7280);
-  font-size: 12.5px;
-}
+.wk-doc-bar .btn:hover { background: #E4DFF7; border-color: var(--ax-accent); }
+.wk-doc-error { color: #A8443E; font-size: 12.5px; }
+.wk-doc-current { color: var(--ax-ink-2); font-size: 12.5px; line-height: 1.6; }
+
 .wk-tabs {
-  display: flex;
-  gap: 4px;
-  border-bottom: 1px solid var(--line, #e5e7eb);
+  display: inline-flex;
+  align-self: flex-start;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--ax-line);
+  border-radius: 12px;
+  background: #F0EFEC;
 }
 .wk-tab {
-  appearance: none;
+  height: 34px;
+  padding: 0 16px;
   border: 0;
-  border-bottom: 2px solid transparent;
+  border-radius: 9px;
   background: transparent;
-  padding: 8px 12px;
-  color: var(--muted, #6b7280);
-  font: inherit;
-  font-size: 14px;
+  color: var(--ax-ink-2);
+  font-size: 13.5px;
+  line-height: 1;
   cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease, box-shadow 120ms ease;
 }
+.wk-tab:hover { color: var(--ax-ink); }
 .wk-tab.on {
-  color: var(--accent, #3d5296);
-  border-bottom-color: var(--accent, #3d5296);
+  background: var(--ax-surface);
+  color: var(--ax-accent-ink);
   font-weight: 600;
+  box-shadow: 0 1px 2px rgba(52, 52, 61, 0.08);
 }
 .wk-tab-panel {
-  padding: 14px;
-  border: 1px solid var(--line, #e5e7eb);
-  border-radius: var(--r-md, 10px);
-  background: var(--surface, #fff);
+  padding: 16px;
+  background: var(--ax-surface);
+  border: 1px solid var(--ax-line);
+  border-radius: var(--ax-r-card);
+  box-shadow: var(--ax-shadow-1);
 }
 .wk-ctx-empty {
   margin: 0;
+  padding: 18px 16px;
+  background: var(--ax-surface);
+  border: 1px solid var(--ax-line);
+  border-radius: var(--ax-r-card);
+  box-shadow: var(--ax-shadow-1);
 }
-@media (max-width: 720px) {
-  .wk-page {
-    padding: 12px 12px 24px;
-  }
-  .wk-page-title-row {
-    flex-direction: column;
-  }
+.wk-page :deep(.empty-title) { font-size: 16px; color: var(--ax-ink); }
+.wk-page :deep(.empty-desc) { font-size: 13px; color: var(--ax-ink-2); }
+.wk-page :deep(.empty-action) {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: var(--ax-r-btn);
+  background: var(--ax-accent);
+  border-color: var(--ax-accent);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
 }
 </style>

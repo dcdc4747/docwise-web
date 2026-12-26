@@ -6,21 +6,11 @@
   <section class="rh">
     <header class="rh-hero">
       <h1 class="rh-h1">把文献读懂</h1>
-      <p class="rh-tagline">翻译只是起点，理解才是价值</p>
-      <p class="rh-lede">
-        上传文献 PDF，得到双语对照稿、结构化导读与统一术语表；
-        还能就文献提问，每条答案都标明来自哪一段原文。
-      </p>
+      <p class="rh-lede">上传 PDF，读双语对照、导读、术语表，并可就文献问答（答案带原文出处）</p>
       <div class="rh-pills">
-        <button type="button" class="pill" @click="openExample('guide')">
-          看示例论文的结构化导读
-        </button>
-        <button type="button" class="pill" @click="openExample('terms')">
-          看示例论文的术语表
-        </button>
-        <button type="button" class="pill" @click="openExample('ask')">
-          看示例论文的带出处问答
-        </button>
+        <button type="button" class="pill" @click="openExample('guide')">示例：结构化导读</button>
+        <button type="button" class="pill" @click="openExample('terms')">示例：术语表</button>
+        <button type="button" class="pill" @click="openExample('ask')">示例：带出处问答</button>
       </div>
     </header>
 
@@ -47,13 +37,11 @@
         <div class="tiny">
           {{
             selectedLang === 'zh'
-              ? '上传后自动抽取文字并生成导读；完成后可读原文、导读与术语表'
-              : '上传后自动开始翻译；完成后可读双语稿、导读与术语表'
+              ? '自动抽取文字并生成导读'
+              : '自动翻译，生成双语稿与导读'
           }}
         </div>
-        <div class="drop-hint">
-          支持电子版 PDF 与扫描件（扫描件走本地 OCR，文字可能有错字）；耗时取决于页数与档位
-        </div>
+        <div class="drop-hint">支持电子版与扫描件（扫描件 OCR 可能有错字）</div>
         <div v-if="uploading" class="drop-hint">正在上传…</div>
         <div v-if="uploadError" class="drop-hint rh-err">{{ uploadError }}</div>
       </div>
@@ -78,23 +66,15 @@
               v-for="tier in tierOptions"
               :key="tier.value"
               :class="{ on: selectedTier === tier.value }"
+              :title="tier.note"
               @click="selectedTier = tier.value"
             >
               {{ tier.label }}
             </span>
           </div>
-          <div class="tier-note">
-            档位影响速度与质量，请在上传前选择<br />
-            快：最快，先看个大概<br />
-            中：版式更稳，适合正式阅读<br />
-            精档（多一道审校的那一档）还没做，做出来再放出来<br />
-            耗时取决于页数与档位（不承诺秒数）
-          </div>
+          <div class="tier-note">精档（多一道审校的那一档）还没做</div>
         </template>
-        <div v-else class="tier-note">
-          中文文献不翻译：直接抽文字层进理解层（导读 / 术语 / 带出处的问答）。<br />
-          耗时取决于页数（不承诺秒数）
-        </div>
+        <div v-else class="tier-note">中文文献不翻译，直接生成导读、术语与带出处的问答</div>
       </div>
     </div>
 
@@ -125,12 +105,11 @@
 
     <div v-if="historyError" class="card rh-error">
       <span>文献列表暂时取不到：{{ historyError }}</span>
-      <button type="button" class="btn sm" style="margin-left: 10px" @click="retryLoad">重试</button>
+      <button type="button" class="btn sm rh-retry" @click="retryLoad">重试</button>
     </div>
 
     <div v-else-if="!historyLoading && !tasks.length" class="rh-empty">
-      还没有文献。上面拖一份 PDF 进来，或者
-      <button type="button" class="rh-link" @click="goHistory">去历史记录看看</button>。
+      还没有文献，拖一份 PDF 到上方即可
     </div>
   </section>
 </template>
@@ -182,3 +161,404 @@ function retryLoad() {
   loadTasksAndSync()
 }
 </script>
+
+<style scoped>
+/* 保留窄屏原有间距（与原行内样式等价），不做响应式改造 */
+.dw .rh .rh-retry {
+  margin-left: 10px;
+}
+
+/* 仅桌面宽屏（≥1100px）：窄屏沿用既有样式，不做改动 */
+@media (min-width: 1100px) {
+  :global(.dw-main:has(.rh)) {
+    background: #F7F6F3;
+  }
+
+  .dw .rh {
+    --lib-accent: #8B83C9;
+    --lib-accent-ink: #655DB0;
+    --lib-soft: #EEEBFA;
+    --lib-ink: #34343D;
+    --lib-muted: #777782;
+    --lib-line: #E7E5E1;
+    --lib-shadow: 0 1px 2px rgba(52, 52, 61, 0.04), 0 6px 16px rgba(52, 52, 61, 0.04);
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 24px 24px 36px;
+    color: var(--lib-ink);
+  }
+
+  .dw .rh .rh-hero {
+    padding: 8px 0 4px;
+    text-align: center;
+  }
+
+  .dw .rh .rh-h1 {
+    margin: 0;
+    font-size: 26px;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+    color: var(--lib-ink);
+  }
+
+  .dw .rh .rh-lede {
+    max-width: 40em;
+    margin: 8px auto 0;
+    color: var(--lib-muted);
+    font-size: 14px;
+    line-height: 1.65;
+  }
+
+  .dw .rh .rh-pills {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  .dw .rh .rh-pills .pill {
+    padding: 7px 14px;
+    border: 1px solid var(--lib-line);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--lib-ink);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+  }
+
+  .dw .rh .rh-pills .pill:hover {
+    border-color: #C9C2EE;
+    background: var(--lib-soft);
+    color: var(--lib-accent-ink);
+  }
+
+  .dw .rh .rh-pills .pill:focus-visible {
+    outline: 2px solid var(--lib-accent);
+    outline-offset: 2px;
+  }
+
+  .dw .rh .btn {
+    padding: 7px 14px;
+    border: 1px solid var(--lib-line);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--lib-ink);
+    font: inherit;
+    font-size: 14px;
+    line-height: 1.4;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+
+  .dw .rh .btn:hover {
+    border-color: #D3CEEB;
+    background: #FBFAF8;
+  }
+
+  .dw .rh .btn.primary {
+    background: var(--lib-accent);
+    border-color: var(--lib-accent);
+    color: #fff;
+  }
+
+  .dw .rh .btn.primary:hover {
+    background: #7D75BE;
+    border-color: #7D75BE;
+  }
+
+  .dw .rh .btn.ghost {
+    background: transparent;
+    border-color: transparent;
+    color: var(--lib-muted);
+  }
+
+  .dw .rh .btn.ghost:hover {
+    background: #F0EFEC;
+    color: var(--lib-ink);
+  }
+
+  .dw .rh .btn.sm {
+    padding: 5px 12px;
+    font-size: 13px;
+  }
+
+  .dw .rh .btn:focus-visible {
+    outline: 2px solid var(--lib-accent);
+    outline-offset: 2px;
+  }
+
+  .dw .rh .rh-continue {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 16px;
+    padding: 12px 16px;
+    border: 1px solid var(--lib-line);
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: var(--lib-shadow);
+  }
+
+  .dw .rh .rh-continue-main {
+    display: flex;
+    align-items: baseline;
+    flex: 1;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .dw .rh .rh-continue-k {
+    flex: none;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: var(--lib-soft);
+    color: var(--lib-accent-ink);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .dw .rh .rh-continue-name {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--lib-ink);
+    font-size: 14px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .dw .rh .rh-continue-page {
+    flex: none;
+    color: var(--lib-muted);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .dw .rh .rh-upload {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(260px, 1fr);
+    align-items: start;
+    gap: 20px;
+    margin-top: 16px;
+    padding: 20px;
+    border: 1px solid var(--lib-line);
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: var(--lib-shadow);
+  }
+
+  .dw .rh .drop {
+    padding: 32px 16px;
+    border: 1.5px dashed #D6D2CC;
+    border-radius: 12px;
+    background: #FAF9F7;
+    color: var(--lib-muted);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+
+  .dw .rh .drop:hover {
+    border-color: #B9B1E6;
+    background: #F7F5FC;
+  }
+
+  .dw .rh .drop-over {
+    border-color: var(--lib-accent);
+    background: var(--lib-soft);
+  }
+
+  .dw .rh .drop .big {
+    margin-bottom: 4px;
+    color: var(--lib-ink);
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .dw .rh .drop .tiny {
+    color: var(--lib-muted);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  .dw .rh .drop-hint {
+    margin-top: 6px;
+    color: var(--lib-muted);
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
+  .dw .rh .rh-err {
+    color: #B5473F;
+  }
+
+  .dw .rh .tier-label {
+    margin-bottom: 8px;
+    color: var(--lib-ink);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .dw .rh .rh-tier-gap {
+    margin-top: 14px;
+  }
+
+  .dw .rh .seg {
+    display: flex;
+    width: fit-content;
+    max-width: 100%;
+    overflow: hidden;
+    border: 1px solid var(--lib-line);
+    border-radius: 10px;
+    background: #fff;
+  }
+
+  .dw .rh .seg span {
+    padding: 7px 14px;
+    border-right: 1px solid var(--lib-line);
+    color: var(--lib-muted);
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .dw .rh .seg span:last-child {
+    border-right: 0;
+  }
+
+  .dw .rh .seg span:hover {
+    background: #F7F6F3;
+    color: var(--lib-ink);
+  }
+
+  .dw .rh .seg span.on {
+    background: var(--lib-soft);
+    color: var(--lib-accent-ink);
+    font-weight: 600;
+  }
+
+  .dw .rh .tier-note {
+    margin-top: 10px;
+    color: var(--lib-muted);
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
+  .dw .rh .rh-recent {
+    margin-top: 24px;
+  }
+
+  .dw .rh .rh-recent-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .dw .rh .rh-h2 {
+    margin: 0;
+    color: var(--lib-ink);
+    font-size: 22px;
+    font-weight: 600;
+  }
+
+  .dw .rh .rh-recent-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .dw .rh .rh-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px 16px;
+    border: 1px solid var(--lib-line);
+    border-radius: 14px;
+    background: #fff;
+    color: var(--lib-ink);
+    box-shadow: var(--lib-shadow);
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .dw .rh .rh-card:hover {
+    border-color: #C9C2EE;
+    box-shadow: 0 4px 14px rgba(52, 52, 61, 0.08);
+  }
+
+  .dw .rh .rh-card:focus-visible {
+    outline: 2px solid var(--lib-accent);
+    outline-offset: 2px;
+  }
+
+  .dw .rh .rh-card-name {
+    min-height: 2.9em;
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    color: var(--lib-ink);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .dw .rh .rh-card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .dw .rh .rh-card .chip {
+    flex: none;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.5;
+    white-space: nowrap;
+  }
+
+  .dw .rh .rh-card .chip:not(.ok):not(.fail):not(.warn):not(.blue) {
+    background: #F0EFEC;
+    color: var(--lib-muted);
+  }
+
+  .dw .rh .rh-error {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin: 16px 0 0;
+    padding: 12px 16px;
+    border: 1px solid #F0D5D2;
+    border-radius: 14px;
+    background: #FDF6F5;
+    color: #B5473F;
+    font-size: 13px;
+  }
+
+  .dw .rh .rh-error .btn {
+    margin-left: auto;
+  }
+
+  .dw .rh .rh-empty {
+    margin-top: 16px;
+    padding: 14px 16px;
+    border: 1px dashed #DDDAD4;
+    border-radius: 14px;
+    background: #fff;
+    color: var(--lib-muted);
+    font-size: 13px;
+    line-height: 1.7;
+  }
+}
+</style>

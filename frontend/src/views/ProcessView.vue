@@ -7,7 +7,7 @@
       <div>
         <h1 class="proc-t">处理过程</h1>
         <p class="proc-sub">
-          它做了什么 —— 每一步处理与模型调用记录都在下面，与「我的 · AI 使用台账」一致。
+          每一步处理与模型调用记录（与「我的 · AI 使用台账」同源）
         </p>
       </div>
       <div class="proc-ops">
@@ -87,7 +87,7 @@
     </ol>
 
     <HonestNote
-      text="数据流向说明：文件保存在本地；外文翻译、扫描件识别、导读与问答会调用云端模型——上面每条的流向标签就是逐条记录。"
+      text="文件存本地；外文翻译、扫描件识别、导读与问答会调用云端模型（见上方流向标签）。"
     />
   </section>
 </template>
@@ -173,9 +173,9 @@ function fmtTime(value) {
 /** ⭐ 空态分两种：**一条都没有**（跑一次就会出现）vs **只是这个筛选下没有**。 */
 const emptyText = computed(() => {
   if (taskId.value || layer.value) {
-    return '当前筛选下没有记录 —— 换一篇文献、或把「层级」放宽到「全部」再看。'
+    return '当前筛选下没有记录，可换文献或放宽层级。'
   }
-  return '还没有环节记录：上传并跑一篇文献（取字 / 翻译 / 扫描识别 / 导读），或问一次问题，这里就会逐条列出来。'
+  return '还没有环节记录——上传并跑一篇文献，或问一次问题。'
 })
 
 function query() {
@@ -204,7 +204,7 @@ async function load() {
   } catch (err) {
     // 取不到就如实说，**不拿假数据顶**（这一屏是"证据"，掺假比空着更糟）
     rows.value = []
-    error.value = `台账暂时取不到（${err.message}）—— 这一屏先空着，不拿假数据顶。`
+    error.value = `台账暂时取不到（${err.message}）——不拿假数据顶。`
   } finally {
     loading.value = false
   }
@@ -220,7 +220,7 @@ async function loadTaskOptions() {
     }))
   } catch (err) {
     taskOptions.value = []
-    tasksNote.value = `文献列表取不到（${err.message}）—— 筛选先只按「全部」看。`
+    tasksNote.value = `文献列表取不到（${err.message}）`
   }
 }
 
@@ -251,3 +251,194 @@ onMounted(() => {
 // 筛选一变就重读（两个下拉都是"选完即生效"，不用再点一次）
 watch([taskId, layer], load)
 </script>
+
+<style scoped>
+/* 处理过程 · 视觉升级（对话4/4）：只改呈现，不动台账读取/筛选/导出逻辑。 */
+@media (min-width: 1024px) {
+  :global(.dw .dw-main > .screen-process) { flex: 1 0 auto; display: flex; flex-direction: column; }
+}
+.proc.proc {
+  --ax-bg: #F7F6F3;
+  --ax-surface: #FFFFFF;
+  --ax-accent: #8B83C9;
+  --ax-accent-ink: #5E569E;
+  --ax-accent-soft: #EEEBFA;
+  --ax-accent-line: #D6CFF1;
+  --ax-ink: #34343D;
+  --ax-ink-2: #777782;
+  --ax-line: #E7E5E1;
+  --ax-line-soft: #EFEDE9;
+  --ax-r-btn: 10px;
+  --ax-r-card: 14px;
+  --ax-r-input: 9px;
+  --ax-shadow-1: 0 1px 2px rgba(52, 52, 61, 0.04);
+  --ax-shadow-2: 0 6px 20px rgba(52, 52, 61, 0.06);
+
+  flex: 1 0 auto;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 26px max(28px, calc((100% - 1080px) / 2)) 44px;
+  background: var(--ax-bg);
+  color: var(--ax-ink);
+}
+
+.proc .proc-top { align-items: center; gap: 12px 16px; }
+.proc .proc-t {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  color: var(--ax-ink);
+}
+.proc .proc-sub {
+  margin: 6px 0 0;
+  max-width: 64ch;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--ax-ink-2);
+}
+.proc .proc-ops { gap: 8px; }
+.proc .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--ax-line);
+  border-radius: var(--ax-r-btn);
+  background: var(--ax-surface);
+  color: var(--ax-ink);
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+.proc .btn:hover { background: #F4F2EE; border-color: #DBD7D0; }
+.proc .btn.ghost { border-color: var(--ax-line); background: var(--ax-surface); color: var(--ax-ink); }
+.proc .btn.ghost:hover { background: #F4F2EE; color: var(--ax-ink); }
+.proc .btn.proc-reload {
+  border-color: var(--ax-accent-line);
+  background: var(--ax-accent-soft);
+  color: var(--ax-accent-ink);
+  font-weight: 600;
+}
+.proc .btn.proc-reload:hover { background: #E4DFF7; border-color: var(--ax-accent); }
+
+.proc .proc-filters {
+  gap: 10px 16px;
+  margin: 16px 0;
+  padding: 12px 14px;
+  background: var(--ax-surface);
+  border: 1px solid var(--ax-line);
+  border-radius: var(--ax-r-card);
+  box-shadow: var(--ax-shadow-1);
+}
+.proc .proc-field {
+  gap: 8px;
+  min-width: 0;
+  font-size: 12.5px;
+  color: var(--ax-ink-2);
+}
+.proc .proc-select {
+  height: 34px;
+  max-width: 220px;
+  min-width: 0;
+  padding: 0 10px;
+  border: 1px solid var(--ax-line);
+  border-radius: var(--ax-r-input);
+  background: var(--ax-surface);
+  color: var(--ax-ink);
+  font: inherit;
+  font-size: 13px;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+.proc .proc-select:hover { border-color: #D6D2CA; }
+.proc .proc-select:focus-visible {
+  outline: none;
+  border-color: var(--ax-accent);
+  box-shadow: 0 0 0 3px rgba(139, 131, 201, 0.18);
+}
+.proc .proc-muted { font-size: 12.5px; color: var(--ax-ink-2); }
+
+.proc :deep(.hnote) {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--ax-line);
+  border-radius: 12px;
+  background: #FBFAF8;
+  color: var(--ax-ink-2);
+  font-size: 12.5px;
+  line-height: 1.65;
+}
+
+.proc .proc-list { gap: 10px; margin: 14px 0 0; }
+.proc .proc-item {
+  padding: 14px 16px;
+  background: var(--ax-surface);
+  border: 1px solid var(--ax-line);
+  border-radius: var(--ax-r-card);
+  box-shadow: var(--ax-shadow-1);
+}
+.proc .proc-head { gap: 8px; }
+.proc .proc-at { color: var(--ax-ink-2); font-size: 12px; }
+.proc .proc-stage { font-size: 13.5px; font-weight: 600; color: var(--ax-ink); }
+.proc .proc-flow {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.proc .proc-flow.is-local { background: #F0EFEC; color: #5A5A66; }
+.proc .proc-flow.is-api { background: var(--ax-accent-soft); color: var(--ax-accent-ink); }
+.proc .proc-tool { color: var(--ax-ink-2); font-size: 12px; }
+.proc .proc-sum {
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.75;
+  color: #4A4A55;
+}
+.proc .proc-detail { margin-top: 8px; }
+.proc .proc-more {
+  padding: 2px 0;
+  color: var(--ax-accent-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.proc .proc-more:hover { text-decoration: underline; }
+.proc .proc-json {
+  margin: 8px 0 0;
+  padding: 12px 14px;
+  background: var(--ax-bg);
+  border: 1px solid var(--ax-line);
+  border-radius: var(--ax-r-input);
+  color: #4C4C57;
+  font-size: 12px;
+  line-height: 1.7;
+}
+.proc .proc-diff-side {
+  padding: 10px 12px;
+  border: 1px solid var(--ax-line);
+  border-left: 3px solid #C9C4DE;
+  border-radius: var(--ax-r-input);
+  background: #FBFAF8;
+}
+.proc .proc-diff-side:last-of-type { border-left-color: var(--ax-accent); }
+.proc .proc-diff-label { color: var(--ax-ink-2); font-size: 11.5px; }
+.proc .proc-diff-before,
+.proc .proc-diff-after { color: var(--ax-ink); font-size: 14px; line-height: 1.75; }
+.proc .proc-diff-where { color: var(--ax-ink-2); font-size: 12px; }
+.proc .proc-empty {
+  margin: 0;
+  padding: 28px 20px;
+  border: 1px dashed #DCD8D2;
+  border-radius: var(--ax-r-card);
+  background: var(--ax-surface);
+  color: var(--ax-ink-2);
+  font-size: 13.5px;
+  line-height: 1.75;
+  text-align: center;
+}
+</style>

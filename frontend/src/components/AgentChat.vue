@@ -25,7 +25,7 @@
         type="button"
         class="agent-new-thread"
         :disabled="busy"
-        :title="busy ? '等这轮答完再开新对话' : '清空当前对话，重新开始'"
+        :title="busy ? '等这轮答完再开新对话' : '清空当前对话'"
         @click="startNewThread"
       >
         ＋ 新对话
@@ -69,7 +69,7 @@
     <!-- 对话流 -->
     <div v-if="viewMode === 'chat'" class="agent-flow">
       <div v-if="!turns.length" class="agent-empty">
-        <p>问它一句试试——它会自己去查库，不是只看这一篇：</p>
+        <p>试试这样问：</p>
         <div class="agent-quick">
           <button
             v-for="q in QUICK_PROMPTS"
@@ -306,6 +306,7 @@
               </div>
             </div>
             <button
+              v-if="hasDetails(turn)"
               type="button"
               class="agent-detail-toggle"
               :aria-expanded="expandedStats.has(turn.id) ? 'true' : 'false'"
@@ -356,7 +357,6 @@
         </template>
       </div>
 
-      <div v-if="busy" class="agent-bubble pending">{{ pendingText }}</div>
       <div v-if="error" class="agent-bubble err">{{ error }}</div>
     </div>
 
@@ -367,7 +367,7 @@
         ref="inputEl"
         v-model="input"
         rows="1"
-        placeholder="问它点什么…"
+        placeholder="输入问题…"
         :disabled="busy"
         @input="autoGrow"
         @keydown.enter.exact.prevent="submit"
@@ -382,12 +382,11 @@
             @click="toggleModels()"
           >
             {{ modelReady ? modelLabel : '未配置模型' }}
-            <span v-if="modelIsSceneOwn" class="agent-model-scene" title="这个板块单独指定的模型">本板块</span>
+            <span v-if="modelIsSceneOwn" class="agent-model-scene" title="仅本板块使用">本板块</span>
             <span class="agent-model-hint">▾</span>
           </button>
         <!-- ⭐ 只选模型：一个列表，点一下换；自定义配置在「设置」里 -->
-          <div v-if="modelOpen" class="agent-models">
-          <div class="agent-models-head">选择模型</div>
+          <div v-if="modelOpen" class="agent-models" role="listbox" aria-label="选择模型">
           <button
             v-for="item in modelChoices"
             :key="item.provider + ':' + item.model"
@@ -401,7 +400,7 @@
             <span v-if="item.active" class="agent-models-check">✓</span>
           </button>
           <button class="agent-models-more" type="button" @click="openSettingsFromPicker()">
-            更多设置（接口地址 / API Key / 强度）
+            更多设置
           </button>
         </div>
         </div>
@@ -509,6 +508,15 @@ const viewMode = ref('chat')
 function askQuick(q) {
   if (busy.value) return
   sendAgentStream(q, props.scope)
+}
+
+/** 详情折叠里真有内容才给入口：出处 / 剔除数 / 工具调用统计至少有一项。 */
+function hasDetails(turn) {
+  if (!turn) return false
+  const sources = Array.isArray(turn.sources) ? turn.sources.length : 0
+  const dropped = Array.isArray(turn.dropped) ? turn.dropped.length : 0
+  const calls = turn.usage && turn.usage.tool_calls ? Number(turn.usage.tool_calls) : 0
+  return Boolean(sources || dropped || calls)
 }
 
 /** 过程收起行：有工具步骤说「过程 N 步」；只有思考没有工具时说「思考过程」，不显示「0 步」。 */
@@ -633,17 +641,6 @@ const tierLabel = computed(() => {
 })
 
 
-
-const pendingText = computed(() => {
-  // 最后一条助手消息里已经有工具调用了，就把"正在干什么"说出来
-  const last = [...turns.value].reverse().find((t) => t.role === 'assistant')
-  const steps = last ? toolSteps(last) : []
-  if (!steps.length) return '正在想…'
-  const calls = steps.filter((s) => s.kind === 'tool_call')
-  const done = steps.filter((s) => s.kind === 'tool_result').length
-  if (calls.length > done) return `正在查：${calls[calls.length - 1].name}…`
-  return `正在整理（已查 ${done} 次）…`
-})
 
 function thinkingTail(turn) {
   const text = String(turn.thinking || '').trim()
@@ -1589,5 +1586,389 @@ function toggleStats(id) {
 
 .agent-revs-head button.agent-revs-copy:hover:not(:disabled) {
   background: #f8fafc;
+}
+</style>
+
+<style scoped>
+/* ============================================================================
+   电脑端精读页问答区：只在桌面右栏 .assist 内生效；手机端 .sheet 保持原样。
+   ============================================================================ */
+.dw .assist .agent-pane {
+  padding: 14px 12px 10px;
+  color: #34343D;
+}
+
+/* 对话 / 轨迹切换 */
+.dw .assist .agent-views {
+  gap: 2px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid #E7E5E1;
+}
+.dw .assist .agent-views button {
+  margin-right: 10px;
+  padding: 7px 4px;
+  font-size: 13px;
+  color: #777782;
+  border-bottom: 2px solid transparent;
+}
+.dw .assist .agent-views button.on {
+  color: #34343D;
+  border-bottom-color: #8B83C9;
+  font-weight: 600;
+}
+.dw .assist .agent-new-thread {
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  color: #777782;
+}
+.dw .assist .agent-new-thread:hover:not(:disabled) {
+  background: #E9E6F4;
+  color: #34343D;
+}
+.dw .assist .agent-new-thread:disabled {
+  color: #B5B5BF;
+}
+
+/* 空态：一张白卡 + 三颗轻胶囊 */
+.dw .assist .agent-flow {
+  gap: 18px;
+}
+.dw .assist .agent-flow > .agent-empty {
+  padding: 16px 14px;
+  border: 1px solid #E7E5E1;
+  border-radius: 14px;
+  background: #FFFFFF;
+  color: #777782;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.dw .assist .agent-empty p {
+  margin: 0 0 10px;
+}
+.dw .assist .agent-quick {
+  gap: 8px;
+  margin-top: 0;
+}
+.dw .assist .agent-quick button {
+  padding: 7px 12px;
+  border: 1px solid #E7E5E1;
+  border-radius: 999px;
+  background: #FBFAF8;
+  color: #34343D;
+  font-size: 13px;
+  line-height: 1.5;
+  transition: border-color 120ms ease, background 120ms ease, color 120ms ease;
+}
+.dw .assist .agent-quick button:hover {
+  border-color: #8B83C9;
+  background: #EEEBFA;
+  color: #655CA8;
+}
+
+/* 消息：用户问题浅紫气泡；回答白卡 15px / 1.8 */
+.dw .assist .agent-turn {
+  gap: 8px;
+}
+.dw .assist .agent-bubble.user {
+  align-self: flex-end;
+  max-width: 90%;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 12px 12px 4px 12px;
+  background: #EEEBFA;
+  color: #34343D;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.65;
+}
+.dw .assist .agent-bubble.answer {
+  padding: 14px 16px;
+  border: 1px solid #E7E5E1;
+  border-radius: 14px;
+  background: #FFFFFF;
+  color: #34343D;
+  font-size: 15px;
+  line-height: 1.8;
+  box-shadow: 0 1px 2px rgba(52, 52, 61, 0.03);
+}
+.dw .assist .agent-bubble.answer strong {
+  color: #2B2B34;
+  font-weight: 600;
+}
+.dw .assist .agent-bubble.err {
+  padding: 10px 12px;
+  border: 1px solid #F0D5D5;
+  border-radius: 12px;
+  background: #FDF7F7;
+  color: #9B2C2C;
+  font-size: 13px;
+}
+.dw .assist .agent-error {
+  gap: 10px;
+  padding: 11px 12px;
+  border: 1px solid #F0D5D5;
+  border-radius: 12px;
+  background: #FDF7F7;
+  color: #9B2C2C;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.dw .assist .agent-error button {
+  border-color: #E8C4C4;
+  border-radius: 999px;
+  font-size: 12px;
+  color: #9B2C2C;
+}
+.dw .assist .agent-error button:hover {
+  background: #F9EAEA;
+}
+
+/* 过程 / 轨迹：默认收起，展开后仍比答案弱一档 */
+.dw .assist .agent-trace-head {
+  align-self: flex-start;
+  padding: 2px 0;
+  font-size: 12.5px;
+  color: #655CA8;
+}
+.dw .assist .agent-trace-head:hover {
+  color: #766DB8;
+  text-decoration: underline;
+}
+.dw .assist .agent-process {
+  gap: 6px;
+  padding: 6px 0 6px 12px;
+  border-left: 2px solid #D9D5EA;
+  font-size: 12.5px;
+  color: #777782;
+}
+.dw .assist .agent-thinking {
+  color: #8E8E99;
+  line-height: 1.7;
+}
+.dw .assist .agent-live {
+  margin-top: 2px;
+  font-size: 12px;
+  color: #777782;
+}
+.dw .assist .agent-trace-list {
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: #777782;
+}
+.dw .assist .agent-trace-list code {
+  font-size: 12px;
+  color: #34343D;
+}
+.dw .assist .agent-step-ms {
+  font-size: 11.5px;
+  color: #9A9AA5;
+}
+.dw .assist .agent-trace-view {
+  gap: 12px;
+}
+.dw .assist .agent-trace-item {
+  padding: 12px 14px;
+  border: 1px solid #E7E5E1;
+  border-radius: 14px;
+  background: #FFFFFF;
+}
+.dw .assist .agent-trace-q {
+  margin-bottom: 6px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: #777782;
+}
+
+/* 元信息 / 提示 / 结构化结果 */
+.dw .assist .agent-meta {
+  gap: 10px;
+  font-size: 12px;
+  color: #777782;
+  opacity: 1;
+}
+.dw .assist .agent-detail-toggle {
+  align-self: flex-start;
+  padding: 1px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12.5px;
+  color: #777782;
+  cursor: pointer;
+}
+.dw .assist .agent-detail-toggle:hover {
+  color: #655CA8;
+}
+.dw .assist .agent-src {
+  gap: 10px;
+  font-size: 12px;
+  color: #777782;
+}
+.dw .assist .agent-usage {
+  font-size: 12px;
+  color: #777782;
+}
+.dw .assist .agent-notes {
+  gap: 6px;
+  font-size: 12px;
+}
+.dw .assist .agent-note-metric {
+  margin: 0;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #EEEBFA;
+  color: #655CA8;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.dw .assist .agent-note-warn {
+  font-size: 12px;
+  line-height: 1.65;
+  color: #777782;
+}
+.dw .assist .agent-result-card {
+  gap: 4px;
+  margin: 6px 0 2px;
+  padding: 8px 10px;
+  border: 1px solid #E7E5E1;
+  border-radius: 10px;
+  background: #FBFAF8;
+}
+.dw .assist .agent-result-chip {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #EEEBFA;
+  color: #655CA8;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.dw .assist .agent-result-line {
+  font-size: 12px;
+  line-height: 1.65;
+  color: #777782;
+}
+
+/* 输入区：白卡 + 14 圆角，模型按钮 10 圆角，发送键方形圆角 */
+.dw .assist .agent-composer {
+  gap: 8px;
+  padding: 10px 12px 9px;
+  border: 1px solid #E7E5E1;
+  border-radius: 14px;
+  background: #FFFFFF;
+  box-shadow: 0 1px 2px rgba(52, 52, 61, 0.04);
+}
+.dw .assist .agent-composer:focus-within {
+  border-color: #8B83C9;
+  box-shadow: 0 0 0 3px #EEEBFA;
+}
+.dw .assist .agent-composer textarea {
+  padding: 2px 2px 0;
+  font-size: 14px;
+  line-height: 1.65;
+  color: #34343D;
+}
+.dw .assist .agent-composer textarea::placeholder {
+  color: #9A9AA5;
+}
+.dw .assist .agent-composer-foot {
+  gap: 8px;
+  min-width: 0;
+}
+.dw .assist .agent-model-wrap {
+  min-width: 0;
+}
+.dw .assist .agent-model-btn {
+  padding: 5px 10px;
+  border: 1px solid #E7E5E1;
+  border-radius: 10px;
+  background: #FBFAF8;
+  color: #55555F;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.dw .assist .agent-model-btn:hover {
+  border-color: #8B83C9;
+  background: #EEEBFA;
+  color: #655CA8;
+}
+.dw .assist .agent-model-btn.warn {
+  border-color: #F0D9AE;
+  background: #FDF7E9;
+  color: #8A5202;
+}
+.dw .assist .agent-model-scene {
+  margin-left: 4px;
+  padding: 0 5px;
+  border-radius: 6px;
+  background: #EEEBFA;
+  color: #655CA8;
+  font-size: 11px;
+}
+/* 快捷键提示：桌面不再显示，避免挤占模型按钮（节点保留给手机端原样使用） */
+.dw .assist .agent-kbd-hint {
+  display: none;
+}
+.dw .assist .agent-send {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #F0EFEC;
+  color: #A5A5B0;
+  transition: background 140ms ease, color 140ms ease;
+}
+.dw .assist .agent-send.ready {
+  background: #655CA8;
+  color: #FFFFFF;
+}
+.dw .assist .agent-send.ready:hover {
+  background: #5A5199;
+  transform: none;
+}
+
+/* 模型下拉 */
+.dw .assist .agent-models {
+  left: 10px;
+  bottom: calc(100% + 8px);
+  width: 272px;
+  padding: 6px;
+  gap: 2px;
+  border: 1px solid #E7E5E1;
+  border-radius: 14px;
+  background: #FFFFFF;
+  box-shadow: 0 8px 24px rgba(52, 52, 61, 0.1);
+}
+.dw .assist .agent-models-item {
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  font-size: 13px;
+  color: #34343D;
+}
+.dw .assist .agent-models-item:hover {
+  background: #F7F6F3;
+}
+.dw .assist .agent-models-item.on {
+  background: #EEEBFA;
+  color: #655CA8;
+}
+.dw .assist .agent-models-provider {
+  font-size: 12px;
+  color: #777782;
+}
+.dw .assist .agent-models-check {
+  color: #655CA8;
+}
+.dw .assist .agent-models-more {
+  margin-top: 4px;
+  padding: 9px 10px 6px;
+  border-top: 1px solid #E7E5E1;
+  font-size: 12.5px;
+  color: #777782;
+}
+.dw .assist .agent-models-more:hover {
+  color: #655CA8;
 }
 </style>

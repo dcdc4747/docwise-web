@@ -19,6 +19,7 @@
         class="we-sel"
         :value="headingLevel"
         title="段落样式"
+        aria-label="段落样式"
         @change="setHeading(Number($event.target.value))"
       >
         <option :value="0">正文</option>
@@ -47,21 +48,33 @@
 
       <span class="we-sep" />
 
-      <button type="button" title="左对齐" @click="setAlign('left')">⬅</button>
-      <button type="button" title="居中" @click="setAlign('center')">↔</button>
-      <button type="button" title="右对齐" @click="setAlign('right')">➡</button>
+      <button type="button" title="左对齐" aria-label="左对齐" @click="setAlign('left')">
+        <svg class="we-ic" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 6h16M4 12h10M4 18h13" />
+        </svg>
+      </button>
+      <button type="button" title="居中" aria-label="居中" @click="setAlign('center')">
+        <svg class="we-ic" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 6h16M7 12h10M5.5 18h13" />
+        </svg>
+      </button>
+      <button type="button" title="右对齐" aria-label="右对齐" @click="setAlign('right')">
+        <svg class="we-ic" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 6h16M10 12h10M7 18h13" />
+        </svg>
+      </button>
 
       <span class="we-sep" />
 
       <!-- 插图 / 插表（2026-10-19）：图片读成 dataURL 保存进正文，不上传服务器 -->
-      <button type="button" title="插入图片（本地文件，不联网）" @click="pickImage">
+      <button type="button" title="插入图片（本地文件）" aria-label="插入图片" @click="pickImage">
         <svg class="we-ic" viewBox="0 0 24 24" aria-hidden="true">
           <rect x="3" y="4" width="18" height="16" rx="2" />
           <circle cx="8.5" cy="9" r="1.5" />
           <path d="m4 17 5-5 4 4 3-3 4 4" />
         </svg>
       </button>
-      <button type="button" title="插入表格（3×3 带表头）" @click="insertTable">▦</button>
+      <button type="button" title="插入表格（3×3）" aria-label="插入表格" @click="insertTable">▦</button>
       <template v-if="inTable">
         <button type="button" title="加一行" @click="tableCmd('addRowAfter')">＋行</button>
         <button type="button" title="加一列" @click="tableCmd('addColumnAfter')">＋列</button>
@@ -77,9 +90,9 @@
         @change="onImagePicked"
       />
 
-      <span class="we-sep" />
+      <span class="we-sep we-br" />
 
-      <label class="we-field" title="字体（作用于选区）">
+      <label class="we-field" title="字体">
         字体
         <select :value="currentFontFamily" @change="setFontFamily($event.target.value)">
           <option value="">默认</option>
@@ -90,11 +103,7 @@
       </label>
       <label class="we-field" title="正文字号">
         字号
-        <select
-          :value="currentFontSize"
-          title="选中一段后设为该字号（作用于选区）"
-          @change="setFontSize(Number($event.target.value))"
-        >
+        <select :value="currentFontSize" @change="setFontSize(Number($event.target.value))">
           <option v-for="size in FONT_SIZES" :key="size" :value="size">{{ size }}</option>
         </select>
       </label>
@@ -678,74 +687,85 @@ defineExpose({
 </script>
 
 <style scoped>
-/* 插图（2026-10-19）：最宽不溢出页面，居中 */
-.we :deep(img) {
-  max-width: 100%;
-  height: auto;
-  display: block;
-  margin: 8px auto;
-  border-radius: 6px;
-}
-/* 表格：细边框 + 表头浅灰，跟 Word 观感接近 */
-.we :deep(table) {
-  border-collapse: collapse;
-  width: 100%;
-  margin: 10px 0;
-}
-.we :deep(th),
-.we :deep(td) {
-  border: 1px solid var(--line);
-  padding: 6px 8px;
-  vertical-align: top;
-}
-.we :deep(th) {
-  background: #f5f6f9;
-  font-weight: 600;
-  text-align: left;
-}
-/* 隐藏原生文件框（用工具栏按钮触发） */
-.we-file {
-  display: none;
-}
-
+/* ============================================================================
+   写作编辑器 · 视觉升级（对话4/4）
+   - 仅本组件 scoped；颜色优先继承写作页 .wr 上的 --wr-*，独立使用时退回规范值
+   - 规范：背景 #F7F6F3 / 纸面 #FFFFFF / 强调 #8B83C9 / 浅紫 #EEEBFA
+          正文 #34343D / 次级 #777782 / 边框 #E7E5E1
+          圆角：按钮 10 / 卡片 14 / 输入 9 · 阴影很轻
+   - 不改：ProseMirror 结构、扩展、快捷键、工具栏命令、pageStyle 的 CSS 变量契约
+   ============================================================================ */
 .we {
+  --we-bg: var(--wr-bg, #F7F6F3);
+  --we-surface: var(--wr-surface, #FFFFFF);
+  --we-accent: var(--wr-accent, #8B83C9);
+  --we-accent-ink: var(--wr-accent-ink, #6A61AE);
+  --we-accent-soft: var(--wr-accent-soft, #EEEBFA);
+  --we-accent-line: var(--wr-accent-line, #D6CFF1);
+  --we-ink: var(--wr-ink, #34343D);
+  --we-ink-2: var(--wr-ink-2, #777782);
+  --we-line: var(--wr-line, #E7E5E1);
+  --we-line-soft: var(--wr-line-soft, #EFEDE9);
+  --we-r-btn: 10px;
+  --we-r-sheet: 14px;
+  --we-shadow-sheet: 0 1px 2px rgba(52, 52, 61, 0.04), 0 8px 24px rgba(52, 52, 61, 0.04);
+
   display: flex;
   flex-direction: column;
   min-height: 0;
+  min-width: 0;
   flex: 1 1 auto;
 }
+
+/* ---------------- 工具栏：扁平化，去掉每个按钮的描边 ---------------- */
 .we-bar {
   display: flex;
   align-items: center;
-  gap: 4px;
   flex-wrap: wrap;
-  /* 工具条高度不能被纸面挤压；独立层叠上下文压在正文纸面之上，杜绝下半截被纸面边缘盖掉 */
+  gap: 4px;
+  row-gap: 6px;
   flex: 0 0 auto;
   position: relative;
   z-index: 3;
-  padding: 6px 10px;
-  border-bottom: 1px solid var(--line, #e6e8ee);
-  background: #fafbfd;
+  min-width: 0;
+  padding: 8px 14px;
+  background: var(--we-surface);
+  border-bottom: 1px solid var(--we-line);
 }
 .we-bar button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 6px;
   line-height: 1;
-  min-width: 28px;
-  height: 26px;
-  border: 1px solid #e6e8ee;
-  background: #fff;
-  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: var(--we-r-btn);
   font: inherit;
-  font-size: 13px;
-  color: #3d4657;
+  font-size: 13.5px;
+  color: var(--we-ink);
   cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease,
+    box-shadow 120ms ease;
+}
+.we-bar button:hover { background: #F4F2EE; }
+.we-bar button:focus-visible {
+  outline: 2px solid var(--we-accent-line);
+  outline-offset: 1px;
+}
+.we-bar button.on {
+  background: var(--we-accent-soft);
+  color: var(--we-accent-ink);
+  box-shadow: inset 0 0 0 1px var(--we-accent-line);
 }
 .we-bar .we-ic {
-  width: 15px;
-  height: 15px;
+  width: 16px;
+  height: 16px;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.8;
@@ -753,56 +773,83 @@ defineExpose({
   stroke-linejoin: round;
   display: block;
 }
-.we-bar button:hover { background: #eef1f6; }
-.we-bar button.on { background: #e8eeff; border-color: #c7d5ff; color: #2b4bd0; }
-.we-sel, .we-field select {
-  height: 26px;
-  border: 1px solid var(--line, #e6e8ee);
-  border-radius: 6px;
+/* 段落样式下拉：比其它 select 更重一档，充当工具条的“主控件” */
+.we-sel {
+  min-width: 78px;
+  font-weight: 600;
+  font-size: 13px;
+}
+.we-sel,
+.we-field select {
+  height: 30px;
+  padding: 0 6px;
+  border: 1px solid var(--we-line);
+  border-radius: 9px;
   background: #fff;
+  color: var(--we-ink);
   font: inherit;
-  font-size: 12px;
-  padding: 0 4px;
+  font-size: 12.5px;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+.we-sel:hover,
+.we-field select:hover { border-color: #D6D2CA; }
+.we-sel:focus-visible,
+.we-field select:focus-visible {
+  outline: none;
+  border-color: var(--we-accent);
+  box-shadow: 0 0 0 3px rgba(139, 131, 201, 0.18);
 }
 .we-field {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: #6b7280;
+  color: var(--we-ink-2);
+  white-space: nowrap;
 }
 .we-sep {
+  flex: 0 0 auto;
   width: 1px;
   height: 18px;
-  background: var(--line, #e6e8ee);
   margin: 0 4px;
+  background: var(--we-line);
 }
+/* 隐藏原生文件框（用工具栏按钮触发） */
+.we-file { display: none; }
 
-/* 纸张观感：A4 宽度 + 页边距，像稿子而不是输入框 */
+/* ---------------- 纸面：暖色画布 + 白纸卡片 ---------------- */
 .we-page {
   flex: 1 1 auto;
   min-height: 0;
   position: relative;
   z-index: 0;
   overflow: auto;
-  padding: 28px 0 60px;
-  background: #f3f4f7;
+  padding: 20px 20px 48px;
+  background: var(--we-bg);
+  scrollbar-width: thin;
 }
-.we-loading { padding: 40px; color: #8a92a4; font-size: 13px; }
-.we-content { max-width: 760px; margin: 0 auto; }
+.we-loading { padding: 40px; color: var(--we-ink-2); font-size: 13px; }
+.we-content {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+}
 :deep(.we-prose) {
-  min-height: 60vh;
-  background: #fff;
-  padding: 56px 64px 80px;
-  border: 1px solid #e6e8ee;
-  border-radius: 4px;
-  box-shadow: 0 2px 10px rgba(17, 24, 39, 0.04);
+  min-height: 62vh;
+  background: var(--we-surface);
+  padding: 44px 60px 64px;
+  border: 1px solid var(--we-line);
+  border-radius: var(--we-r-sheet);
+  box-shadow: var(--we-shadow-sheet);
   outline: none;
-  font-family: var(--serif, 'Source Han Serif SC', 'Songti SC', Georgia, serif);
+  font-family: var(--serif, 'Source Han Serif SC', 'Songti SC', 'Noto Serif SC', Georgia, serif);
   font-size: var(--we-font-size, 16px);
   line-height: var(--we-line-height, 1.8);
-  color: #1f2430;
+  color: var(--we-ink);
+  caret-color: var(--we-accent);
+  overflow-wrap: break-word;
 }
+:deep(.we-prose > :first-child) { margin-top: 0; }
 :deep(.we-prose p) {
   margin: 0 0 var(--we-para-gap, 10px);
   text-indent: var(--we-indent, 0);
@@ -810,30 +857,88 @@ defineExpose({
 :deep(.we-prose h1),
 :deep(.we-prose h2),
 :deep(.we-prose h3) {
-  margin: calc(var(--we-para-gap, 10px) + 8px) 0 8px;
+  margin: calc(var(--we-para-gap, 10px) + 14px) 0 10px;
   line-height: 1.35;
   font-weight: 700;
+  color: #2C2C36;
+  letter-spacing: -0.01em;
   text-indent: 0;
 }
-:deep(.we-prose h1) { font-size: calc(var(--we-font-size, 16px) * 1.7); }
-:deep(.we-prose h2) { font-size: calc(var(--we-font-size, 16px) * 1.35); }
+:deep(.we-prose h1) { font-size: calc(var(--we-font-size, 16px) * 1.6); }
+:deep(.we-prose h2) { font-size: calc(var(--we-font-size, 16px) * 1.3); }
 :deep(.we-prose h3) { font-size: calc(var(--we-font-size, 16px) * 1.15); }
 :deep(.we-prose blockquote) {
   margin: 0 0 var(--we-para-gap, 10px);
-  padding: 4px 0 4px 14px;
-  border-left: 3px solid #d7dce6;
-  color: #4b5563;
+  padding: 8px 14px;
+  border-left: 3px solid var(--we-accent);
+  border-radius: 0 8px 8px 0;
+  background: #FAF9FD;
+  color: #5B5B68;
 }
 :deep(.we-prose ul),
 :deep(.we-prose ol) {
   margin: 0 0 var(--we-para-gap, 10px);
   padding-left: 1.6em;
 }
+:deep(.we-prose li p) { margin: 0; }
+:deep(.we-prose hr) {
+  border: 0;
+  border-top: 1px solid var(--we-line);
+  margin: 20px 0;
+}
+:deep(.we-prose a) { color: var(--we-accent-ink); }
+:deep(.we-prose ::selection) { background: #E4DFF8; }
+
+/* 插图（最宽不溢出纸面，居中） */
+:deep(.we-prose img) {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: 12px auto;
+  border-radius: 10px;
+}
+/* 表格：细边框 + 表头暖灰；表格自身可横向滚动，窄屏不顶出纸面 */
+:deep(.we-prose table) {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+  width: 100%;
+  margin: 12px 0;
+}
+:deep(.we-prose th),
+:deep(.we-prose td) {
+  border: 1px solid var(--we-line);
+  padding: 8px 10px;
+  vertical-align: top;
+  min-width: 72px;
+}
+:deep(.we-prose th) {
+  background: #F7F6F3;
+  font-weight: 600;
+  text-align: left;
+}
 :deep(.we-prose p.is-editor-empty:first-child::before) {
-  content: '正文由你来写……（用工具栏设标题；从素材卡插入的引文是 [1] 这样的编号）';
+  content: '正文由你来写……';
   float: left;
   height: 0;
-  color: #aab1c0;
+  color: #A6A4B0;
   pointer-events: none;
+}
+
+/* ---------------- 工具栏分组：桌面端固定两行 ---------------- */
+@media (min-width: 1024px) {
+  .we-sep.we-br {
+    flex: 0 0 100%;
+    width: 100%;
+    height: 1px;
+    margin: 2px 0 0;
+    background: var(--we-line-soft);
+  }
+}
+
+/* ---------------- 桌面响应式 ---------------- */
+@media (max-width: 1279px) {
+  :deep(.we-prose) { padding: 40px 44px 56px; }
 }
 </style>

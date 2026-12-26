@@ -37,9 +37,9 @@ defineEmits(['toggle', 'select'])
  * `tip` 是收起态 tooltip 的全文 —— 展开态看得到名字，收起了才需要它说清"点了会怎样"。
  */
 const ACTIONS = [
-  { key: 'read', label: '读懂', tip: '读懂 · 读文献、存素材', icon: 'book' },
-  { key: 'write', label: '写作', tip: '写作 · 攒稿、插引文', icon: 'pen' },
-  { key: 'check', label: '校对', tip: '校对 · 检稿、出报告', icon: 'check-search' },
+  { key: 'read', label: '读懂', tip: '读懂', icon: 'book' },
+  { key: 'write', label: '写作', tip: '写作', icon: 'pen' },
+  { key: 'check', label: '校对', tip: '校对', icon: 'check-search' },
 ]
 
 /**
@@ -54,20 +54,20 @@ const ACTIONS = [
  * ⚠️ 「待读」是**智能集合**（已保存的搜索），不是手建的集合 —— 形态 §4.1 第 2 条。
  */
 const LIBRARY_ITEMS = [
-  { key: 'lib-all', label: '全部文献', tip: '全部文献 · 我读过什么', icon: 'layers' },
-  { key: 'lib-collections', label: '集合', tip: '集合 · 按项目/主题分组（一篇可进多个）', icon: 'folder' },
-  { key: 'lib-tags', label: '标签', tip: '标签 · 主题 / 方法 / 状态', icon: 'tag' },
-  { key: 'lib-todo', label: '待读', tip: '待读 · 智能集合（规则：状态 = 待读）', icon: 'filter' },
-  { key: 'lib-unfiled', label: '未归类', tip: '未归类 · 还没放进任何集合的文献', icon: 'filter' },
-  { key: 'lib-materials', label: '素材', tip: '素材 · 从文献里取出的证据', icon: 'bookmark' },
+  { key: 'lib-all', label: '全部文献', tip: '全部文献', icon: 'layers' },
+  { key: 'lib-collections', label: '集合', tip: '集合', icon: 'folder' },
+  { key: 'lib-tags', label: '标签', tip: '标签', icon: 'tag' },
+  { key: 'lib-todo', label: '待读', tip: '待读', icon: 'filter' },
+  { key: 'lib-unfiled', label: '未归类', tip: '未归类', icon: 'filter' },
+  { key: 'lib-materials', label: '素材', tip: '素材', icon: 'bookmark' },
   // 回收站（2026-10-18）：删除先落这里，不是直接没了
-  { key: 'lib-trash', label: '回收站', tip: '回收站 · 删掉的文献，随时能恢复', icon: 'trash' },
+  { key: 'lib-trash', label: '回收站', tip: '回收站', icon: 'trash' },
 ]
 
 /** 底部两条（形态 v2 §1.2 布局图里在分隔线下面、账号区上面）。 */
 const FOOT_ITEMS = [
-  { key: 'memory', label: '记忆', tip: '记忆 · 可看可删可下钻', icon: 'gear' },
-  { key: 'process', label: '处理过程', tip: '处理过程 · 它做了什么', icon: 'listcheck' },
+  { key: 'memory', label: '记忆', tip: '记忆', icon: 'gear' },
+  { key: 'process', label: '处理过程', tip: '处理过程', icon: 'listcheck' },
 ]
 </script>
 
@@ -155,3 +155,151 @@ const FOOT_ITEMS = [
     </div>
   </div>
 </template>
+
+<style scoped>
+/* 左栏 · 视觉升级（对话4/4）：只改呈现，不改两段式结构、收起态与选中逻辑。
+   侧栏底色落在 App.vue 的 <aside class="rail"> 上，用 :global 只覆盖底色/描边/文字色；
+   展开/收起宽度与 padding 仍由全局规则控制。 */
+:global(.dw .dw-layout > aside.rail) {
+  background: #F0EFEC;
+  color: #34343D;
+  border-right: 1px solid #E7E5E1;
+}
+
+.rail-main {
+  --ax-bg: #F0EFEC;
+  --ax-surface: #FFFFFF;
+  --ax-accent: #8B83C9;
+  --ax-accent-ink: #5E569E;
+  --ax-accent-soft: #EEEBFA;
+  --ax-accent-line: #D6CFF1;
+  --ax-ink: #34343D;
+  --ax-ink-2: #777782;
+  --ax-line: #E7E5E1;
+  --ax-line-soft: #E4E1DB;
+
+  color: var(--ax-ink);
+  scrollbar-color: #D8D4CE transparent;
+}
+
+.rail-main .rail-head {
+  gap: 8px;
+  padding: 4px 4px 12px;
+}
+.rail-main .rail-brand {
+  color: var(--ax-ink);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+.rail-main .rail-brand span {
+  margin-top: 2px;
+  color: var(--ax-ink-2);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.rail-main .rail-toggle {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--ax-line);
+  border-radius: 10px;
+  background: var(--ax-surface);
+  color: var(--ax-ink-2);
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+.rail-main .rail-toggle:hover {
+  color: var(--ax-accent-ink);
+  border-color: var(--ax-accent-line);
+  background: var(--ax-accent-soft);
+}
+.rail-main .rail-toggle:focus-visible,
+.rail-main .rail-item:focus-visible,
+.rail-main :deep(.rail-account:focus-visible) {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--ax-bg), 0 0 0 4px var(--ax-accent);
+}
+
+.rail-main .rail-sec { padding: 4px 0; }
+.rail-main .rail-sec-t {
+  padding: 10px 8px 4px;
+  color: #8A8992;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.rail-main .rail-item {
+  gap: 10px;
+  margin-bottom: 2px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  color: #4C4C57;
+  font-size: 14px;
+  line-height: 1.4;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.rail-main .rail-item:hover { background: var(--ax-line-soft); color: var(--ax-ink); }
+.rail-main .rail-item.on {
+  background: var(--ax-accent-soft);
+  color: var(--ax-accent-ink);
+  font-weight: 600;
+}
+.rail-main .rail-item.on:hover { background: #E4DFF7; color: var(--ax-accent-ink); }
+.rail-main .rail-item.on::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 3px;
+  height: 18px;
+  border-radius: 0 3px 3px 0;
+  background: var(--ax-accent);
+  transform: translateY(-50%);
+}
+.rail-main .rail-item .ic { flex: 0 0 auto; }
+
+.rail-main .rail-foot { padding-top: 8px; }
+.rail-main .rail-div { height: 1px; margin: 8px 6px; background: var(--ax-line); }
+.rail-main .rail-sw {
+  gap: 8px;
+  padding: 8px 10px;
+  color: var(--ax-ink-2);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.rail-main .rail-sw .ic { color: var(--ax-accent); }
+
+/* 账号区（RailAccount 子组件）：与导航项同一套浅色 hover / 选中态 */
+.rail-main :deep(.rail-account) {
+  gap: 10px;
+  margin-top: 4px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  color: #4C4C57;
+  font-size: 14px;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.rail-main :deep(.rail-account:hover) { background: var(--ax-line-soft); color: var(--ax-ink); }
+.rail-main :deep(.rail-account.on) { background: var(--ax-accent-soft); color: var(--ax-accent-ink); font-weight: 600; }
+.rail-main :deep(.rail-av) {
+  width: 24px;
+  height: 24px;
+  background: #E4E0F5;
+  color: var(--ax-accent-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+.rail-main :deep(.rail-account.on .rail-av) { background: var(--ax-accent); color: #fff; }
+.rail-main :deep(.rail-account .rail-arrow) { color: #9A99A2; opacity: 0.8; }
+
+/* 收起态 tooltip：暖墨色，不用深蓝 */
+.dw .rail-main .rail-item:hover::after,
+.dw .rail-main .rail-item:focus-visible::after {
+  background: var(--ax-ink);
+  color: #fff;
+  border-radius: 10px;
+  box-shadow: 0 6px 18px rgba(52, 52, 61, 0.16);
+}
+</style>

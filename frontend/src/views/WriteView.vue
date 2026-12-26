@@ -12,7 +12,7 @@
       </div>
 
       <div class="menu-wrap">
-        <button class="btn ghost sm" @click.stop="toggleMenu('wrDrafts')">
+        <button class="btn ghost sm" :title="currentDraft ? currentDraft.title : '还没有草稿'" @click.stop="toggleMenu('wrDrafts')">
           {{ currentDraft ? currentDraft.title : '还没有草稿' }} ▾
         </button>
         <div class="menu" :class="{ open: openMenu === 'wrDrafts' }">
@@ -52,18 +52,20 @@
         保存
       </button>
       <button class="btn ghost sm wr-check-toggle" @click="openCheckDrawer">校对检查</button>
-      <button
-        class="btn ghost sm wr-export"
-        type="button"
-        :disabled="!currentDraft || exporting"
-        :title="currentDraft ? '把这篇稿子导出成文件' : '先起一份稿'"
-        @click="toggleExportMenu"
-      >
-        {{ exporting ? '导出中…' : '导出 ▾' }}
-      </button>
-      <div v-if="exportMenuOpen" class="wr-exportmenu" role="menu">
-        <button type="button" @click="exportDraft('md')">Markdown（.md）</button>
-        <button type="button" @click="exportDraft('docx')">Word（.docx）</button>
+      <div class="menu-wrap wr-export-wrap">
+        <button
+          class="btn ghost sm wr-export"
+          type="button"
+          :disabled="!currentDraft || exporting"
+          :title="currentDraft ? undefined : '先起一份稿'"
+          @click="toggleExportMenu"
+        >
+          {{ exporting ? '导出中…' : '导出 ▾' }}
+        </button>
+        <div v-if="exportMenuOpen" class="wr-exportmenu" role="menu">
+          <button type="button" @click="exportDraft('md')">Markdown（.md）</button>
+          <button type="button" @click="exportDraft('docx')">Word（.docx）</button>
+        </div>
       </div>
       <button class="btn ghost sm wr-helper-toggle" @click="helperOpen = !helperOpen">助手</button>
     </div>
@@ -97,8 +99,7 @@
             <span class="wr-muted">{{ t.note }}</span>
           </button>
           <p class="wr-muted">
-            选模板不会动正文：选完正文区上方会出现一条提示条，点「写入骨架」才把章节标题和写作提示写进去
-            （只写结构、不写正文——正文你自己填）。
+            选模板不会动正文；点「写入骨架」才写入结构。
           </p>
         </div>
 
@@ -106,7 +107,6 @@
         <div v-if="!currentDraft" class="wr-start">
           <EmptyState
             title="先起一份稿"
-            description="写作不依赖读懂——没有素材也能直接写；正文一个字都由你自己写。"
             action-text="空白文字"
             @action="startBlank"
           >
@@ -118,7 +118,7 @@
           </EmptyState>
 
           <p v-if="draftsError" class="wr-muted">
-            草稿列表没取到：{{ draftsError }}——{{ draftsError.includes('404') ? '后端写作接口还没上线时会这样。' : '可以重试。' }}
+            草稿列表没取到：{{ draftsError }}
           </p>
         </div>
 
@@ -158,7 +158,7 @@
             <button class="btn ghost sm" @click="cancelTemplatePick">取消</button>
             <span class="spacer" />
             <span class="wr-muted wr-tplbar-tip">
-              {{ pickedTemplate.sections.length }} 节 · 只写标题，正文你来填
+              {{ pickedTemplate.sections.length }} 节 · 仅写标题
               <template v-if="pickedTemplate.style">· 参考文献：{{ pickedTemplate.style }}</template>
             </span>
           </div>
@@ -174,7 +174,7 @@
 
           <div v-else class="wr-preview">
             <p v-if="!previewBlocks.length" class="wr-muted">
-              正文还是空的——写点东西，或者在左边的素材卡上点「插入引文」。
+              正文还是空的
             </p>
             <template v-for="(blk, i) in previewBlocks" :key="'blk' + i">
               <component :is="'h' + Math.min(blk.level || 2, 3)" v-if="blk.kind === 'heading'" class="wr-pv-h">
@@ -201,7 +201,7 @@
             <span class="spacer" />
             <!-- 2026-10-19 取消"不代写"红线后的口径：模板只写结构、AI 写入走可撤销的通道，
                  两条路都不偷偷存库——所以这里说的是"谁说了算"，不再宣称"一个字都不写"。 -->
-            <span class="wr-muted">模板骨架与 AI 写入都可撤销；存不存由你按「保存」决定。</span>
+            <span class="wr-muted">模板骨架与 AI 写入可撤销；保存需手动。</span>
           </div>
         </template>
       </main>
@@ -263,9 +263,6 @@
                诚实提示与出口**并存**才是对的：说清为什么空，同时照样给出路。 -->
           <template v-if="materialsError">
             <HonestNote :text="`素材取不到：${materialsError}`" />
-            <p class="wr-muted">
-              素材接口还没上线时就会这样——写稿不受影响，下面的写作区照常可以写。
-            </p>
             <button class="btn sm" @click="loadMaterials">重试</button>
           </template>
 
@@ -275,9 +272,7 @@
           <EmptyState
             v-if="!materials.length"
             :title="materialsError ? '素材暂时取不到' : '还没有素材卡'"
-            :description="materialsError
-              ? '接口恢复后这里会列出你的素材卡；写稿不受影响，也可以直接开始写。'
-              : '素材卡是你在阅读文献时存下来的证据快照——记着「第 X 页 · 哪一句」。'"
+            :description="materialsError ? '接口恢复后会列在这里；写稿不受影响。' : ''"
             action-text="去读懂一篇"
             @action="goRead"
           >
@@ -286,7 +281,7 @@
 
           <template v-else>
             <p v-if="!shownMaterials.length" class="wr-muted">
-              这组来源筛选下没有素材——把上面的「全部来源」调回来就有了。
+              该来源下没有素材，切回「全部来源」即可。
             </p>
             <!-- ⭐ 素材卡**只有一种形态**（卡② 的 `MaterialCard.vue`，素材库页与这里共用）：
                  出处芯片、三态（正常 / 源文献已删 / 软删）、空白压平都归它，
@@ -339,9 +334,8 @@
             </ol>
             <HonestNote
               v-else
-              text="正文里还没有标题行——用 # 写一行标题，提纲就会自动列在这里。"
+              text="正文里还没有标题行（用 # 写标题）"
             />
-            <p class="wr-muted">提纲跟着正文的标题走，不另存一份，也不替你生成。</p>
           </div>
 
           <!-- 引用：每条 [n] 都能点回原文 -->
@@ -386,10 +380,13 @@
               </div>
             </div>
 
-            <p class="wr-muted">
-              出处只有一种写法：「第 X 页 ·「这一句的开头…」」——不写第几段
-              （段号在没见过的期刊上只有五六成准，不准的段号比没有更糟）。
-            </p>
+            <details class="wr-more">
+              <summary>出处格式：只写第 X 页，不写段号</summary>
+              <p>
+                出处只有一种写法：「第 X 页 ·「这一句的开头…」」——不写第几段
+                （段号在没见过的期刊上只有五六成准，不准的段号比没有更糟）。
+              </p>
+            </details>
 
             <!-- ==================== 参考文献（契约 N31） ====================
                  ⭐ 以前这里只有 [n] 的引文列表，**出不了参考文献表**：后端早就支持
@@ -413,10 +410,7 @@
                 </button>
               </div>
 
-              <p v-if="!citations.length" class="wr-muted">
-                还没有引文——上面插一条，这里就会按选中文档样式生成参考文献表。
-              </p>
-              <p v-else-if="bibLoading" class="wr-muted">正在按 {{ bibStyle }} 排版…</p>
+              <p v-if="bibLoading" class="wr-muted">正在按 {{ bibStyle }} 排版…</p>
               <HonestNote v-else-if="bibError" :text="`参考文献没生成：${bibError}`" />
               <ol v-else class="wr-biblio-list">
                 <li v-for="(entry, index) in bibEntries" :key="index">{{ entry }}</li>
@@ -426,9 +420,6 @@
                 v-if="bibSkipped.length"
                 :text="`有 ${bibSkipped.length} 条没排进去：${bibSkipped.join('；')}`"
               />
-              <p class="wr-muted">
-                引用条目按所选期刊格式排版；缺作者或年份信息的条目会如实标出来。
-              </p>
             </div>
           </div>
 
@@ -444,11 +435,10 @@
             </ol>
             <HonestNote
               v-else
-              text="本次会话还没有动作记录（保存正文、插入引文会记在这里）。"
+              text="本次会话还没有动作记录"
             />
             <p class="wr-muted">
-              这里只记「本次会话做过什么」；要跨会话回滚，看旁边的「版本」页签
-              （保存过的每一版都在那儿，保留最近 50 版）。
+              只记本次会话；跨会话回滚见「版本」页签（保留最近 50 版）。
             </p>
           </div>
 
@@ -463,7 +453,7 @@
             </div>
             <HonestNote v-if="versionsError" :text="`版本取不到：${versionsError}`" />
             <p v-if="!versionsLoading && !versions.length" class="wr-muted">
-              还没有版本——保存过一次正文之后，这里会记下每一版（保留最近 50 版）。
+              还没有版本——保存正文后自动留档
             </p>
             <ul v-else class="wr-verlist">
               <li v-for="item in versions" :key="item.id">
@@ -511,10 +501,6 @@
       </div>
 
       <div class="wr-checkbody">
-        <p class="wr-muted">
-          检查只看不改：每一条都指得出出处，改不改由你定。
-        </p>
-
         <div class="wr-checkrun">
           <button
             class="btn primary sm"
@@ -550,7 +536,7 @@
               </button>
             </li>
           </ul>
-          <p v-else class="wr-muted">还没跑过检查——点上面「跑一次检查」，历史会留在这里。</p>
+          <p v-else class="wr-muted">还没跑过检查</p>
         </div>
 
         <div v-if="checkStep" class="wr-checkstep">
@@ -559,7 +545,7 @@
         </div>
         <HonestNote
           v-if="checkStep && (checkStep.unknownLang || checkStep.unknownStyle)"
-          text="判不出语言或引用格式时，「该引未引」这一类检查会跳过，不乱下结论。"
+          text="判不出语言或引用格式时，「该引未引」检查会跳过。"
         />
 
         <!-- ⭐ 筛子账：把"为什么只报这么少"摆出来（宁可少报，要让人看得见为什么少） -->
@@ -578,13 +564,12 @@
                CSV 一行一条 finding，方便进表格（说明文字只进 Markdown，混进数据行这表就废了）。
                ⚠️ 没有报告时**没有这颗按钮**（它整段就在 `v-if="checkReport"` 里）。 -->
           <div class="wr-checkexport">
-            <button class="btn ghost sm" data-format="md" @click="exportReport('md')">
+            <button class="btn ghost sm" data-format="md" title="含筛子账" @click="exportReport('md')">
               导出 Markdown
             </button>
-            <button class="btn ghost sm" data-format="csv" @click="exportReport('csv')">
+            <button class="btn ghost sm" data-format="csv" title="一行一条" @click="exportReport('csv')">
               导出 CSV
             </button>
-            <span class="wr-muted">Markdown 带筛子账；CSV 一行一条</span>
           </div>
           <HonestNote v-if="exportError" :text="`导出没成：${exportError}`" />
 
@@ -605,7 +590,7 @@
               <p class="wr-checkrule">判据：{{ item.rule_ref }}</p>
 
               <div v-if="item.suggest" class="wr-checksuggest">
-                <span class="wr-checksuggest-t">建议引这一条：</span>
+                <span class="wr-checksuggest-t">建议引用</span>
                 <CiteChip
                   :cites="{
                     source_name: suggestedSource(item),
@@ -1254,7 +1239,7 @@ async function copyBibliography() {
     await navigator.clipboard.writeText(bibText.value)
     showToast(`已复制 ${bibEntries.value.length} 条参考文献`)
   } catch {
-    showToast('复制没成功（浏览器不给剪贴板权限）——可以自己选中文本复制')
+    showToast('复制没成功（浏览器未授予剪贴板权限）')
   }
 }
 
@@ -1453,8 +1438,8 @@ async function onDraftChangedByAi() {
   }
   showToast(
     ok
-      ? 'AI 已改版式——不满意可点上方提示条「撤销这次改动」，或从「版本」页签回滚'
-      : 'AI 改了版式，但当前有未保存的字；先保存，再看这一页',
+      ? 'AI 已改版式，可撤销或到「版本」回滚'
+      : 'AI 改了版式，但当前有未保存的字；先保存再看',
   )
 }
 
@@ -1684,7 +1669,7 @@ async function startOutline() {
   helperTab.value = 'outline'
   pane.value = 'doc'
   const draft = await create({ title: '未命名草稿', templateId: 'outline' })
-  if (draft) showToast('已按「大纲」起稿——在正文里用 # 写标题，右边「提纲」会跟着长出来')
+  if (draft) showToast('已按「大纲」起稿')
   return draft
 }
 
@@ -1706,7 +1691,7 @@ async function onTemplateFile(event) {
   if (!file) return
   const name = file.name || '未命名模板'
   if (!TEXT_TEMPLATE_RE.test(name)) {
-    showToast(`这个格式还读不了：${name}——本期只读 .md / .txt 文本模板（先把模板存成文本再传）`)
+    showToast(`这个格式还读不了：${name}——只读 .md / .txt`)
     return
   }
   try {
@@ -1716,7 +1701,7 @@ async function onTemplateFile(event) {
       templateId: uploadTemplateId(name),
       seed: text,
     })
-    showToast(`已按你的模板「${name}」起稿——模板内容来自你的文件，未经模型`)
+    showToast(`已按你的模板「${name}」起稿（未调用模型）`)
   } catch (err) {
     showToast(`读不了这个文件：${err?.message || '原因不明'}`)
   }
@@ -1781,7 +1766,7 @@ function writeSkeleton() {
   templatePick.value = ''
   logEvent(`按模板「${template.name}」写入骨架（${template.sections.length} 节）`)
   showToast(
-    `已写入「${template.name}」骨架：只有章节标题与写作提示，正文你来填`,
+    `已写入「${template.name}」骨架（仅标题）`,
     { label: '撤销', run: () => revertSkeleton(before) },
     WRITE_UNDO_MS,
   )
@@ -1895,7 +1880,7 @@ async function applyVersion(item) {
   }
   versionPreview.value = null
   // 标题也一起回来（W7）：后端 restore 会写回快照里的标题，说明白比让人自己发现好
-  showToast(`已回滚到 ${formatStamp(item.created_at)} 那一版（正文与标题都回到当时）`)
+  showToast(`已回滚到 ${formatStamp(item.created_at)} 那一版（含标题）`)
 }
 
 // ============================================================ 引用区动作
@@ -1949,75 +1934,631 @@ async function focusOutline(item) {
 </script>
 
 <style scoped>
-.wr-exportmenu {
-  position: absolute;
-  top: 42px;
-  right: 96px;
-  z-index: 40;
-  min-width: 168px;
+/* ============================================================================
+   写作页 · 视觉升级（对话4/4）—— 仅本组件 scoped，不改 style.css / upgrade.css
+   规范：背景 #F7F6F3 · 内容 #FFFFFF · 侧栏 #F0EFEC · 强调 #8B83C9 · 浅紫 #EEEBFA
+        正文 #34343D · 次级 #777782 · 边框 #E7E5E1
+        圆角：按钮 10 / 卡片 14 / 大区 18 / 输入 9 · 阴影很轻
+        UI 14 / 次级 12–13 / 标题 22–26
+   ⚠️ 不给 .wr-helper / .wr-doc / .wr-switch 写基础 display：
+      三栏折叠、1024–1099 抽屉、<1024 三档互斥全靠全局与 upgrade.css 的 display 规则。
+   ⚠️ .wr-top 保持 ≥52px 高：upgrade.css 的 .wr-check { top: 52px } 依赖它。
+   ============================================================================ */
+.wr {
+  --wr-bg: #F7F6F3;
+  --wr-surface: #FFFFFF;
+  --wr-side: #F0EFEC;
+  --wr-accent: #8B83C9;
+  --wr-accent-ink: #6A61AE;
+  --wr-accent-soft: #EEEBFA;
+  --wr-accent-line: #D6CFF1;
+  --wr-ink: #34343D;
+  --wr-ink-2: #777782;
+  --wr-line: #E7E5E1;
+  --wr-line-soft: #EFEDE9;
+  --wr-r-btn: 10px;
+  --wr-r-card: 14px;
+  --wr-r-lg: 18px;
+  --wr-r-input: 9px;
+  --wr-shadow-1: 0 1px 2px rgba(52, 52, 61, 0.04);
+  --wr-shadow-2: 0 6px 20px rgba(52, 52, 61, 0.06);
+  --wr-shadow-3: 0 10px 28px rgba(52, 52, 61, 0.10);
+  color: var(--wr-ink);
+}
+
+/* ---------------- 顶栏 ---------------- */
+.wr .wr-top {
+  position: relative;
+  gap: 8px;
+  min-height: 52px;
+  padding: 10px 20px;
+  background: var(--wr-surface);
+  border-bottom: 1px solid var(--wr-line);
+}
+.wr .wr-top .btn.sm {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: var(--wr-r-btn);
+  border-color: var(--wr-line);
+  background: var(--wr-surface);
+  color: var(--wr-ink);
+  font-size: 13px;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
+}
+.wr .wr-top .btn.sm:hover { background: #F4F2EE; border-color: #DBD7D0; }
+.wr .wr-top .btn.primary {
+  background: var(--wr-accent);
+  border-color: var(--wr-accent);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(139, 131, 201, 0.35);
+}
+.wr .wr-top .btn.primary:hover { background: #7E75C1; border-color: #7E75C1; }
+.wr .wr-top .btn.ghost { border-color: transparent; color: var(--wr-ink-2); }
+.wr .wr-top .btn.ghost:hover { background: #F1EFF9; color: var(--wr-accent-ink); }
+.wr .wr-top .wr-check-toggle { margin-left: 0; }
+
+/* 草稿选择按钮：长标题省略号截断，避免把顶栏撑出横向溢出 */
+.wr .wr-top .menu-wrap { min-width: 0; max-width: 100%; }
+.wr .wr-top .wr-switch + .menu-wrap > .btn {
+  display: inline-block;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 30px;
+  text-align: left;
+}
+.wr .wr-top .chip {
+  display: inline-block;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--wr-accent-soft);
+  color: var(--wr-accent-ink);
+  font-size: 12px;
+  line-height: 1.4;
+}
+/* 保存状态：前置状态点，颜色只做提示 */
+.wr .wr-top .wr-save {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--wr-ink-2);
+  white-space: nowrap;
+}
+.wr .wr-top .wr-save::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #B9B7C2;
+  flex: 0 0 auto;
+}
+.wr .wr-top .wr-save.st-dirty { color: #9A6B1F; }
+.wr .wr-top .wr-save.st-dirty::before { background: #D9A441; }
+.wr .wr-top .wr-save.st-error { color: #B4534B; }
+.wr .wr-top .wr-save.st-error::before { background: #C25E5E; }
+.wr .wr-top .wr-save.st-saving::before { background: var(--wr-accent); }
+.wr .wr-top .wr-save.st-saved::before { background: #6FA88A; }
+
+/* 顶栏下拉（草稿列表 / 新建菜单）：圆角 14 + 轻阴影 */
+.wr.wr .wr-top .menu-wrap .menu {
+  top: 40px;
   padding: 6px;
-  background: #fff;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+  border: 1px solid var(--wr-line);
+  border-radius: var(--wr-r-card);
+  background: var(--wr-surface);
+  box-shadow: var(--wr-shadow-3);
+}
+.wr .wr-top .menu-wrap .menu button {
+  padding: 8px 10px;
+  border-radius: var(--wr-r-input);
+  font-size: 13px;
+  color: var(--wr-ink);
+}
+.wr .wr-top .menu-wrap .menu button:hover { background: #F4F2EE; }
+
+/* 导出菜单：锚在 .wr-export-wrap 上，随顶栏换行不漂移 */
+.wr .wr-export-wrap { position: relative; }
+.wr .wr-exportmenu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 60;
+  min-width: 176px;
+  padding: 6px;
+  background: var(--wr-surface);
+  border: 1px solid var(--wr-line);
+  border-radius: var(--wr-r-card);
+  box-shadow: var(--wr-shadow-3);
   display: grid;
   gap: 2px;
 }
-.wr-exportmenu button {
+.wr .wr-exportmenu button {
   border: 0;
   background: transparent;
   font: inherit;
   font-size: 13px;
+  color: var(--wr-ink);
   text-align: left;
   padding: 8px 10px;
-  border-radius: 6px;
+  border-radius: var(--wr-r-input);
   cursor: pointer;
 }
-.wr-exportmenu button:hover { background: #f1f3f7; }
+.wr .wr-exportmenu button:hover { background: #F4F2EE; }
 
-/* ============================================================ 模板骨架（2026-10-19 取消"不代写"红线）
-   只在本组件里生效：提示条与"第三个模板卡片"是写作页独有的两小块，
-   不值得为它们动 `src/style.css`（那份是全站共用的，改动波及面大）。
+/* ---------------- 写作列：暖色画布 ---------------- */
+.wr .wr-doc { background: var(--wr-bg); }
 
-   ⚠️ `.wr-tpl-item` 与 `style.css` 里的 `.dw .wr-tpl-item` **观感必须一致**：
-   拆成两个类名只是为了迁就 `tests/write-view.test.js` 里那条
-   「面板里正好 2 个 `.wr-tpl-item`」的老断言（那份用例不在本期可改范围）。
-   改一边就要改另一边；等那条断言改成 3 个，这里整段可以删掉。 */
-.wr-tplbar {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  padding: var(--sp-2) var(--sp-5);
-  font-size: var(--fs-meta);
-  color: var(--ink);
-  background: var(--surface-2);
-  border-bottom: 1px solid var(--line-soft);
+/* 文档头：标题 22px + 轻量分段开关 */
+.wr .wr-doc-head {
+  gap: 12px;
+  padding: 12px 20px 8px;
+  border-bottom: 0;
+  background: transparent;
 }
-.wr-tplbar-text {
-  color: var(--ink);
+.wr .wr-title {
+  padding: 4px 0;
+  font-size: 22px;
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  color: var(--wr-ink);
+  border-bottom: 1px solid transparent;
 }
-.wr-tplbar-tip {
-  margin: 0;
+.wr .wr-title::placeholder { color: #A6A4B0; }
+.wr .wr-title:focus { border-bottom-color: var(--wr-accent-line); }
+.wr .wr-mode {
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--wr-line);
+  border-radius: var(--wr-r-btn);
+  background: var(--wr-surface);
+}
+.wr .wr-mode span {
+  padding: 5px 14px;
+  border-right: 0;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--wr-ink-2);
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.wr .wr-mode span:hover { color: var(--wr-ink); }
+.wr .wr-mode span.on {
+  background: var(--wr-accent-soft);
+  color: var(--wr-accent-ink);
+  font-weight: 600;
 }
 
-.wr-tpl-item {
+/* AI 改版式提示条（FormatChangeNote 根节点）：冷蓝 → 浅紫条 */
+.wr .wr-doc .fmt-note {
+  margin: 0 16px 8px;
+  padding: 8px 12px;
+  background: var(--wr-accent-soft);
+  border: 1px solid var(--wr-accent-line);
+  border-radius: var(--wr-r-card);
+  color: #3F3A58;
+  font-size: 12.5px;
+}
+.wr .wr-doc .fmt-note .btn.sm {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--wr-r-input);
+  font-size: 12.5px;
+}
+
+/* ---------------- 模板面板：卡片 + 两列网格 + 自身可滚 ---------------- */
+.wr .wr-tpl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 10px 16px 4px;
+  padding: 16px;
+  max-height: min(50vh, 440px);
+  overflow: auto;
+  background: var(--wr-surface);
+  border: 1px solid var(--wr-line);
+  border-radius: var(--wr-r-lg);
+  box-shadow: var(--wr-shadow-2);
+}
+.wr .wr-tpl-head { grid-column: 1 / -1; margin-bottom: 0; }
+.wr .wr-tpl-head strong { font-size: 15px; color: var(--wr-ink); }
+.wr .wr-tpl > .wr-muted {
+  grid-column: 1 / -1;
+  margin: 2px 0 0;
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--wr-ink-2);
+}
+.wr .wr-tpl-item {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   width: 100%;
+  margin-bottom: 0;
+  padding: 12px 14px;
   text-align: left;
   font: inherit;
-  padding: var(--sp-3);
-  margin-bottom: var(--sp-2);
   cursor: pointer;
-  background: var(--surface-2);
-  border: 1px solid var(--line);
-  border-radius: var(--r-sm);
+  background: #FBFAF8;
+  border: 1px solid var(--wr-line);
+  border-radius: var(--wr-r-card);
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease,
+    box-shadow 120ms ease;
 }
-.wr-tpl-item:hover {
-  border-color: var(--accent);
+.wr .wr-tpl-item:hover {
+  border-color: var(--wr-accent);
+  background: var(--wr-accent-soft);
+  box-shadow: 0 1px 2px rgba(139, 131, 201, 0.14);
 }
-.wr-tpl-item .wr-muted {
+.wr .wr-tpl-item strong { font-size: 14px; color: var(--wr-ink); }
+.wr .wr-tpl-item .wr-muted {
   margin: 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--wr-ink-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ---------------- 模板骨架提示条：浅紫卡片，可换行 ---------------- */
+.wr .wr-tplbar {
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 16px 0;
+  padding: 10px 12px 10px 14px;
+  font-size: 13px;
+  color: #3F3A58;
+  background: var(--wr-accent-soft);
+  border: 1px solid var(--wr-accent-line);
+  border-radius: var(--wr-r-card);
+}
+.wr .wr-tplbar-text { font-weight: 600; color: #3F3A58; }
+.wr .wr-tplbar-tip { margin: 0; font-size: 12px; color: #6C6788; }
+.wr .wr-tplbar .btn.sm {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: var(--wr-r-input);
+  font-size: 12.5px;
+  border-color: var(--wr-accent-line);
+  background: var(--wr-surface);
+  color: var(--wr-accent-ink);
+}
+.wr .wr-tplbar .btn.sm:not(.ghost) {
+  background: var(--wr-accent);
+  border-color: var(--wr-accent);
+  color: #fff;
+  font-weight: 600;
+}
+.wr .wr-tplbar .btn.ghost { background: transparent; border-color: transparent; color: #6C6788; }
+
+/* ---------------- 页脚 ---------------- */
+.wr .wr-doc-foot {
+  flex-wrap: wrap;
+  row-gap: 2px;
+  padding: 10px 20px;
+  border-top: 1px solid var(--wr-line-soft);
+  background: transparent;
+  font-size: 12.5px;
+  color: var(--wr-ink-2);
+}
+.wr .wr-doc-foot .wr-muted { margin: 0; font-size: 12px; color: var(--wr-ink-2); }
+
+/* ---------------- 预览：与编辑态同一张白纸 ---------------- */
+.wr .wr-preview {
+  flex: 1 1 auto;
+  width: min(760px, calc(100% - 40px));
+  margin: 8px auto 24px;
+  padding: 44px 60px 64px;
+  overflow: auto;
+  background: var(--wr-surface);
+  border: 1px solid var(--wr-line);
+  border-radius: var(--wr-r-card);
+  box-shadow: var(--wr-shadow-2);
+  font-family: var(--serif, 'Source Han Serif SC', 'Songti SC', 'Noto Serif SC', Georgia, serif);
+  font-size: 16px;
+  line-height: 1.8;
+  color: var(--wr-ink);
+  overflow-wrap: break-word;
+}
+.wr .wr-preview .wr-pv-h {
+  margin: 22px 0 10px;
+  font-size: 22px;
+  line-height: 1.35;
+  color: #2C2C36;
+}
+.wr .wr-preview .wr-pv-h:first-child { margin-top: 0; }
+.wr .wr-preview .wr-pv-p {
+  margin: 0 0 10px;
+  font-size: 16px;
+  line-height: 1.8;
+  color: var(--wr-ink);
+}
+.wr .wr-preview .wr-muted { margin: 0; font-size: 13px; color: var(--wr-ink-2); }
+
+/* ---------------- 空态 / 起稿入口 ---------------- */
+.wr .wr-start {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 24px 20px;
+}
+.wr .wr-start .empty {
+  max-width: 620px;
+  margin: 28px auto 0;
+  padding: 36px 32px 32px;
+  gap: 10px;
+  background: var(--wr-surface);
+  border: 1px solid var(--wr-line);
+  border-radius: var(--wr-r-lg);
+  box-shadow: var(--wr-shadow-2);
+}
+.wr .wr-start :deep(.empty-title) {
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--wr-ink);
+}
+.wr .wr-start :deep(.empty-desc) { font-size: 14px; line-height: 1.7; color: var(--wr-ink-2); }
+.wr .wr-start :deep(.empty-ops) { margin-top: 6px; }
+.wr .wr-start :deep(.empty-action) {
+  height: 40px;
+  padding: 0 22px;
+  border-radius: var(--wr-r-btn);
+  background: var(--wr-accent);
+  border-color: var(--wr-accent);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+}
+.wr .wr-start :deep(.empty-action:hover) { background: #7E75C1; border-color: #7E75C1; }
+.wr .wr-start-grid { justify-content: center; gap: 10px; margin-top: 16px; }
+.wr .wr-start-grid .btn {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: var(--wr-r-btn);
+  background: var(--wr-surface);
+  border-color: var(--wr-line);
+  color: var(--wr-ink);
+  font-size: 13px;
+}
+.wr .wr-start-grid .btn:hover {
+  border-color: var(--wr-accent);
+  background: var(--wr-accent-soft);
+  color: var(--wr-accent-ink);
+}
+
+/* ---------------- 助手侧栏：#F0EFEC ---------------- */
+.wr .wr-helper { background: var(--wr-side); }
+@media (min-width: 1024px) {
+  .wr .wr-helper { border-left: 1px solid var(--wr-line); }
+}
+.wr :deep(.wr-helper .tabs) {
+  gap: 2px;
+  padding: 10px 10px 0;
+  background: var(--wr-side);
+  border-bottom: 1px solid var(--wr-line);
+}
+.wr :deep(.wr-helper .tabs > button) {
+  padding: 8px 8px 9px;
+  border-radius: 8px 8px 0 0;
+  font-size: 13px;
+  color: var(--wr-ink-2);
+}
+.wr :deep(.wr-helper .tabs > button:hover) { color: var(--wr-ink); }
+.wr :deep(.wr-helper .tabs > button.on) {
+  color: var(--wr-accent-ink);
+  border-bottom-color: var(--wr-accent);
+  font-weight: 600;
+}
+.wr :deep(.wr-helper-body) { padding: 14px 14px 18px; }
+.wr .wr-colhead {
+  padding: 12px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--wr-ink-2);
+  border-bottom: 1px solid var(--wr-line);
+}
+.wr .wr-muted { font-size: 12.5px; line-height: 1.7; color: var(--wr-ink-2); }
+.wr .wr-select {
+  height: 30px;
+  max-width: 170px;
+  padding: 0 8px;
+  font-size: 12.5px;
+  color: var(--wr-ink);
+  background: var(--wr-surface);
+  border: 1px solid var(--wr-line);
+  border-radius: var(--wr-r-input);
+}
+
+/* 长说明折叠（出处格式） */
+.wr .wr-more {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: var(--wr-ink-2);
+}
+.wr .wr-more summary {
+  cursor: pointer;
+  font-size: 12px;
+  line-height: 1.6;
+  list-style: none;
+}
+.wr .wr-more summary::-webkit-details-marker { display: none; }
+.wr .wr-more summary::before {
+  content: '＋';
+  display: inline-block;
+  width: 14px;
+  color: #9A97A6;
+}
+.wr .wr-more[open] summary::before { content: '－'; }
+.wr .wr-more p {
+  margin: 6px 0 0;
+  padding: 8px 10px;
+  background: #FBFAF8;
+  border: 1px solid var(--wr-line);
+  border-radius: var(--wr-r-input);
+  line-height: 1.65;
+  color: var(--wr-ink-2);
+}
+
+/* 素材槽位与操作按钮 */
+.wr .wr-matslot { margin-bottom: 14px; }
+.wr .wr-helper :deep(.mat-card) {
+  background: var(--wr-surface);
+  border: 1px solid var(--wr-line);
+  border-radius: var(--wr-r-card);
+  box-shadow: var(--wr-shadow-1);
+}
+/* 窄栏里的出处芯片：允许内部换行，绝不顶出卡片右缘 */
+.wr .wr-helper :deep(.cite-stack) { min-width: 0; max-width: 100%; }
+.wr .wr-helper :deep(.cite-chip) {
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
+  border-radius: var(--wr-r-input);
+  background: var(--wr-accent-soft);
+  border-color: var(--wr-accent-line);
+  color: var(--wr-accent-ink);
+}
+.wr .wr-helper :deep(.cite-chip .cite-src),
+.wr .wr-helper :deep(.cite-chip .cite-page),
+.wr .wr-helper :deep(.cite-chip .cite-quote) {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}
+.wr .wr-matslot-ops { gap: 6px; margin-top: 8px; }
+.wr .wr-matslot-ops .btn {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: var(--wr-r-input);
+  border-color: var(--wr-line);
+  background: var(--wr-surface);
+  color: var(--wr-ink);
+  font-size: 12.5px;
+}
+.wr .wr-matslot-ops .btn:not(.ghost) {
+  background: var(--wr-accent-soft);
+  border-color: var(--wr-accent-line);
+  color: var(--wr-accent-ink);
+  font-weight: 600;
+}
+.wr .wr-matslot-ops .btn.ghost { background: transparent; border-color: transparent; color: var(--wr-ink-2); }
+.wr .wr-matundo { border-radius: var(--wr-r-card); border-color: var(--wr-accent-line); background: #FBFAF8; }
+
+/* 侧栏空态弱化（素材为空 / 取不到时） */
+.wr :deep(.wr-helper-body .empty) { padding: 20px 8px; gap: 8px; }
+.wr :deep(.wr-helper-body .empty-title) { font-size: 15px; color: var(--wr-ink); }
+.wr :deep(.wr-helper-body .empty-desc) { font-size: 13px; line-height: 1.7; color: var(--wr-ink-2); }
+
+/* 提纲 / 引用 / 过程 / 参考文献 */
+.wr .wr-outline button {
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--wr-ink);
+}
+.wr .wr-outline button:hover { background: var(--wr-surface); }
+.wr .wr-cite { gap: 10px; padding: 10px 0; border-bottom-color: var(--wr-line); }
+.wr .wr-log li { padding: 8px 0; border-bottom-color: var(--wr-line); font-size: 12.5px; line-height: 1.65; }
+.wr .wr-biblio { border-top: 1px dashed var(--wr-line); }
+.wr .wr-biblio-style { border-color: var(--wr-line); border-radius: var(--wr-r-input); }
+.wr .wr-confirm { background: #FBF3F2; border-color: #E3B4B0; border-radius: var(--wr-r-card); }
+.wr .wr-versions { gap: 10px; }
+
+/* ---------------- 校对抽屉 ---------------- */
+.wr .wr-checkmask { background: rgba(52, 52, 61, 0.30); }
+.wr .wr-check {
+  background: var(--wr-surface);
+  border-left: 1px solid var(--wr-line);
+  box-shadow: -12px 0 32px rgba(52, 52, 61, 0.12);
+}
+.wr .wr-checkhead {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--wr-line);
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--wr-ink);
+}
+.wr .wr-checkbody { padding: 16px 18px 28px; }
+.wr .wr-check .btn.sm { height: 32px; padding: 0 12px; border-radius: var(--wr-r-btn); font-size: 13px; }
+.wr .wr-check .btn.primary { background: var(--wr-accent); border-color: var(--wr-accent); }
+.wr .wr-checkkind {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--wr-accent-soft);
+  color: var(--wr-accent-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+.wr .wr-checkitem {
+  margin-top: 10px;
+  padding: 12px 14px;
+  background: #FBFAF8;
+  border: 1px solid var(--wr-line);
+  border-radius: var(--wr-r-card);
+}
+.wr .wr-checkquote {
+  padding-left: 10px;
+  border-left: 3px solid var(--wr-accent);
+  font-size: 14px;
+  line-height: 1.75;
+  color: var(--wr-ink);
+}
+.wr .wr-checkhist-list button {
+  padding: 8px 12px;
+  border-color: var(--wr-line);
+  border-radius: var(--wr-r-input);
+  font-size: 13px;
+  color: var(--wr-ink);
+}
+.wr .wr-checkhist-list button:hover { border-color: var(--wr-accent-line); background: var(--wr-accent-soft); }
+.wr .wr-checkexport { gap: 8px; }
+
+/* 分隔条：悬停/拖拽用浅紫强调 */
+.wr .wr-split-helper i { background: var(--wr-line); }
+.wr .wr-split-helper:hover::before,
+.wr .wr-split-helper.dragging::before { background: var(--wr-accent); }
+
+/* ---------------- 响应式 ---------------- */
+@media (max-width: 1279px) {
+  .wr .wr-top { gap: 6px; padding: 10px 16px; }
+  .wr .wr-top .wr-switch + .menu-wrap > .btn { max-width: 150px; }
+  .wr .wr-top .chip { max-width: 120px; }
+  .wr .wr-doc-head { padding: 10px 16px 6px; }
+  .wr .wr-title { font-size: 20px; }
+  .wr .wr-doc-foot { padding: 8px 16px; }
+  .wr .wr-tpl { margin: 8px 12px 4px; }
+  .wr .wr-tplbar { margin: 8px 12px 0; }
+  .wr .wr-preview { width: calc(100% - 28px); padding: 36px 44px 52px; }
+}
+
+@media (min-width: 1024px) and (max-width: 1099px) {
+  .wr .wr-top { gap: 4px; padding: 10px 12px; }
+  .wr .wr-top .btn.sm { padding: 0 9px; }
+  .wr .wr-top .wr-switch + .menu-wrap > .btn { max-width: 110px; }
+  .wr .wr-top .chip { max-width: 96px; }
 }
 </style>

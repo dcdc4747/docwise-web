@@ -41,13 +41,13 @@
         <div class="tiny">
           {{
             selectedLang === 'zh'
-              ? '上传后自动抽取文字并生成导读；完成后可读原文、导读与术语表'
-              : '上传后自动开始翻译；完成后可读双语稿、导读与术语表'
+              ? '自动抽取文字并生成导读'
+              : '自动翻译，生成双语稿与导读'
           }}
         </div>
-        <div class="drop-hint">支持电子版 PDF 与扫描件（扫描件走本地 OCR，文字可能有错别字）；耗时取决于页数与档位</div>
+        <div class="drop-hint">支持电子版与扫描件（扫描件 OCR 可能有错字）</div>
         <div v-if="uploading" class="drop-hint">正在上传…</div>
-        <div v-if="uploadError" class="drop-hint" style="color: var(--danger)">{{ uploadError }}</div>
+        <div v-if="uploadError" class="drop-hint drop-error">{{ uploadError }}</div>
       </div>
 
       <div>
@@ -64,29 +64,21 @@
         </div>
 
         <template v-if="selectedLang !== 'zh'">
-          <div class="tier-label" style="margin-top: 16px">翻译档位</div>
+          <div class="tier-label tier-gap">翻译档位</div>
           <div class="seg">
             <span
               v-for="tier in tierOptions"
               :key="tier.value"
               :class="{ on: selectedTier === tier.value }"
+              :title="tier.note"
               @click="selectedTier = tier.value"
             >
               {{ tier.label }}
             </span>
           </div>
-          <div class="tier-note">
-            档位影响速度与质量，请在上传前选择<br />
-            快：最快，先看个大概<br />
-            中：版式更稳，适合正式阅读<br />
-            精档（多一道审校的那一档）还没做，做出来再放出来<br />
-            耗时取决于页数与档位（不承诺秒数）
-          </div>
+          <div class="tier-note">精档（多一道审校的那一档）还没做</div>
         </template>
-        <div v-else class="tier-note">
-          中文文献不翻译：直接抽文字层进理解层（导读 / 术语 / 带出处的问答）。<br />
-          耗时取决于页数（不承诺秒数）
-        </div>
+        <div v-else class="tier-note">中文文献不翻译，直接生成导读、术语与带出处的问答</div>
       </div>
     </div>
 
@@ -113,16 +105,16 @@
       <button class="btn ghost sm" @click="dismissBanner(completedBannerTask)">关闭</button>
     </div>
 
-    <div v-if="historyError" class="card" style="margin-bottom: 14px; color: var(--danger)">
+    <div v-if="historyError" class="card lib-error-card">
       历史任务加载失败：{{ historyError }}
-      <button class="btn sm" style="margin-left: 10px" @click="loadTasksAndSync">重试</button>
+      <button class="btn sm lib-retry" @click="loadTasksAndSync">重试</button>
     </div>
 
     <!-- 真空态：一份文献都没有。**说清"下面就能传" + 给去"读懂"的出口**。
          ⚠️ 只在「没加筛选」时出现：筛空了由筛选条里的 EmptyState（带清除筛选出口）说一次，
          这里再说一遍「还没有文献」会让同一屏出现两个空态、还谎称库是空的。 -->
     <div v-else-if="libraryEmpty && !hasFilters" class="card muted">
-      还没有文献 —— 下面拖一份 PDF 进来就行；想看示例导读，去「读懂」页。
+      还没有文献，拖一份 PDF 到这里即可
       <button class="btn ghost sm lib-go-read" @click="goReadHome">去读懂 →</button>
     </div>
 
@@ -130,10 +122,10 @@
          这里再出一张卡就是同一屏两个空态（返工 P2）。库里有文献但筛空 → 本卡不出。 -->
     <div v-else-if="!taskCards.length && !(hasFilters && libraryTotal > 0)" class="card muted">
       <template v-if="activeTasks.length && !hasFilters">
-        目前只有进行中的文献——翻译完成后会出现在这里，进度看上面那条。
+        目前只有进行中的文献，完成后会出现在这里。
       </template>
       <template v-else>
-        这个筛选下没有可读的文献——上面点「清除筛选」回到全部。
+        这个筛选下没有可读的文献，请清除筛选。
       </template>
     </div>
 
@@ -160,8 +152,8 @@
             :disabled="taskActionBusy || (card.task.collection_ids || []).length > 1"
             :title="
               (card.task.collection_ids || []).length > 1
-                ? '这篇同时在多个集合里，改归属请去「集合」页'
-                : '把这篇归到一个集合（也可以放回未归类）'
+                ? '多个集合中，改归属请去「集合」页'
+                : undefined
             "
             @change="assignCollection(card.task, $event.target.value)"
           >
@@ -180,7 +172,7 @@
             :key="name"
             type="button"
             class="lib-tag-chip"
-            :title="`点掉标签「${name}」`"
+            title="移除标签"
             :disabled="taskActionBusy"
             @click="removeTag(card.task, name)"
           >
@@ -246,10 +238,8 @@
     </datalist>
 
     <div class="footline">
-      <span v-if="taskActionError" style="color: var(--danger)">{{ taskActionError }}</span>
-      <span v-if="tagError" style="color: var(--danger)">{{ tagError }}</span>
-      <span class="spacer" />
-      <span>docwise · 学术文献理解智能体</span>
+      <span v-if="taskActionError">{{ taskActionError }}</span>
+      <span v-if="tagError">{{ tagError }}</span>
     </div>
   </div>
 </template>
@@ -334,7 +324,7 @@ const countsText = computed(() => {
 
 /** 筛选条没画出来的条件（`unfiled`），在这里补一句人话。 */
 const extraFilterText = computed(() => {
-  if (activeTaskQuery.value?.unfiled) return '当前只看「未归类」——还没放进任何集合的文献。'
+  if (activeTaskQuery.value?.unfiled) return '只看「未归类」'
   return ''
 })
 
@@ -470,3 +460,568 @@ async function assignCollection(task, value) {
   }
 }
 </script>
+
+<style scoped>
+/* 保留窄屏原有颜色 / 间距（与原行内样式等价），不做响应式改造 */
+.dw .lib-wrap .drop-error,
+.dw .lib-wrap .lib-error-card,
+.dw .lib-wrap .footline {
+  color: var(--danger);
+}
+
+.dw .lib-wrap .lib-retry {
+  margin-left: 10px;
+}
+
+.dw .lib-wrap .tier-gap {
+  margin-top: 16px;
+}
+
+/* 仅桌面宽屏（≥1100px）：窄屏沿用既有样式，不做改动 */
+@media (min-width: 1100px) {
+  :global(.dw-main:has(.lib-wrap)) {
+    background: #F7F6F3;
+  }
+
+  .dw .lib-wrap {
+    --lib-accent: #8B83C9;
+    --lib-accent-ink: #655DB0;
+    --lib-soft: #EEEBFA;
+    --lib-ink: #34343D;
+    --lib-muted: #777782;
+    --lib-line: #E7E5E1;
+    --lib-shadow: 0 1px 2px rgba(52, 52, 61, 0.04), 0 6px 16px rgba(52, 52, 61, 0.04);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 24px 24px 40px;
+    background: #F7F6F3;
+    color: var(--lib-ink);
+  }
+
+  .dw .lib-wrap > * {
+    margin-top: 0;
+    margin-bottom: 0;
+  }
+
+  .dw .lib-wrap .title-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin: 0;
+  }
+
+  .dw .lib-wrap .title-row h2 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+    color: var(--lib-ink);
+  }
+
+  .dw .lib-wrap .title-row .btn {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  .dw .lib-wrap .btn {
+    padding: 7px 14px;
+    border: 1px solid var(--lib-line);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--lib-ink);
+    font: inherit;
+    font-size: 14px;
+    line-height: 1.4;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+
+  .dw .lib-wrap .btn:hover {
+    border-color: #D3CEEB;
+    background: #FBFAF8;
+  }
+
+  .dw .lib-wrap .btn.primary {
+    background: var(--lib-accent);
+    border-color: var(--lib-accent);
+    color: #fff;
+  }
+
+  .dw .lib-wrap .btn.primary:hover {
+    background: #7D75BE;
+    border-color: #7D75BE;
+  }
+
+  .dw .lib-wrap .btn.ghost {
+    background: transparent;
+    border-color: transparent;
+    color: var(--lib-muted);
+  }
+
+  .dw .lib-wrap .btn.ghost:hover {
+    background: #F0EFEC;
+    color: var(--lib-ink);
+  }
+
+  .dw .lib-wrap .btn.sm {
+    padding: 5px 10px;
+    font-size: 13px;
+  }
+
+  .dw .lib-wrap .btn.danger {
+    background: #C0564F;
+    border-color: #C0564F;
+    color: #fff;
+  }
+
+  .dw .lib-wrap .btn:focus-visible {
+    outline: 2px solid var(--lib-accent);
+    outline-offset: 2px;
+  }
+
+  .dw .lib-wrap .card {
+    padding: 20px;
+    border: 1px solid var(--lib-line);
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: var(--lib-shadow);
+  }
+
+  .dw .lib-wrap .upload-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(260px, 1fr);
+    align-items: start;
+    gap: 20px;
+    padding: 20px;
+  }
+
+  .dw .lib-wrap .drop {
+    padding: 30px 16px;
+    border: 1.5px dashed #D6D2CC;
+    border-radius: 12px;
+    background: #FAF9F7;
+    color: var(--lib-muted);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+
+  .dw .lib-wrap .drop:hover {
+    border-color: #B9B1E6;
+    background: #F7F5FC;
+  }
+
+  .dw .lib-wrap .drop-over {
+    border-color: var(--lib-accent);
+    background: var(--lib-soft);
+  }
+
+  .dw .lib-wrap .drop .big {
+    margin-bottom: 4px;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--lib-ink);
+  }
+
+  .dw .lib-wrap .drop .tiny {
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--lib-muted);
+  }
+
+  .dw .lib-wrap .drop-hint {
+    margin-top: 6px;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--lib-muted);
+  }
+
+  .dw .lib-wrap .drop-error {
+    color: #B5473F;
+  }
+
+  .dw .lib-wrap .tier-label {
+    margin-bottom: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--lib-ink);
+  }
+
+  .dw .lib-wrap .tier-gap {
+    margin-top: 16px;
+  }
+
+  .dw .lib-wrap .seg {
+    display: flex;
+    width: fit-content;
+    max-width: 100%;
+    overflow: hidden;
+    border: 1px solid var(--lib-line);
+    border-radius: 10px;
+    background: #fff;
+  }
+
+  .dw .lib-wrap .seg span {
+    padding: 7px 14px;
+    border-right: 1px solid var(--lib-line);
+    font-size: 13px;
+    color: var(--lib-muted);
+    white-space: nowrap;
+  }
+
+  .dw .lib-wrap .seg span:last-child {
+    border-right: 0;
+  }
+
+  .dw .lib-wrap .seg span:hover {
+    background: #F7F6F3;
+    color: var(--lib-ink);
+  }
+
+  .dw .lib-wrap .seg span.on {
+    background: var(--lib-soft);
+    color: var(--lib-accent-ink);
+    font-weight: 600;
+  }
+
+  .dw .lib-wrap .tier-note {
+    margin-top: 10px;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--lib-muted);
+  }
+
+  .dw .lib-wrap .running {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+  }
+
+  .dw .lib-wrap .running .name {
+    min-width: 0;
+    max-width: 34%;
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .dw .lib-wrap .running .name:hover {
+    color: var(--lib-accent-ink);
+  }
+
+  .dw .lib-wrap .running .tiny,
+  .dw .lib-wrap .running .queue {
+    font-size: 12px;
+    color: var(--lib-muted);
+    white-space: nowrap;
+  }
+
+  .dw .lib-wrap .running .bar {
+    flex: 1;
+    height: 6px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: #F0EFEC;
+  }
+
+  .dw .lib-wrap .running .bar > i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--lib-accent);
+  }
+
+  .dw .lib-wrap .running .bar.striped > i {
+    background-image: none;
+  }
+
+  .dw .lib-wrap .taskbar-ok {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    padding: 12px 16px;
+    border-color: #CFE3D6;
+    background: #F4F9F5;
+  }
+
+  .dw .lib-wrap .taskbar-ok .ok-text {
+    color: #15803D;
+    font-weight: 600;
+  }
+
+  .dw .lib-wrap .taskbar-ok .spacer {
+    display: none;
+  }
+
+  .dw .lib-wrap .taskbar-ok .tiny {
+    flex: 1 1 160px;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 12px;
+    color: var(--lib-muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .dw .lib-wrap .lib-error-card {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 10px;
+    padding: 12px 16px;
+    border-color: #F0D5D2;
+    background: #FDF6F5;
+    color: #B5473F;
+    font-size: 13px;
+  }
+
+  .dw .lib-wrap .lib-error-card .btn {
+    margin-left: auto;
+  }
+
+  .dw .lib-wrap .card.muted {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 10px;
+    padding: 14px 16px;
+    border: 1px dashed #DDDAD4;
+    background: #FAF9F7;
+    box-shadow: none;
+    color: var(--lib-muted);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  .dw .lib-wrap .card.muted .lib-go-read {
+    margin-left: auto;
+  }
+
+  .dw .lib-wrap .lib-extra-filter {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 10px;
+    margin: 0;
+    color: var(--lib-muted);
+    font-size: 13px;
+  }
+
+  .dw .lib-wrap .lib-extra-filter .btn {
+    margin-left: auto;
+  }
+
+  .dw .lib-wrap .grid3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .dw .lib-wrap .paper-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 18px;
+    background: #fff;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .dw .lib-wrap .paper-card:hover {
+    border-color: #D5CFEE;
+    box-shadow: 0 4px 14px rgba(52, 52, 61, 0.08);
+  }
+
+  .dw .lib-wrap .paper-card .row {
+    display: flex;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-height: 0;
+  }
+
+  .dw .lib-wrap .paper-card .fname {
+    flex: 1 1 120px;
+    min-width: 0;
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    color: var(--lib-ink);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+
+  .dw .lib-wrap .paper-card .chip {
+    flex: none;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.5;
+    white-space: nowrap;
+  }
+
+  .dw .lib-wrap .paper-card .chip:not(.ok):not(.fail):not(.warn):not(.blue) {
+    background: #F0EFEC;
+    color: var(--lib-muted);
+  }
+
+  .dw .lib-wrap .paper-card .meta {
+    color: var(--lib-muted);
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
+  .dw .lib-wrap .paper-card .lastpos {
+    align-self: flex-start;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: var(--lib-soft);
+    color: var(--lib-accent-ink);
+    font-size: 12px;
+  }
+
+  .dw .lib-wrap .lib-assign {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 2px;
+    color: var(--lib-muted);
+    font-size: 12px;
+  }
+
+  .dw .lib-wrap .lib-assign-select {
+    min-width: 0;
+    min-height: 30px;
+    max-width: 100%;
+    padding: 4px 8px;
+    border: 1px solid var(--lib-line);
+    border-radius: 9px;
+    background: #fff;
+    color: var(--lib-ink);
+    font: inherit;
+    font-size: 12px;
+  }
+
+  .dw .lib-wrap .lib-assign-select:focus {
+    outline: none;
+    border-color: var(--lib-accent);
+    box-shadow: 0 0 0 3px rgba(139, 131, 201, 0.18);
+  }
+
+  .dw .lib-wrap .lib-assign-select:disabled {
+    background: #F7F6F3;
+    opacity: 0.7;
+  }
+
+  .dw .lib-wrap .lib-tags {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 0;
+  }
+
+  .dw .lib-wrap .lib-tag-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 9px;
+    border: 1px solid var(--lib-line);
+    border-radius: 999px;
+    background: #F7F6F3;
+    color: var(--lib-ink);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  .dw .lib-wrap .lib-tag-chip:hover {
+    border-color: #E3B4B0;
+    background: #FDF0F0;
+    color: #B5473F;
+  }
+
+  .dw .lib-wrap .lib-tag-x {
+    color: var(--lib-muted);
+    font-size: 12px;
+  }
+
+  .dw .lib-wrap .lib-tag-chip:hover .lib-tag-x {
+    color: #B5473F;
+  }
+
+  .dw .lib-wrap .lib-tag-add {
+    padding: 3px 9px;
+    border: 1px dashed #D5D2CC;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--lib-muted);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  .dw .lib-wrap .lib-tag-add:hover {
+    border-color: var(--lib-accent);
+    background: var(--lib-soft);
+    color: var(--lib-accent-ink);
+  }
+
+  .dw .lib-wrap .lib-tag-input {
+    width: 132px;
+    padding: 3px 9px;
+    border: 1px solid var(--lib-accent);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--lib-ink);
+    font: inherit;
+    font-size: 12px;
+  }
+
+  .dw .lib-wrap .lib-tag-input:focus {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(139, 131, 201, 0.18);
+  }
+
+  .dw .lib-wrap .lib-tag-chip:focus-visible,
+  .dw .lib-wrap .lib-tag-add:focus-visible {
+    outline: 2px solid var(--lib-accent);
+    outline-offset: 2px;
+  }
+
+  .dw .lib-wrap .paper-card .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: auto;
+    padding-top: 12px;
+    border-top: 1px solid #F0EFEC;
+  }
+
+  .dw .lib-wrap .paper-card .actions .btn {
+    min-height: 32px;
+  }
+
+  .dw .lib-wrap .footline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    margin-top: 4px;
+    color: #B5473F;
+    font-size: 12px;
+  }
+
+  .dw .lib-wrap .footline:empty {
+    display: none;
+  }
+}
+</style>

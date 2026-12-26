@@ -2,13 +2,13 @@
   <footer class="lib-ov">
     <!-- 自跑模式：不登录取数也能看到"概况带文字明细 + 标签云"。
          ⚠️ 说清这是示例数据。 -->
-    <HonestNote v-if="showDemo" text="自跑模式：下面是组件自带的示例数据（不是你的库）" />
+    <HonestNote v-if="showDemo" text="自跑模式：示例数据，非你的库" />
 
     <!-- ⭐ 概况的**全部信息都在文字里**：`N 篇文献 · M 块 · X 条素材 · Y 条引用`。
          如果以后要加分类条形图，也必须**带着这行文字明细**（只有色块等于什么都没说）。 -->
     <p v-if="statsValue" class="lib-ov-line">{{ line }}</p>
     <!-- 数据没就位就如实说，**不摆一排 0 冒充"统计好了"** -->
-    <HonestNote v-else text="概况暂未接入（等基线 GET /api/tasks 带上计数）" />
+    <HonestNote v-else text="概况暂未接入" />
 
     <!-- 标签云：拿不到标签就整块不渲染，不摆一个空壳 -->
     <ul v-if="tagList.length" class="lib-cloud" aria-label="标签云">
@@ -94,3 +94,76 @@ const tagList = computed(() =>
     .map((item) => ({ name: String(item.name), count: count(item.count) })),
 )
 </script>
+
+<style scoped>
+/* 仅桌面宽屏（≥1100px）：窄屏沿用既有样式，不做改动 */
+@media (min-width: 1100px) {
+  .dw .lib-ov {
+    --lib-accent: #8B83C9;
+    --lib-accent-ink: #655DB0;
+    --lib-soft: #EEEBFA;
+    --lib-muted: #777782;
+    --lib-line: #E7E5E1;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    padding: 14px 0 0;
+    border-top: 1px solid var(--lib-line);
+  }
+
+  .dw .lib-ov .lib-ov-line {
+    margin: 0;
+    color: var(--lib-muted);
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dw .lib-ov .lib-cloud {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .dw .lib-ov .lib-tag {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+    padding: 3px 9px;
+    border: 1px solid var(--lib-line);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--lib-muted);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+  }
+
+  .dw .lib-ov .lib-tag:hover {
+    border-color: #C9C2EE;
+    background: var(--lib-soft);
+    color: var(--lib-accent-ink);
+  }
+
+  .dw .lib-ov .lib-tag:focus-visible {
+    outline: 2px solid var(--lib-accent);
+    outline-offset: 2px;
+  }
+
+  .dw .lib-ov .lib-tag-n {
+    color: #8A8A94;
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dw .lib-ov :deep(.hnote) {
+    margin: 0;
+    color: var(--lib-muted);
+    font-size: 12px;
+  }
+}
+</style>

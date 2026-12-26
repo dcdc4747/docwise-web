@@ -602,3 +602,97 @@ watch(paneEl, (el) => {
     </template>
   </div>
 </template>
+
+<style scoped>
+/* 电脑端 PDF 区：暖白纸页 + 浅灰底；手机端 .pdoc-pdf 内的 PDF 保持原样 */
+.doc-pane.pdf-mode .pdf-pane {
+  --accent: #8B83C9;
+  --accent-soft: #EEEBFA;
+  --accent-line: rgba(139, 131, 201, 0.4);
+  --accent-flash: rgba(139, 131, 201, 0.22);
+  --accent-press: #655CA8;
+  --ink: #34343D;
+  --muted: #777782;
+  --line: #E7E5E1;
+  --surface: #FFFFFF;
+  --bg: #F7F6F3;
+  background: var(--bg);
+  padding: 20px 16px 44px;
+  scrollbar-color: transparent transparent;
+}
+.doc-pane.pdf-mode .pdf-pane:hover {
+  scrollbar-color: #D6D2CB transparent;
+}
+.doc-pane.pdf-mode .pdf-pane::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.doc-pane.pdf-mode .pdf-pane::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 999px;
+}
+.doc-pane.pdf-mode .pdf-pane:hover::-webkit-scrollbar-thumb {
+  background: #D6D2CB;
+}
+.doc-pane.pdf-mode .pdf-page {
+  margin: 0 auto 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(52, 52, 61, 0.05);
+  overflow: hidden;
+}
+.doc-pane.pdf-mode .pdf-page:last-child {
+  margin-bottom: 0;
+}
+.doc-pane.pdf-mode .pdf-pane > .doc-note {
+  max-width: 520px;
+  margin: 28px auto;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: 14px;
+  background: var(--surface);
+  color: #5E5E69;
+  font-size: 13.5px;
+  line-height: 1.75;
+  text-align: left;
+}
+.doc-pane.pdf-mode .pdf-hit {
+  border-radius: 4px;
+  transition: background 120ms ease;
+}
+.doc-pane.pdf-mode .pdf-hit:hover {
+  background: rgba(139, 131, 201, 0.12);
+}
+.doc-pane.pdf-mode .pdf-sel {
+  border-radius: 4px;
+  background: rgba(139, 131, 201, 0.2);
+  outline: 2px solid var(--accent-line);
+}
+.doc-pane.pdf-mode .pdf-hl {
+  border-radius: 4px;
+  background: var(--accent-flash);
+  outline: 2px solid var(--accent-line);
+}
+.doc-pane.pdf-mode .pdf-chip {
+  gap: 5px;
+  padding: 6px 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #FFFFFF;
+  color: #34343D;
+  font-size: 12.5px;
+  line-height: 1.5;
+  box-shadow: 0 4px 12px rgba(52, 52, 61, 0.1);
+}
+.doc-pane.pdf-mode .pdf-chip:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-press);
+}
+.doc-pane.pdf-mode .pdf-chip .ic-inl {
+  width: 13px;
+  height: 13px;
+}
+</style>
