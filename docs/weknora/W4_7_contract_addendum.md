@@ -19,7 +19,7 @@
 - 新字段均可缺省：缺省时 `supporting_excerpt=""`、`unresolved_parts=[]`、`question_parts=[]`；旧格式输出仍可解析。
 - 类型宽松归一：`unresolved_parts` 接受字符串或 `{text|part}` 对象；`question_parts` 接受字符串（归一为 `status=unresolved`）或对象（`status` 非三态时归一为 `unresolved`）；`source_block_ids` 缺省为空数组。
 - 长度上限（提示词约束，解析不截断）：answer ≤600 字；claims ≤8 条、每条 ≤160 字；supporting_excerpt ≤180 字；unresolved_parts ≤6 条；question_parts ≤8 条；JSON 约 2000 字；`max_tokens=2400`（`docwise_qa_answer_max_tokens` 默认值 2000→2400）；`temperature=0.2` 不变。
-- 提示词新增作答顺序：逐项找证据（question_parts）→ 强证据直接答 → 弱证据有限归纳（标注推断）→ 部分回答优先（unresolved_parts）→ 只有所有核心要点都无任何证据才整体拒答 → 保留已答来源不清空 → 拒答前自检。
+- 提示词新增作答顺序：逐项找证据（question_parts）→ 强证据直接答 → 弱证据有限归纳（标注推断）→ 部分回答优先（unresolved_parts）→ 只有所有核心要点都无任何证据才整体拒答 → 保留已答来源不清空 → 拒答前自检 → 英文原词保留（问题或给定文本中出现的英文术语、专名、缩写须原样保留并可附中文解释；问题明确要求保留英文原词时不得只给中文译名；W4.7-8 追加，通用规则）。
 - 修复提示词同步压缩（answer ≤400 字、claims ≤4 条每条 ≤100 字、excerpt ≤120 字、可省略 parts 字段）。
 
 ## 2. 证据分级与 `answer_status` 仲裁（`answer_validation.py`）

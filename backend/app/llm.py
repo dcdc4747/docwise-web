@@ -85,6 +85,8 @@ _QA_SYSTEM_PROMPT = (
     "7. 拒答前自检：在把 insufficient_evidence 置 true 之前，逐项核对给定文本是否真的"
     "没有直接或间接证据；只要任一部分有证据，就改为部分回答并把 "
     "insufficient_evidence 置 false。\n"
+    "8. 英文原词保留：问题或给定文本中出现的英文术语、专名、缩写须原样保留"
+    "（可附中文解释）；问题明确要求保留英文原词时，不得只给中文译名。\n"
     "输出长度限制（必须完整输出合法 JSON）：answer 不超过 600 字；"
     "claims 最多 8 条、每条 text 不超过 160 字；"
     "supporting_excerpt 不超过 180 字；unresolved_parts 最多 6 条；"

@@ -107,6 +107,8 @@ def test_w47_prompt_guidance_limits_and_new_fields(monkeypatch) -> None:
         "只有所有核心要点",
         "保留已答来源",
         "拒答前自检",
+        "英文原词保留",
+        "不得只给中文译名",
         "supporting_excerpt",
         "unresolved_parts",
         "question_parts",
