@@ -39,14 +39,58 @@ from ..contracts import (
 # 单测 `test_decouple_parser.py` 有与 evidence_coverage.parse_table_caption 的对照），
 # W2-C1 追加 `续表` 前缀（中文续表写法）。
 _TABLE_CAPTION_RE = re.compile(
-    r"^\s*(?P<prefix>续表|table|tab\.?|表)\s*(?P<num>[A-Za-z]?\.?\d+(?:\.\d+)?)(?![A-Za-z0-9.])",
+    r"^\s*(?P<prefix>续表|table|tab\.?|表)\s*(?P<num>[A-Za-z]?\.?\d+(?:\.\d+)?)"
+    r"(?![A-Za-z0-9])(?!\.\d)",
     re.IGNORECASE,
 )
 _CONTINUED_EN_RE = re.compile(r"\b(?:continued|cont['’]?d|cont)\b\.?", re.IGNORECASE)
 _CONTINUED_ZH_RE = re.compile(r"(?:续表|续前页|续上表|\(续\)|\(续表\))")
 _MAX_CAPTION_CHARS = 320
+_MAX_BODY_CAPTION_CHARS = 260
 _MAX_CAPTION_DISTANCE = 750.0
 _CAPTION_SLACK = 6.0
+_CAPTION_SEP_CHARS = ".．:：,，、-—–)）]】(（"
+_CJK_SENTENCE_STOP_CHARS = set(
+    "的了是在中所和与及或将可会被把为由从到向比如若当则即也都还就又并而但且"
+)
+_CJK_SENTENCE_STOP_PREFIXES = (
+    "展示", "显示", "说明", "描述", "给出", "表示", "表明", "呈现", "反映",
+    "揭示", "描绘", "列出", "总结", "介绍", "讨论", "分析", "指出", "引用",
+    "包含", "体现", "可见", "对比", "比较", "列出", "汇报", "说明",
+)
+
+
+def _caption_rest_ok(rest: str) -> bool:
+    """表号后的剩余文本是否像表题（区分表题与正文句子，如 `Table 1 shows...`）。"""
+    rest = (rest or "").strip()
+    if not rest:
+        return True
+    first = rest[0]
+    if first in _CAPTION_SEP_CHARS:
+        return True
+    if not first.isascii():
+        if first in _CJK_SENTENCE_STOP_CHARS:
+            return False
+        if any(rest.startswith(prefix) for prefix in _CJK_SENTENCE_STOP_PREFIXES):
+            return False
+        return True
+    return first.isupper() or first.isdigit()
+
+
+def looks_like_table_caption(text: str | None, *, from_body: bool = False) -> bool:
+    """保守判断文本是否表题（供 body 块升格/绑定用，避免把正文误当表题）。"""
+    raw = unicodedata.normalize("NFKC", text or "").strip()
+    limit = _MAX_BODY_CAPTION_CHARS if from_body else _MAX_CAPTION_CHARS
+    if not raw or len(raw) > limit:
+        return False
+    match = _TABLE_CAPTION_RE.match(raw)
+    if not match:
+        return False
+    if not normalize_table_id(match.group("num")):
+        return False
+    if from_body and "\n" in raw:
+        return False
+    return _caption_rest_ok(raw[match.end():])
 _CONTINUATION_TOP_RATIO = 0.25
 _CONTINUATION_BOTTOM_RATIO = 0.70
 
@@ -76,6 +120,8 @@ def parse_table_caption_info(text: str | None) -> dict[str, Any] | None:
         return None
     table_id = normalize_table_id(match.group("num"))
     if not table_id:
+        return None
+    if not _caption_rest_ok(raw[match.end():]):
         return None
     prefix = match.group("prefix").lower()
     if prefix.startswith("续") or prefix.startswith("表"):
@@ -170,6 +216,15 @@ def split_header_rows(
     return header_rows, data_rows
 
 
+def _bbox_x0(bbox: Any) -> float | None:
+    if not isinstance(bbox, (list, tuple)) or len(bbox) != 4:
+        return None
+    try:
+        return float(bbox[0])
+    except (TypeError, ValueError):
+        return None
+
+
 def _bbox_ys(bbox: Any) -> tuple[float, float] | None:
     if not isinstance(bbox, (list, tuple)) or len(bbox) != 4:
         return None
@@ -182,17 +237,35 @@ def _bbox_ys(bbox: Any) -> tuple[float, float] | None:
 def bind_table_captions(
     blocks: list[dict[str, Any]], tables: list[dict[str, Any]]
 ) -> list[dict[str, Any] | None]:
-    """同页表题 → 表格绑定；返回与 `tables` 等长的绑定列表（绑不上为 None）。"""
+    """同页表题 → 表格绑定；返回与 `tables` 等长的绑定列表（绑不上为 None）。
+
+    - 表题候选不依赖 `block_type == "caption"`：`caption`/`body`/`paragraph` 等只要文本
+      通过保守表题判定即可（正文句子如 `Table 1 shows...` 会被拒绝）；
+    - 同页多表按 y 顺序逐一对应：先处理「表题在表上方」（表按 y 升序，取最近未用表题），
+      再处理「表题在表下方」（仅给尚未绑定的表）；表题只能被一张表绑定。
+    """
     captions: list[dict[str, Any]] = []
     for block in blocks:
-        if block.get("block_type") != "caption":
+        if not isinstance(block, dict):
             continue
-        parsed = parse_table_caption_info(block.get("text"))
-        if not parsed:
+        btype = str(block.get("block_type") or "").lower()
+        if btype in ("table", "figure", "formula", "code"):
             continue
+        text = block.get("text")
+        if btype == "caption":
+            parsed = parse_table_caption_info(text)
+            if not parsed:
+                continue
+        else:
+            if not looks_like_table_caption(text, from_body=True):
+                continue
+            parsed = parse_table_caption_info(text)
+            if not parsed:
+                continue
         ys = _bbox_ys(block.get("bbox"))
         if ys is None:
             continue
+        page = block.get("page")
         captions.append(
             {
                 "block_id": block.get("block_id"),
@@ -201,35 +274,48 @@ def bind_table_captions(
                 "label": parsed["label"],
                 "y0": ys[0],
                 "y1": ys[1],
+                "x0": _bbox_x0(block.get("bbox")),
+                "page": page,
             }
         )
     if not captions:
         return [None] * len(tables)
-    # 全局就近配对：先按距离、再按「上方表题优先」排序，避免无表题的表抢走邻表表题
-    pairs: list[tuple[float, int, int, int]] = []
-    for tidx, table in enumerate(tables):
-        ys = _bbox_ys(table.get("bbox"))
-        if ys is None:
-            continue
-        ty0, ty1 = ys
-        for cidx, cap in enumerate(captions):
-            if cap["y1"] <= ty0 + _CAPTION_SLACK:
-                dist = ty0 - cap["y1"]
-                if dist <= _MAX_CAPTION_DISTANCE:
-                    pairs.append((dist, 0, tidx, cidx))
-            elif cap["y0"] >= ty1 - _CAPTION_SLACK:
-                dist = cap["y0"] - ty1
-                if dist <= _MAX_CAPTION_DISTANCE:
-                    pairs.append((dist, 1, tidx, cidx))
-    pairs.sort()
     used_captions: set[int] = set()
     used_tables: set[int] = set()
     bindings: list[dict[str, Any] | None] = [None] * len(tables)
-    for _dist, _tier, tidx, cidx in pairs:
-        if tidx in used_tables or cidx in used_captions:
+
+    def _same_page(cap: dict[str, Any], table_page: Any) -> bool:
+        if cap.get("page") is None or table_page is None:
+            return True
+        try:
+            return int(cap["page"]) == int(table_page)
+        except (TypeError, ValueError):
+            return True
+
+    # 全局就近配对（带「上方表题优先」偏置）：同一表题只绑一张表，同一张表只绑一个表题；
+    # 表题在表上方（cap 在 table 之上）距离不放大，在表下方距离 ×1.15，避免
+    # 夹在两表之间的表题被上方表抢走（同页多表按 y 顺序自然对应）。
+    pairs: list[tuple[float, int, float, int, int]] = []
+    for cidx, cap in enumerate(captions):
+        for tidx, table in enumerate(tables):
+            ys = _bbox_ys(table.get("bbox"))
+            if ys is None or not _same_page(cap, table.get("page")):
+                continue
+            ty0, ty1 = ys
+            if cap["y1"] <= ty0 + _CAPTION_SLACK:
+                dist = ty0 - cap["y1"]
+                if dist <= _MAX_CAPTION_DISTANCE:
+                    pairs.append((dist, 0, dist, cidx, tidx))
+            elif cap["y0"] >= ty1 - _CAPTION_SLACK:
+                dist = cap["y0"] - ty1
+                if dist <= _MAX_CAPTION_DISTANCE:
+                    pairs.append((dist * 1.15, 1, dist, cidx, tidx))
+    pairs.sort()
+    for _eff, _tier, _dist, cidx, tidx in pairs:
+        if cidx in used_captions or tidx in used_tables:
             continue
-        used_tables.add(tidx)
         used_captions.add(cidx)
+        used_tables.add(tidx)
         cap = captions[cidx]
         bindings[tidx] = {
             "table_number": cap["table_id"],

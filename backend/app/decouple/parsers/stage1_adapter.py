@@ -280,9 +280,15 @@ def build_artifact_from_stage1(
             block_type = rb.get("block_type") or "body"
             if block_type not in _ALLOWED_BLOCK_TYPES:
                 block_type = "body"
+            block_text = sp.sanitize_text(rb.get("text") or "")
+            if (
+                block_type == "body"
+                and table_extractor.looks_like_table_caption(block_text, from_body=True)
+            ):
+                block_type = "caption"
             block_entry = {
                 "block_id": rb.get("block_id") or "",
-                "text": sp.sanitize_text(rb.get("text") or ""),
+                "text": block_text,
                 "bbox": rb.get("bbox"),
                 "block_type": block_type,
                 "source_channel": channel,
@@ -302,7 +308,6 @@ def build_artifact_from_stage1(
                         val = sp.sanitize_text(val)
                     block_entry[extra_key] = val
             blocks.append(block_entry)
-        caption_blocks = [b for b in blocks if b["block_type"] == "caption"]
         clean_tables: list[dict[str, Any]] = []
         for rt in raw_page.get("tables") or []:
             if not isinstance(rt, dict):
@@ -327,7 +332,7 @@ def build_artifact_from_stage1(
             document_id=document.document_id,
             page_no=page_no,
             raw_tables=clean_tables,
-            caption_blocks=caption_blocks,
+            caption_blocks=blocks,
             channel=channel,
             v2=table_v2_enabled,
         )
