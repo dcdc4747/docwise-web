@@ -2499,3 +2499,204 @@
 .dw .topbar .btn.sm {
   min-height: 32px;
 }
+
+/* ============================================================================
+   [DW-R2] 第二轮视觉整改（仅桌面端）
+   - 左栏展开 224 / 收起 48，图标 20，导航点击区 40×40，收起态 padding-inline 4px；
+   - 页面标题 26–28 / 600，空状态 16，次级 13–14；不机械放大所有小字；
+   - 除阅读首页外不展示副标题；说明类文案由各组件模板删除，这里只做兜底。
+   ============================================================================ */
+
+/* ---------------------------------------------------------------- 左栏尺寸 */
+.dw {
+  --rail-w: 224px;
+  --rail-w-min: 48px;
+}
+.dw .dw-layout > aside.rail {
+  flex-basis: var(--rail-w);
+  padding-left: 8px;
+  padding-right: 8px;
+}
+.dw .rail-main .rail-item {
+  min-height: 40px;
+  gap: 10px;
+}
+.dw .rail-main .rail-item > .ic,
+.dw .rail-main .rail-toggle .ic {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+}
+/* 收起态：48px 栏宽，左右 4px，导航项 40×40 */
+.dw .rail-min .rail {
+  flex-basis: var(--rail-w-min);
+  width: var(--rail-w-min);
+  padding-left: 4px;
+  padding-right: 4px;
+  align-items: center;
+}
+.dw .rail-min .rail-main {
+  width: 100%;
+  align-items: center;
+}
+.dw .rail-min .rail-main .rail-head {
+  padding-left: 0;
+  padding-right: 0;
+}
+.dw .rail-min .rail-main .rail-toggle {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  padding: 0;
+  justify-content: center;
+}
+.dw .rail-min .rail-main .rail-item {
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  margin-left: auto;
+  margin-right: auto;
+  justify-content: center;
+  gap: 0;
+}
+.dw .rail-min .rail-main .rail-item > .ic {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+}
+.dw .rail-min .rail-main .rail-account {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  margin-left: auto;
+  margin-right: auto;
+  justify-content: center;
+  gap: 0;
+}
+.dw .rail-min .rail-main .rail-sw {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  justify-content: center;
+  gap: 0;
+}
+
+/* ---------------------------------------------------------------- 标题与空状态 */
+.dw .title-row h2,
+.dw .rh-h1,
+.dw .kn-t,
+.dw .mats-t,
+.dw .proc-t,
+.dw .mem-t,
+.dw .wk-page-title {
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  color: var(--dw-ink);
+}
+.dw .empty {
+  gap: 10px;
+  padding: 28px 16px;
+}
+.dw .empty-title {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--dw-ink);
+}
+.dw .empty-desc {
+  max-width: 42em;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--dw-muted);
+}
+.dw .empty-ops {
+  margin-top: 6px;
+}
+.dw .empty-action,
+.dw .empty-clear {
+  min-height: 36px;
+  padding: 8px 16px;
+  font-size: 14px;
+  border-radius: 10px;
+}
+
+/* 除阅读首页外不展示副标题（模板已删除，CSS 兜底） */
+.dw .kn-sub,
+.dw .mats-sub,
+.dw .proc-sub,
+.dw .mem-sub,
+.dw .wk-page-sub {
+  display: none !important;
+}
+
+/* ---------------------------------------------------------------- 文字层级（只调关键层级） */
+.dw .muted,
+.dw .tiny,
+.dw .proc-muted,
+.dw .kn-count,
+.dw .kn-num,
+.dw .mats-count,
+.dw .mats-current,
+.dw .mem-count,
+.dw .mem-count-inline,
+.dw .wr-muted,
+.dw .me-hint {
+  font-size: 13px;
+  line-height: 1.6;
+}
+.dw .proc-at,
+.dw .proc-tool,
+.dw .proc-more {
+  font-size: 13px;
+}
+.dw .agent-bubble,
+.dw .proc-sum,
+.dw .mat-quote {
+  font-size: 14px;
+  line-height: 1.75;
+}
+.dw .hnote {
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+/* 左栏收起态：.rail-min 挂在 .dw-layout 上，需高于展开态 flex-basis 规则 */
+.dw .dw-layout.rail-min > aside.rail {
+  flex-basis: var(--rail-w-min);
+  width: var(--rail-w-min);
+}
+
+.dw .dw-layout.rail-min > aside.rail {
+  padding-left: 4px;
+  padding-right: 4px;
+}
+
+/* 个人中心页标题 */
+.dw .me-view .me-title {
+  margin: 0 0 14px;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  color: var(--dw-ink);
+}
+.dw .me-view .me-top-name {
+  font-size: 18px;
+  font-weight: 600;
+}
+.dw .me-view .me-top-sub {
+  font-size: 13px;
+  color: var(--dw-muted);
+}
+
+/* 收起态：品牌字与副标题必须完全隐藏（覆盖组件 scoped 的 17px 品牌字号） */
+.dw .rail-min .rail-main .rail-brand,
+.dw .rail-min .rail-main .rail-brand span {
+  display: none;
+}
+.dw .rail-min .rail-main .rail-head {
+  justify-content: center;
+}

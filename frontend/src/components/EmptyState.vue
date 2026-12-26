@@ -65,7 +65,7 @@ const emit = defineEmits(['action', 'clear'])
 
 const descText = computed(() => {
   if (props.description) return props.description
-  return props.variant === 'filtered' ? '当前筛选条件下没有匹配的文献。' : ''
+  return props.variant === 'filtered' ? '筛选无结果' : ''
 })
 
 const BANNED = '暂无数据'

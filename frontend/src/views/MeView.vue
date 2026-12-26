@@ -1,5 +1,6 @@
 <template>
   <div class="me-view">
+    <h1 class="me-title">我的</h1>
     <header class="me-top">
       <span class="me-avatar" aria-hidden="true">{{ initial }}</span>
       <div class="me-top-text">
@@ -112,10 +113,7 @@
           </tr>
         </tbody>
       </table>
-      <p v-else-if="!sessions.length && !errors.sessions" class="me-line">
-        当前没有可吊销的登录会话——重新登录后这里会出现一条。
-        <button type="button" class="btn ghost sm" @click="goReadHome">去读懂一篇</button>
-      </p>
+      <p v-else-if="!sessions.length && !errors.sessions" class="me-line">暂无记录</p>
     </section>
 
     <!-- ========================= ③ 我的数据 ========================= -->
@@ -146,7 +144,7 @@
         <span v-if="downloadHint" class="me-hint">{{ downloadHint }}</span>
       </div>
       <p class="me-line">
-        备份：由自动备份脚本生成、只保留最近 N 份{{ backupText }}。
+        备份只保留最近 N 份{{ backupText }}。
       </p>
     </section>
 
@@ -176,7 +174,7 @@
           </tr>
         </tbody>
       </table>
-      <p v-else class="me-line">还没有环节记录：跑过一次上传 / 导读 / 问答之后，这里会逐条列出每一步。</p>
+      <p v-else class="me-line">暂无记录</p>
       <div class="me-ops">
         <button type="button" class="btn me-ledger-csv" @click="download('/api/me/ledger?format=csv', 'docwise-ledger.csv')">
           导出 CSV
@@ -186,9 +184,9 @@
         </button>
       </div>
       <!-- ⭐ 诚实档：'哪些块被人改过' 依赖块编辑事件（M2 布点之后才有数据）→ 现在就是没有 -->
-      <HonestNote text="人改记录：暂无人改记录——在阅读页改过译文后会记在这里。" />
+      <HonestNote text="人改记录：暂无人改记录" />
       <HonestNote
-        text="口径：服务自持 + 文献存本地；外文翻译、扫描件逐段翻译、导读与问答会调用云端模型（「走了什么」那一列是逐条记录）。"
+        text="服务自持 + 文献存本地；翻译、OCR、导读与问答会调用云端模型。"
       />
     </section>
 
@@ -213,7 +211,6 @@
         <select id="me-fs" v-model="prefs.readingSize" class="me-input">
           <option v-for="item in SIZE_OPTIONS" :key="item.value" :value="item.value">{{ item.label }}</option>
         </select>
-        <span class="me-hint">只调整正文与译文字号，不缩放整个界面</span>
       </div>
       <label class="me-check">
         <input v-model="prefs.reducedMotion" type="checkbox" />
@@ -266,7 +263,7 @@
       <div class="me-field me-logout-row">
         <span class="me-label">账号</span>
         <button type="button" class="btn me-logout" @click="logoutNow">退出登录</button>
-        <span class="me-hint">退出后立刻回到登录页；论文、草稿与台账都在服务端，下次登录还在。</span>
+        <span class="me-hint">退出后回到登录页；数据都在服务端，下次登录还在。</span>
       </div>
     </section>
   </div>

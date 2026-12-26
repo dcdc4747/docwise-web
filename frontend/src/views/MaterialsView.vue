@@ -6,12 +6,7 @@
        空态分"真空"与"筛空"两种；出错**如实说、不拿假数据顶**。 -->
   <section class="mats">
     <header class="mats-top">
-      <div>
-        <h1 class="mats-t">素材库</h1>
-        <p class="mats-sub">
-          从文献存下的段落；按<strong>源文献</strong>的集合 / 标签筛选。
-        </p>
-      </div>
+      <h1 class="mats-t">素材库</h1>
       <div class="mats-ops">
         <span class="mats-count">{{ countsText(items.length, { hasFilters }) }}</span>
         <button type="button" class="btn ghost sm mats-reload" @click="load">刷新</button>
@@ -45,7 +40,6 @@
       >
         清空筛选
       </button>
-      <span class="mats-current" :class="{ 'is-on': hasFilters }">{{ filtersText({ collectionName, tag }) }}</span>
     </div>
 
     <!-- 筛选项取不到：不影响看素材，但**要说清为什么下拉是空的**（不假装"你还没有集合"） -->
@@ -55,7 +49,7 @@
       <button type="button" class="btn sm mats-retry" @click="load">重试</button>
     </div>
 
-    <p v-if="loading" class="mats-loading">正在读素材卡…</p>
+    <p v-if="loading" class="mats-loading">加载中…</p>
 
     <p v-else-if="!items.length && !materialsError" class="mats-empty">{{ emptyCopy }}</p>
 
@@ -84,11 +78,7 @@ import { computed, onMounted, ref } from 'vue'
 import { apiJson } from '../auth'
 import HonestNote from '../components/HonestNote.vue'
 import MaterialCard from '../components/MaterialCard.vue'
-import {
-  collectionNameOf,
-  countsText,
-  filtersText,
-} from '../materialsText'
+import { countsText } from '../materialsText'
 import { loadMaterials, materials, materialsError, materialsLoading } from '../stores/useMaterials'
 import { jumpToMaterial } from '../stores/useWrite'
 
@@ -101,12 +91,9 @@ const filtersNote = ref('')
 const items = computed(() => materials.value)
 const loading = computed(() => materialsLoading.value)
 const hasFilters = computed(() => Boolean(collectionId.value || tag.value))
-const collectionName = computed(() => collectionNameOf(collections.value, collectionId.value))
-/** 本页空态短文案（筛空给出口、真空给产生方式；与 materialsText.emptyText 同义但更短）。 */
+/** 本页空态短文案（筛空与真空分开说；与 materialsText.emptyText 同义但更短）。 */
 const emptyCopy = computed(() =>
-  hasFilters.value
-    ? '这个筛选下没有素材卡，换个筛选或点「清空筛选」'
-    : '还没有素材卡——在读文献时划词或点「存为素材卡」',
+  hasFilters.value ? '这个筛选下没有素材' : '还没有素材卡',
 )
 
 async function load() {
@@ -190,22 +177,14 @@ onMounted(async () => {
 .mats .mats-top { align-items: center; gap: 12px 16px; }
 .mats .mats-t {
   margin: 0;
-  font-size: 24px;
-  font-weight: 650;
-  line-height: 1.3;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.25;
   letter-spacing: -0.015em;
   color: var(--ax-ink);
 }
-.mats .mats-sub {
-  margin: 6px 0 0;
-  max-width: 62ch;
-  font-size: 13px;
-  line-height: 1.65;
-  color: var(--ax-ink-2);
-}
-.mats .mats-sub strong { color: #5A5A66; font-weight: 600; }
 .mats .mats-ops { gap: 8px; }
-.mats .mats-count { font-size: 12.5px; color: var(--ax-ink-2); font-variant-numeric: tabular-nums; }
+.mats .mats-count { font-size: 13px; color: var(--ax-ink-2); font-variant-numeric: tabular-nums; }
 
 .mats .btn {
   display: inline-flex;
@@ -263,18 +242,6 @@ onMounted(async () => {
   border-color: var(--ax-accent);
   box-shadow: 0 0 0 3px rgba(139, 131, 201, 0.18);
 }
-.mats .mats-current {
-  margin-left: auto;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: #F0EFEC;
-  color: var(--ax-ink-2);
-  font-size: 12px;
-  line-height: 1.5;
-  white-space: nowrap;
-}
-.mats .mats-current.is-on { background: var(--ax-accent-soft); color: var(--ax-accent-ink); }
-
 .mats .mats-grid {
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
   gap: 14px;
@@ -325,8 +292,8 @@ onMounted(async () => {
   border-radius: var(--ax-r-card);
   background: var(--ax-surface);
   color: var(--ax-ink-2);
-  font-size: 13.5px;
-  line-height: 1.75;
+  font-size: 16px;
+  line-height: 1.6;
   text-align: center;
 }
 .mats .mats-loading { margin: 0; padding: 20px 0; font-size: 13px; color: var(--ax-ink-2); }

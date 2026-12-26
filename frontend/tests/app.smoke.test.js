@@ -411,7 +411,8 @@ describe('App.vue 页面渲染', () => {
     expect(upload.exists()).toBe(true)
     expect(upload.find('.drop').exists()).toBe(true)
     expect(upload.find('.drop .big').text()).toBe('点击或拖拽 PDF 到此处')
-    expect(upload.find('.drop-hint').exists()).toBe(true)
+    // 第二轮文案标准：上传区不再常驻 OCR / 未开放档位说明（仅上传中显示 OCR 提示）
+    expect(upload.find('.drop-hint').exists()).toBe(false)
     expect(upload.find('input[type="file"]').exists()).toBe(false) // 文件框是隐藏的，不在卡里
 
     // 档位只有一个写法（形态硬约定）
@@ -421,8 +422,9 @@ describe('App.vue 页面渲染', () => {
     // 精档**不可选**：registry 里它一直映射到中档引擎，摆出来就是骗人（见 App.vue 的注释）
     expect(segText).not.toContain('精档 · 最准')
     expect(segText.join('')).not.toContain('精档')
-    expect(upload.find('.tier-note').exists()).toBe(true)
-    expect(upload.text()).toContain('精档（多一道审校的那一档）还没做')
+    // 第二轮文案标准：未开放档位不展示，上传区不再常驻说明
+    expect(upload.find('.tier-note').exists()).toBe(false)
+    expect(upload.text()).not.toContain('精档')
     expect(upload.text()).not.toContain('多一道审校，适合定稿引用')
     expect(upload.text()).not.toContain('慢档')
 
@@ -446,7 +448,7 @@ describe('App.vue 页面渲染', () => {
     wrapper = mountApp()
     await flushPromises()
 
-    expect(wrapper.find('.rh-hero h1').text()).toBe('把文献读懂')
+    expect(wrapper.find('.rh-hero h1').text()).toBe('精读文献，理清关键')
     expect(wrapper.findAll('.rh-pills button.pill').length).toBe(3)
     expect(
       wrapper.findAll('.rh-pills button.pill').every((b) => b.attributes('disabled') === undefined),
@@ -480,7 +482,7 @@ describe('App.vue 页面渲染', () => {
 
     const text = wrapper.text()
     expect(text).not.toContain('翻译档位')
-    expect(text).toContain('中文文献不翻译')
+    expect(text).not.toContain('中文文献不翻译')
   })
 
   // ======================================================== 屏 ②：L1 有历史

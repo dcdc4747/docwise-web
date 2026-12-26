@@ -115,7 +115,7 @@ const tagList = computed(() =>
   .dw .lib-ov .lib-ov-line {
     margin: 0;
     color: var(--lib-muted);
-    font-size: 12.5px;
+    font-size: 13px;
     font-variant-numeric: tabular-nums;
   }
 
@@ -163,7 +163,7 @@ const tagList = computed(() =>
   .dw .lib-ov :deep(.hnote) {
     margin: 0;
     color: var(--lib-muted);
-    font-size: 12px;
+    font-size: 13px;
   }
 }
 </style>

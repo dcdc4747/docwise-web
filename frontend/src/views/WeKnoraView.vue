@@ -1,15 +1,12 @@
 <template>
-  <section class="wk-page" aria-label="块与视觉任务">
+  <section class="wk-page" aria-label="块管理">
     <header class="wk-page-head">
       <div class="wk-page-title-row">
         <button type="button" class="btn ghost sm" data-role="wk-back" @click="goBack">
           {{ readerCtx ? '← 返回阅读' : '← 我的论文' }}
         </button>
         <div>
-          <h1 class="wk-page-title">块与视觉任务</h1>
-          <p class="wk-page-sub">
-            按文献查看分块内容，补读扫描页与图表。
-          </p>
+          <h1 class="wk-page-title">块管理</h1>
         </div>
       </div>
     </header>
@@ -42,7 +39,7 @@
         当前文献：<template v-if="readerCtx && readerCtx.filename">{{ readerCtx.filename }} · </template>文档编号 {{ appliedDocumentId }}
       </span>
       <span v-else class="wk-doc-current">
-        未指定文献（查看分块需先填编号）
+        未指定文献
       </span>
     </div>
 
@@ -52,11 +49,11 @@
       class="wk-ctx-empty"
       title="已带入当前文献"
       :description="`文档编号 ${readerCtx.taskId}${readerCtx.filename ? '（' + readerCtx.filename + '）' : ''}`"
-      action-text="打开当前文献的块管理"
+      action-text="打开当前文献"
       @action="applyReaderContext"
     />
 
-    <div class="wk-tabs" role="tablist" aria-label="块与视觉任务切换">
+    <div class="wk-tabs" role="tablist" aria-label="块管理切换">
       <button
         type="button"
         role="tab"
@@ -251,17 +248,11 @@ function goBack() {
 .wk-page-title-row .btn:hover { background: #F4F2EE; border-color: #DBD7D0; color: var(--ax-ink); }
 .wk-page-title {
   margin: 0;
-  font-size: 24px;
-  font-weight: 650;
+  font-size: 26px;
+  font-weight: 600;
   line-height: 1.3;
   letter-spacing: -0.015em;
   color: var(--ax-ink);
-}
-.wk-page-sub {
-  margin: 6px 0 0;
-  font-size: 13px;
-  line-height: 1.65;
-  color: var(--ax-ink-2);
 }
 
 .wk-doc-bar {
@@ -276,7 +267,7 @@ function goBack() {
 .wk-doc-field {
   gap: 6px;
   min-width: 0;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--ax-ink-2);
 }
 .wk-doc-input {
@@ -313,7 +304,7 @@ function goBack() {
 }
 .wk-doc-bar .btn:hover { background: #E4DFF7; border-color: var(--ax-accent); }
 .wk-doc-error { color: #A8443E; font-size: 12.5px; }
-.wk-doc-current { color: var(--ax-ink-2); font-size: 12.5px; line-height: 1.6; }
+.wk-doc-current { color: var(--ax-ink-2); font-size: 13px; line-height: 1.6; }
 
 .wk-tabs {
   display: inline-flex;

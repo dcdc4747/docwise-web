@@ -150,7 +150,7 @@ describe('内部外露清理', () => {
     expect(files.service).not.toContain('阶段1 能力状态')
     expect(files.read).not.toContain('术语表当前没有出处字段')
     // 切块代 / 文档编号类内部话术清掉后仍保留可用说明
-    expect(files.weknora).toContain('按文献查看分块内容')
+    expect(files.weknora).toContain('块管理')
     expect(files.chunk).toContain('分块管理功能暂时关闭')
     expect(files.chunk).toContain('legacyPositionLabel')
     expect(pageLabel(1)).toBe('第 1 页')

@@ -6,9 +6,6 @@
     <header class="proc-top">
       <div>
         <h1 class="proc-t">处理过程</h1>
-        <p class="proc-sub">
-          每一步处理与模型调用记录（与「我的 · AI 使用台账」同源）
-        </p>
       </div>
       <div class="proc-ops">
         <!-- 导出**复用**已有的 N26（同一张表），别在这里再拼一份 CSV -->
@@ -46,7 +43,7 @@
     </div>
 
     <HonestNote v-if="error" :text="error" />
-    <p v-else-if="loading && !rows.length" class="proc-muted proc-loading">正在读台账…</p>
+    <p v-else-if="loading && !rows.length" class="proc-muted proc-loading">加载中…</p>
     <!-- ⭐ 空态要说**为什么没有**（两种"没有"必须分清：一条都没跑过 / 只是这个筛选下没有） -->
     <p v-else-if="!rows.length" class="proc-empty">{{ emptyText }}</p>
 
@@ -59,7 +56,7 @@
           <span class="proc-flow" :class="actorFlowClass(row.actor)">{{ actorChip(row.actor) }}</span>
           <span v-if="row.tool" class="proc-tool">{{ toolText(row.tool) }}</span>
         </div>
-        <p class="proc-sum">{{ row.summary ? summaryText(row) : '（这条没有说明）' }}</p>
+        <p class="proc-sum">{{ row.summary ? summaryText(row) : '—' }}</p>
         <div v-if="hasPayload(row)" class="proc-detail">
           <button type="button" class="proc-more" @click="toggle(row.id)">
             {{ opened.has(row.id) ? '收起明细' : '看明细' }}
@@ -87,7 +84,7 @@
     </ol>
 
     <HonestNote
-      text="文件存本地；外文翻译、扫描件识别、导读与问答会调用云端模型（见上方流向标签）。"
+      text="文件保存在本地；翻译、OCR、导读与问答会调用云端模型。"
     />
   </section>
 </template>
@@ -172,10 +169,9 @@ function fmtTime(value) {
 
 /** ⭐ 空态分两种：**一条都没有**（跑一次就会出现）vs **只是这个筛选下没有**。 */
 const emptyText = computed(() => {
-  if (taskId.value || layer.value) {
-    return '当前筛选下没有记录，可换文献或放宽层级。'
-  }
-  return '还没有环节记录——上传并跑一篇文献，或问一次问题。'
+  void taskId.value
+  void layer.value
+  return '暂无记录'
 })
 
 function query() {
@@ -286,18 +282,11 @@ watch([taskId, layer], load)
 .proc .proc-top { align-items: center; gap: 12px 16px; }
 .proc .proc-t {
   margin: 0;
-  font-size: 24px;
-  font-weight: 650;
+  font-size: 26px;
+  font-weight: 600;
   line-height: 1.3;
   letter-spacing: -0.015em;
   color: var(--ax-ink);
-}
-.proc .proc-sub {
-  margin: 6px 0 0;
-  max-width: 64ch;
-  font-size: 13px;
-  line-height: 1.65;
-  color: var(--ax-ink-2);
 }
 .proc .proc-ops { gap: 8px; }
 .proc .btn {
@@ -338,7 +327,7 @@ watch([taskId, layer], load)
 .proc .proc-field {
   gap: 8px;
   min-width: 0;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--ax-ink-2);
 }
 .proc .proc-select {
@@ -360,7 +349,7 @@ watch([taskId, layer], load)
   border-color: var(--ax-accent);
   box-shadow: 0 0 0 3px rgba(139, 131, 201, 0.18);
 }
-.proc .proc-muted { font-size: 12.5px; color: var(--ax-ink-2); }
+.proc .proc-muted { font-size: 13px; color: var(--ax-ink-2); }
 
 .proc :deep(.hnote) {
   margin: 0 0 12px;
@@ -382,7 +371,7 @@ watch([taskId, layer], load)
   box-shadow: var(--ax-shadow-1);
 }
 .proc .proc-head { gap: 8px; }
-.proc .proc-at { color: var(--ax-ink-2); font-size: 12px; }
+.proc .proc-at { color: var(--ax-ink-2); font-size: 13px; }
 .proc .proc-stage { font-size: 13.5px; font-weight: 600; color: var(--ax-ink); }
 .proc .proc-flow {
   padding: 2px 8px;
@@ -437,7 +426,7 @@ watch([taskId, layer], load)
   border-radius: var(--ax-r-card);
   background: var(--ax-surface);
   color: var(--ax-ink-2);
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.75;
   text-align: center;
 }

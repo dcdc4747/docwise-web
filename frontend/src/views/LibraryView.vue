@@ -38,15 +38,7 @@
     <div v-if="(libraryEmpty && !hasFilters) || showUpload" class="card upload-card">
       <div class="drop" :class="{ 'drop-over': uploading || dropHinting }" @click="pickFile()" @dragover.prevent @drop.prevent="onDrop">
         <div class="big">点击或拖拽 PDF 到此处</div>
-        <div class="tiny">
-          {{
-            selectedLang === 'zh'
-              ? '自动抽取文字并生成导读'
-              : '自动翻译，生成双语稿与导读'
-          }}
-        </div>
-        <div class="drop-hint">支持电子版与扫描件（扫描件 OCR 可能有错字）</div>
-        <div v-if="uploading" class="drop-hint">正在上传…</div>
+        <div v-if="uploading" class="drop-hint">正在上传…（扫描件走本地 OCR，可能有错字）</div>
         <div v-if="uploadError" class="drop-hint drop-error">{{ uploadError }}</div>
       </div>
 
@@ -76,9 +68,7 @@
               {{ tier.label }}
             </span>
           </div>
-          <div class="tier-note">精档（多一道审校的那一档）还没做</div>
         </template>
-        <div v-else class="tier-note">中文文献不翻译，直接生成导读、术语与带出处的问答</div>
       </div>
     </div>
 
@@ -114,7 +104,7 @@
          ⚠️ 只在「没加筛选」时出现：筛空了由筛选条里的 EmptyState（带清除筛选出口）说一次，
          这里再说一遍「还没有文献」会让同一屏出现两个空态、还谎称库是空的。 -->
     <div v-else-if="libraryEmpty && !hasFilters" class="card muted">
-      还没有文献，拖一份 PDF 到这里即可
+      还没有文献
       <button class="btn ghost sm lib-go-read" @click="goReadHome">去读懂 →</button>
     </div>
 
@@ -122,10 +112,10 @@
          这里再出一张卡就是同一屏两个空态（返工 P2）。库里有文献但筛空 → 本卡不出。 -->
     <div v-else-if="!taskCards.length && !(hasFilters && libraryTotal > 0)" class="card muted">
       <template v-if="activeTasks.length && !hasFilters">
-        目前只有进行中的文献，完成后会出现在这里。
+        仅有进行中文献
       </template>
       <template v-else>
-        这个筛选下没有可读的文献，请清除筛选。
+        没有可读文献
       </template>
     </div>
 
@@ -514,7 +504,7 @@ async function assignCollection(task, value) {
 
   .dw .lib-wrap .title-row h2 {
     margin: 0;
-    font-size: 24px;
+    font-size: 27px;
     font-weight: 600;
     line-height: 1.3;
     letter-spacing: -0.01em;
@@ -633,7 +623,7 @@ async function assignCollection(task, value) {
 
   .dw .lib-wrap .drop-hint {
     margin-top: 6px;
-    font-size: 12px;
+    font-size: 13px;
     line-height: 1.6;
     color: var(--lib-muted);
   }
@@ -684,13 +674,6 @@ async function assignCollection(task, value) {
     background: var(--lib-soft);
     color: var(--lib-accent-ink);
     font-weight: 600;
-  }
-
-  .dw .lib-wrap .tier-note {
-    margin-top: 10px;
-    font-size: 12px;
-    line-height: 1.6;
-    color: var(--lib-muted);
   }
 
   .dw .lib-wrap .running {
@@ -789,13 +772,13 @@ async function assignCollection(task, value) {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 8px 10px;
-    padding: 14px 16px;
+    gap: 8px 12px;
+    padding: 18px 20px;
     border: 1px dashed #DDDAD4;
     background: #FAF9F7;
     box-shadow: none;
     color: var(--lib-muted);
-    font-size: 13px;
+    font-size: 16px;
     line-height: 1.6;
   }
 

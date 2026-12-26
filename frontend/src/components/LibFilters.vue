@@ -517,7 +517,7 @@ const filteredDesc = computed(() => {
   .dw .lib-filters :deep(.hnote) {
     margin: 0;
     color: var(--lib-muted);
-    font-size: 12px;
+    font-size: 13px;
   }
 
   .dw .lib-filters :deep(.empty) {
@@ -530,12 +530,12 @@ const filteredDesc = computed(() => {
 
   .dw .lib-filters :deep(.empty-title) {
     color: var(--lib-ink);
-    font-size: 15px;
+    font-size: 16px;
   }
 
   .dw .lib-filters :deep(.empty-desc) {
     color: var(--lib-muted);
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1.7;
   }
 

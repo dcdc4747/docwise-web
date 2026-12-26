@@ -149,8 +149,8 @@ describe('E15 处理过程一屏', () => {
     const { wrapper } = await mountProc({ events: [] })
 
     const empty = wrapper.get('.proc-empty').text()
-    expect(empty).toContain('还没有环节记录')
-    expect(empty).toContain('上传并跑一篇文献')
+    // 第二轮文案标准：空状态最多 8 汉字，统一「暂无记录」
+    expect(empty).toBe('暂无记录')
     expect(wrapper.findAll('.proc-item')).toHaveLength(0)
   })
 
@@ -165,7 +165,7 @@ describe('E15 处理过程一屏', () => {
     await wrapper.findAll('select')[0].setValue('42')
     await flushPromises()
     const empty = wrapper.get('.proc-empty').text()
-    expect(empty).toContain('当前筛选下没有记录')
+    expect(empty).toBe('暂无记录')
     expect(empty).not.toContain('还没有环节记录')
   })
 

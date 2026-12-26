@@ -166,15 +166,12 @@ async function save() {
         </header>
 
         <p v-if="section === 'model'" class="agent-modal-hint">
-          填入各厂商的 API 密钥即可使用其模型；密钥只写不读。
+          密钥只写不读。
         </p>
 
         <!-- 能力：每个场景能用哪些工具（来自 /api/agent/scenes 的 tools） -->
         <div v-if="section === 'ability'" class="agent-ability">
-          <p class="agent-modal-hint">
-            下面是各场景**当前真正挂上的工具**（不是规划）。清单与
-            <code class="agent-inline-code">docs/agent工具箱_20261018.md</code> 一一对应。
-          </p>
+          <p class="agent-modal-hint">当前已挂载的工具。</p>
           <div v-for="scene in scenes" :key="scene.id" class="agent-ability-block">
             <div class="agent-ability-head">
               <b>{{ scene.title }}</b>
@@ -217,17 +214,17 @@ async function save() {
         <label>
           <span>强度</span>
           <select v-model="form.tier">
-            <option value="fast">快（便宜，适合多轮查库）</option>
+            <option value="fast">快（经济）</option>
             <option value="standard">标准</option>
-            <option value="strong">强（贵，复杂推理）</option>
+            <option value="strong">强（复杂推理）</option>
           </select>
         </label>
         <fieldset class="agent-scene-models">
           <legend>按板块指定模型（可选）</legend>
           <p class="agent-modal-hint">
-            留空 = 跟随上面那个模型。写作切到
+            留空跟随全局。写作切到
             <code class="agent-inline-code">deepseek-reasoner</code>
-            会更稳，但**更贵更慢**（同一段约 2–3 倍时间）——按需再开。
+            更稳，但<strong>更贵更慢</strong>（约 2–3 倍时间）。
           </p>
           <label>
             <span>读懂</span>

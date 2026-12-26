@@ -69,7 +69,7 @@
     <!-- 对话流 -->
     <div v-if="viewMode === 'chat'" class="agent-flow">
       <div v-if="!turns.length" class="agent-empty">
-        <p>试试这样问：</p>
+        <p>试试这样问</p>
         <div class="agent-quick">
           <button
             v-for="q in QUICK_PROMPTS"
@@ -404,7 +404,6 @@
           </button>
         </div>
         </div>
-        <span class="agent-kbd-hint">Enter 发送 · Shift+Enter 换行</span>
         <button
           class="agent-send"
           :class="{ ready: input.trim() && !busy }"
@@ -1386,6 +1385,11 @@ function toggleStats(id) {
   .agent-caret { animation: none; }
 }
 
+/* 发送键贴右：原先靠 .agent-kbd-hint 的 margin-left:auto 顶开，提示删掉后自己顶 */
+.agent-send {
+  margin-left: auto;
+}
+
 .agent-views-spacer {
   flex: 1 1 auto;
 }
@@ -1640,11 +1644,13 @@ function toggleStats(id) {
   border-radius: 14px;
   background: #FFFFFF;
   color: #777782;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.7;
 }
 .dw .assist .agent-empty p {
   margin: 0 0 10px;
+  color: #55555F;
+  font-weight: 500;
 }
 .dw .assist .agent-quick {
   gap: 8px;
@@ -1906,10 +1912,6 @@ function toggleStats(id) {
   background: #EEEBFA;
   color: #655CA8;
   font-size: 11px;
-}
-/* 快捷键提示：桌面不再显示，避免挤占模型按钮（节点保留给手机端原样使用） */
-.dw .assist .agent-kbd-hint {
-  display: none;
 }
 .dw .assist .agent-send {
   width: 34px;

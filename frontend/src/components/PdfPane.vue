@@ -559,7 +559,7 @@ watch(paneEl, (el) => {
 
 <template>
   <div ref="paneEl" class="pdf-pane" @click="onPaneClick">
-    <div v-if="loading" class="card doc-note">正在打开这份 PDF…</div>
+    <div v-if="loading" class="card doc-note">正在打开…</div>
     <div v-else-if="error" class="card doc-note">{{ error }}</div>
     <template v-else>
       <div

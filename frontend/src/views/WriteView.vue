@@ -98,9 +98,6 @@
             <strong>{{ t.name }}</strong>
             <span class="wr-muted">{{ t.note }}</span>
           </button>
-          <p class="wr-muted">
-            选模板不会动正文；点「写入骨架」才写入结构。
-          </p>
         </div>
 
         <!-- 没有草稿：起稿四入口（模板 / 大纲 / 空白 / 上传自己的模板） -->
@@ -125,13 +122,17 @@
         <!-- 有草稿：标题 + 编辑 / 预览 -->
         <template v-else>
           <div class="wr-doc-head">
-            <input
+            <textarea
+              ref="titleEl"
               v-model="title"
               class="wr-title"
+              rows="1"
               maxlength="200"
               placeholder="稿件标题"
               aria-label="稿件标题"
-            />
+              @input="growTitle"
+              @keydown.enter.prevent
+            ></textarea>
             <span class="spacer" />
             <div class="seg wr-mode">
               <span :class="{ on: mode === 'edit' }" @click="mode = 'edit'">编辑</span>
@@ -198,10 +199,6 @@
 
           <div class="wr-doc-foot">
             <span>{{ body.length }} 字 · {{ citations.length }} 条引文</span>
-            <span class="spacer" />
-            <!-- 2026-10-19 取消"不代写"红线后的口径：模板只写结构、AI 写入走可撤销的通道，
-                 两条路都不偷偷存库——所以这里说的是"谁说了算"，不再宣称"一个字都不写"。 -->
-            <span class="wr-muted">模板骨架与 AI 写入可撤销；保存需手动。</span>
           </div>
         </template>
       </main>
@@ -281,7 +278,7 @@
 
           <template v-else>
             <p v-if="!shownMaterials.length" class="wr-muted">
-              该来源下没有素材，切回「全部来源」即可。
+              该来源下没有素材
             </p>
             <!-- ⭐ 素材卡**只有一种形态**（卡② 的 `MaterialCard.vue`，素材库页与这里共用）：
                  出处芯片、三态（正常 / 源文献已删 / 软删）、空白压平都归它，
@@ -356,9 +353,7 @@
               <button class="btn ghost sm" @click="clearArmed = false">取消</button>
             </div>
 
-            <p v-if="!citations.length" class="wr-muted">
-              还没有引文——在左边的素材卡上点「插入引文」，正文里就会落下一个 [1]，点它就能回原文那一句。
-            </p>
+            <p v-if="!citations.length" class="wr-muted">还没有引文</p>
 
             <div v-for="c in citations" :key="c.id" class="wr-cite">
               <button
@@ -437,9 +432,6 @@
               v-else
               text="本次会话还没有动作记录"
             />
-            <p class="wr-muted">
-              只记本次会话；跨会话回滚见「版本」页签（保留最近 50 版）。
-            </p>
           </div>
 
           <!-- 版本历史：AI 代写之后的安全网（列表不带正文，点开才读） -->
@@ -453,7 +445,7 @@
             </div>
             <HonestNote v-if="versionsError" :text="`版本取不到：${versionsError}`" />
             <p v-if="!versionsLoading && !versions.length" class="wr-muted">
-              还没有版本——保存正文后自动留档
+              还没有版本
             </p>
             <ul v-else class="wr-verlist">
               <li v-for="item in versions" :key="item.id">
@@ -536,7 +528,7 @@
               </button>
             </li>
           </ul>
-          <p v-else class="wr-muted">还没跑过检查</p>
+          <p v-else class="wr-muted">还没有检查记录</p>
         </div>
 
         <div v-if="checkStep" class="wr-checkstep">
@@ -1150,6 +1142,18 @@ watch(body, (md) => {
 
 const editorEl = ref(null)
 
+/** 标题输入框：随内容自适应高度（换行时向下长，不挤右侧「编辑 / 预览」）。 */
+const titleEl = ref(null)
+function growTitle() {
+  const el = titleEl.value
+  if (!el) return
+  el.style.height = 'auto'
+  const next = el.scrollHeight
+  if (next > 0) el.style.height = `${next}px`
+}
+watch(title, () => nextTick(growTitle))
+watch(currentDraft, () => nextTick(growTitle))
+
 /** 文档级版式（字号/行距/段距/缩进）：Markdown 存不下逐字样式，所以按"这篇稿的版式"记在本机。 */
 const TYPO_KEY = 'docwise_write_typo'
 function readTypography() {
@@ -1450,6 +1454,8 @@ onMounted(async () => {
   await Promise.all([loadDrafts(), loadMaterials()])
   // 进来时没选草稿：打开最近更新的一篇（列表已按 updated_at 倒序），没有就停在"起稿四入口"
   if (!currentDraft.value && drafts.value.length) selectDraft(drafts.value[0].id)
+  await nextTick()
+  growTitle()
 })
 
 onUnmounted(() => {
@@ -2102,26 +2108,48 @@ async function focusOutline(item) {
 /* ---------------- 写作列：暖色画布 ---------------- */
 .wr .wr-doc { background: var(--wr-bg); }
 
-/* 文档头：标题 22px + 轻量分段开关 */
+/* 文档头：自适应多行标题 + 轻量分段开关 */
 .wr .wr-doc-head {
+  align-items: flex-start;
   gap: 12px;
   padding: 12px 20px 8px;
   border-bottom: 0;
   background: transparent;
 }
 .wr .wr-title {
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  min-height: 1.35em;
   padding: 4px 0;
-  font-size: 22px;
-  font-weight: 650;
+  font-family: inherit;
+  font-size: 26px;
+  font-weight: 600;
   line-height: 1.35;
   letter-spacing: -0.01em;
   color: var(--wr-ink);
+  background: transparent;
+  border: 0;
   border-bottom: 1px solid transparent;
+  border-radius: 0;
+  outline: none;
+  box-shadow: none;
+  resize: none;
+  overflow: hidden;
+  field-sizing: content;
+  box-sizing: border-box;
 }
 .wr .wr-title::placeholder { color: #A6A4B0; }
-.wr .wr-title:focus { border-bottom-color: var(--wr-accent-line); }
+.wr .wr-title:focus {
+  outline: none;
+  border-bottom-color: var(--wr-accent-line);
+  box-shadow: none;
+}
 .wr .wr-mode {
+  flex: 0 0 auto;
   gap: 2px;
+  margin-top: 3px;
   padding: 2px;
   border: 1px solid var(--wr-line);
   border-radius: var(--wr-r-btn);
@@ -2176,13 +2204,6 @@ async function focusOutline(item) {
 }
 .wr .wr-tpl-head { grid-column: 1 / -1; margin-bottom: 0; }
 .wr .wr-tpl-head strong { font-size: 15px; color: var(--wr-ink); }
-.wr .wr-tpl > .wr-muted {
-  grid-column: 1 / -1;
-  margin: 2px 0 0;
-  font-size: 12px;
-  line-height: 1.65;
-  color: var(--wr-ink-2);
-}
 .wr .wr-tpl-item {
   display: flex;
   flex-direction: column;
@@ -2259,7 +2280,6 @@ async function focusOutline(item) {
   font-size: 12.5px;
   color: var(--wr-ink-2);
 }
-.wr .wr-doc-foot .wr-muted { margin: 0; font-size: 12px; color: var(--wr-ink-2); }
 
 /* ---------------- 预览：与编辑态同一张白纸 ---------------- */
 .wr .wr-preview {
@@ -2310,8 +2330,8 @@ async function focusOutline(item) {
   box-shadow: var(--wr-shadow-2);
 }
 .wr .wr-start :deep(.empty-title) {
-  font-size: 22px;
-  font-weight: 650;
+  font-size: 24px;
+  font-weight: 600;
   letter-spacing: -0.01em;
   color: var(--wr-ink);
 }
@@ -2548,7 +2568,7 @@ async function focusOutline(item) {
   .wr .wr-top .wr-switch + .menu-wrap > .btn { max-width: 150px; }
   .wr .wr-top .chip { max-width: 120px; }
   .wr .wr-doc-head { padding: 10px 16px 6px; }
-  .wr .wr-title { font-size: 20px; }
+  .wr .wr-title { font-size: 24px; }
   .wr .wr-doc-foot { padding: 8px 16px; }
   .wr .wr-tpl { margin: 8px 12px 4px; }
   .wr .wr-tplbar { margin: 8px 12px 0; }

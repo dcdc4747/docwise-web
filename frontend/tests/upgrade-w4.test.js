@@ -90,16 +90,16 @@ describe('W4：个人中心会话计数（F-13）', () => {
     const src = readSrc('src/views/MeView.vue')
     expect(src).toMatch(/<HonestNote v-if="errors\.sessions"[\s\S]{0,80}<table v-if="sessions\.length"/)
     expect(src).not.toContain('<table v-else-if="sessions.length"')
-    expect(src).toContain('当前没有可吊销的登录会话')
+    expect(src).toContain('暂无记录')
   })
 })
 
 describe('W4：文献库计数与空态（F-12）', () => {
   it('只有进行中任务时，网格空态说明「进行中」而不是让用户清一个不存在的筛选（F-12）', () => {
     const src = readSrc('src/views/LibraryView.vue')
-    expect(src).toContain('目前只有进行中的文献')
+    expect(src).toContain('仅有进行中文献')
     expect(src).toContain('activeTasks.length && !hasFilters')
-    expect(src).toContain('这个筛选下没有可读的文献')
+    expect(src).toContain('没有可读文献')
     // 标题总数口径保持既有用例逐字断言的「我的文献 · N 篇」
     expect(src).toContain('`我的文献 · ${n} 篇`')
   })

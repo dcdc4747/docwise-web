@@ -198,7 +198,7 @@ describe('左栏与外壳接线（结构断言）', () => {
 
   it('⭐ 开工页常驻：上传 / 示例 / 继续读 / 最近三篇，一个都不少', () => {
     const view = readSrc('src/views/ReadHomeView.vue')
-    expect(view).toContain('把文献读懂')
+    expect(view).toContain('精读文献，理清关键')
     expect(view).toContain("openExample('guide')")
     expect(view).toContain('继续读')
     expect(view).toContain('rh-recent-grid')
@@ -221,8 +221,8 @@ describe('左栏与外壳接线（结构断言）', () => {
     expect(view).toContain('loadTasksAndSync({ tag: [item.name] })')
     // ⚠️ 2026-10-18：贴标签已经能做了（历史记录卡片上的「＋ 标签」），
     // 这条文案随之改成「贴标签去卡片上，改名/删除还没有」
-    expect(view).toContain('贴标签')
-    expect(view).toContain('这一页可以删标签')
+    expect(view).toContain('去文献库添加标签')
+    expect(view).toContain('还没有标签')
   })
 
   it('⭐ 历史记录页：筛选条接真选项 + 归集认得当前归属', () => {

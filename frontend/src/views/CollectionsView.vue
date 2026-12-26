@@ -2,13 +2,10 @@
   <!-- 集合（契约 N1–N4）—— 2026-10-17 新开的一屏。
        为什么必须有：左栏「集合」以前点了只弹一句"还没做"，可**接口和数据一直都在**
        （实测 `/api/collections` 就有"化学组 / 空集合"）；做出来它才有意义。 -->
-  <section class="kn">
+  <section class="kn kn-coll">
     <header class="kn-top">
       <div>
         <h1 class="kn-t">集合</h1>
-        <p class="kn-sub">
-          把文献按项目 / 主题分组。<strong>一篇文献可以同时在多个集合里</strong>，不会复制一份。
-        </p>
       </div>
       <div class="kn-ops">
         <span class="kn-count">{{ countsText }}</span>
@@ -110,6 +107,7 @@
             </option>
           </select>
           <template v-if="confirmingId === item.id">
+            <span class="kn-confirm-note">只删集合，文献保留并回到「未归类」</span>
             <button type="button" class="btn danger sm" :disabled="busy" @click="remove(item)">
               确认删除
             </button>
@@ -129,11 +127,10 @@
         <span class="kn-name">未归类</span>
         <span class="kn-num">{{ unfiledCount }} 篇</span>
       </button>
-      <span class="kn-hint">还没放进任何集合的文献。删除集合不会删文献——它们会回到这里。</span>
     </div>
 
     <div v-if="!treeRows.length && !loading && !loadError" class="kn-empty">
-      还没有集合。点右上角「＋ 新建集合」，然后用「历史记录」卡片上的「归集」把文献放进来。
+      还没有集合
     </div>
 
     </template>
@@ -146,7 +143,6 @@
       <div class="kn-top">
         <div>
           <h2 class="kn-h2">智能集合</h2>
-          <p class="kn-sub">按规则自动收文献——不用手动往里面放，条件满足就出现。</p>
         </div>
       </div>
 
@@ -161,7 +157,7 @@
           <button v-else type="button" class="btn ghost sm" @click="removeSmart(item)">删除</button>
         </li>
       </ul>
-      <p v-else-if="!loadError" class="kn-empty">还没有智能集合——下面建一条。</p>
+      <p v-else-if="!loadError" class="kn-empty">还没有智能集合</p>
 
       <form class="kn-editor" @submit.prevent="createSmart">
         <input
@@ -229,7 +225,7 @@ const unfiledCount = ref(null)
 
 const countsText = computed(() => {
   if (collections.value.length) return `${collections.value.length} 个集合`
-  return knowledgeErrors.value.collections ? '暂时取不到' : '还没有集合'
+  return knowledgeErrors.value.collections ? '暂时取不到' : '0 个集合'
 })
 
 function messageOf(err, fallback) {
@@ -548,3 +544,265 @@ async function openSmart(item) {
   navigate('library')
 }
 </script>
+
+<style scoped>
+/* 仅桌面宽屏（≥1100px）：窄屏沿用既有样式，不做改动 */
+@media (min-width: 1100px) {
+  :global(.dw-main:has(.kn-coll)) {
+    background: #F7F6F3;
+  }
+
+  .dw .kn-coll {
+    --lib-accent: #8B83C9;
+    --lib-accent-ink: #655DB0;
+    --lib-soft: #EEEBFA;
+    --lib-ink: #34343D;
+    --lib-muted: #777782;
+    --lib-line: #E7E5E1;
+    --lib-shadow: 0 1px 2px rgba(52, 52, 61, 0.04), 0 6px 16px rgba(52, 52, 61, 0.04);
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 24px 24px 40px;
+    color: var(--lib-ink);
+  }
+
+  .dw .kn-coll .kn-top {
+    align-items: center;
+    gap: 12px;
+  }
+
+  .dw .kn-coll .kn-t {
+    margin: 0;
+    color: var(--lib-ink);
+    font-size: 27px;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+  }
+
+  .dw .kn-coll .kn-count {
+    color: var(--lib-muted);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dw .kn-coll .kn-tabs {
+    gap: 4px;
+    margin: 16px 0 0;
+    border-bottom: 1px solid var(--lib-line);
+  }
+
+  .dw .kn-coll .kn-tabs button {
+    padding: 8px 12px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--lib-muted);
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+  }
+
+  .dw .kn-coll .kn-tabs button:hover {
+    color: var(--lib-ink);
+  }
+
+  .dw .kn-coll .kn-tabs button.on {
+    border-bottom-color: var(--lib-accent);
+    color: var(--lib-accent-ink);
+    font-weight: 600;
+  }
+
+  .dw .kn-coll .kn-tabs button:focus-visible {
+    outline: 2px solid var(--lib-accent);
+    outline-offset: 2px;
+  }
+
+  .dw .kn-coll .kn-note {
+    margin: 12px 0 0;
+    color: var(--lib-muted);
+    font-size: 13px;
+  }
+
+  .dw .kn-coll .kn-note-err {
+    color: #B5473F;
+  }
+
+  .dw .kn-coll .kn-retry {
+    margin-left: 8px;
+  }
+
+  .dw .kn-coll .kn-editor {
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  .dw .kn-coll .kn-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .dw .kn-coll .kn-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 10px;
+    padding: 10px 16px;
+    border: 1px solid var(--lib-line);
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: var(--lib-shadow);
+    transition: border-color 0.15s ease;
+  }
+
+  .dw .kn-coll .kn-row:hover {
+    border-color: #D5CFEE;
+  }
+
+  .dw .kn-coll .kn-row-main {
+    display: flex;
+    align-items: baseline;
+    flex: 1;
+    gap: 10px;
+    min-width: 0;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .dw .kn-coll .kn-row-main:hover {
+    background: #F7F6F3;
+  }
+
+  .dw .kn-coll .kn-row-main:focus-visible {
+    outline: 2px solid var(--lib-accent);
+    outline-offset: 2px;
+  }
+
+  .dw .kn-coll .kn-name {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--lib-ink);
+    font-size: 15px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .dw .kn-coll .kn-num {
+    flex: none;
+    color: var(--lib-muted);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dw .kn-coll .kn-branch {
+    flex: none;
+    color: var(--lib-muted);
+  }
+
+  .dw .kn-coll .kn-row-ops {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .dw .kn-coll .kn-order {
+    display: inline-flex;
+    gap: 2px;
+  }
+
+  .dw .kn-coll .kn-order-btn {
+    min-width: 28px;
+    padding: 4px 6px;
+  }
+
+  .dw .kn-coll .kn-move {
+    max-width: 150px;
+    min-height: 32px;
+    padding: 4px 8px;
+    border: 1px solid var(--lib-line);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--lib-ink);
+    font: inherit;
+    font-size: 13px;
+  }
+
+  .dw .kn-coll .kn-kind {
+    flex: none;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: #F0EFEC;
+    color: var(--lib-muted);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .dw .kn-coll .kn-hint {
+    flex: none;
+    margin: 0;
+    color: var(--lib-muted);
+    font-size: 12px;
+  }
+
+  .dw .kn-coll .kn-confirm-note {
+    color: var(--lib-muted);
+    font-size: 13px;
+  }
+
+  .dw .kn-coll .kn-unfiled {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+    padding: 10px 16px;
+    border: 1px solid var(--lib-line);
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: var(--lib-shadow);
+  }
+
+  .dw .kn-coll .kn-unfiled .kn-row-main {
+    flex: 1;
+  }
+
+  .dw .kn-coll .kn-empty {
+    margin-top: 20px;
+    padding: 36px 16px;
+    border: 0;
+    background: transparent;
+    color: var(--lib-muted);
+    font-size: 16px;
+    line-height: 1.6;
+    text-align: center;
+  }
+
+  .dw .kn-coll .kn-smart {
+    margin-top: 18px;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .dw .kn-coll .kn-smart .kn-top {
+    display: block;
+  }
+
+  .dw .kn-coll .kn-h2 {
+    margin: 0;
+    color: var(--lib-ink);
+    font-size: 20px;
+    font-weight: 600;
+  }
+}
+</style>

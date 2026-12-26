@@ -3,9 +3,6 @@
     <div class="wk-panel-head">
       <div>
         <h2 class="wk-panel-title">视觉补读任务</h2>
-        <p class="wk-panel-sub">
-          提交扫描页与图表的视觉补读任务，查看进度与取消。
-        </p>
       </div>
       <button
         type="button"
@@ -52,14 +49,14 @@
           />
         </label>
         <label class="wk-field">
-          <span>请求编号（可选，防重复提交）</span>
+          <span>请求编号（可选）</span>
           <input
             v-model="idempotencyKey"
             class="wk-input"
             type="text"
             maxlength="128"
             aria-label="请求编号"
-            placeholder="同一文档重复提交不新建任务"
+            placeholder="防重复提交"
           />
         </label>
       </div>

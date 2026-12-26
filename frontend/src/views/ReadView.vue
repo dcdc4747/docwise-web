@@ -95,7 +95,7 @@
         扫描件 · OCR 识别，可能有错字；出处与引用按识别结果标注。
       </div>
       <div v-if="noBlockTranslationNotice" class="card doc-note">
-        这篇文献暂无「块级」译文（译文只在 PDF 产物里），下面为原文；问答与检索也基于原文。
+        暂无「块级」译文（仅在 PDF 产物里），下面为原文；问答与检索也基于原文。
       </div>
       <div v-if="showOutline" class="toc">
         <button class="toc-head" @click="outlineOpen = !outlineOpen">
@@ -126,7 +126,7 @@
               v-else
               class="toc-item toc-item-static"
               :class="'toc-' + item.type"
-              title="这一条对不上正文块，暂不能跳转"
+              title="暂不能跳转"
             >
               <span class="toc-text">{{ item.text }}</span>
             </span>
@@ -204,7 +204,7 @@
                 @click="askSelectedSentence"
               >
                 <svg class="ic-inl" aria-hidden="true"><use href="#i-info" /></svg>
-                就这句提问
+                提问
               </button>
               <MaterialSaveButton
                 v-if="selChip.blockId"
@@ -226,9 +226,9 @@
             @click="askSelectedSentence"
           >
             <svg class="ic-inl" aria-hidden="true"><use href="#i-info" /></svg>
-            就这句提问
+            提问
           </button>
-          <!-- ⭐ 入口①：划词浮标上的「存为素材」（与"就这句提问"同一处、同一个 store）。
+          <!-- ⭐ 入口①：划词浮标上的「存为素材」（与"提问"同一处、同一个 store）。
                ⚠️ 它必须是**兄弟节点**，不能塞进上面那个 `<button>` ——按钮套按钮是非法结构。 -->
           <MaterialSaveButton
             v-if="selChip && selChip.mode === 'selection' && selChip.pageKey === page.key && selChip.blockId"
@@ -538,13 +538,13 @@
 
         <!-- ============ 导读 ============ -->
         <div class="tabpane" :class="{ on: assistTab === 'guide' }">
-          <div v-if="understandingLoading" class="chips-hint">正在生成导读…</div>
+          <div v-if="understandingLoading" class="chips-hint">生成中…</div>
           <div v-else-if="understandingStatus === 'failed'" class="fail-card">
             {{ understandingError || '导读生成失败' }}
             <button class="btn primary sm" style="margin-top: 8px" @click="retryUnderstanding">重试</button>
           </div>
           <div v-else-if="!guidePoints.length" class="chips-hint">
-            {{ currentTask && currentTask.status === 'completed' ? '暂无导读' : guideEmptyText }}
+            {{ currentTask && currentTask.status === 'completed' ? '暂无导读' : '待翻译完成' }}
           </div>
           <template v-else>
             <!-- ⭐ 合规 #147：整块导读都是模型生成的。要点卡片一行一条，标在面板头一次就够——
@@ -581,7 +581,7 @@
                 {{ saveState.message }}
               </div>
               <div v-if="!point.sources.length" class="dead-note">
-                由全文综合而成，无单一段落出处。
+                由全文综合而成
               </div>
             </div>
           </template>
@@ -589,13 +589,13 @@
 
         <!-- ============ 术语 ============ -->
         <div class="tabpane" :class="{ on: assistTab === 'terms' }">
-          <div v-if="understandingLoading" class="chips-hint">正在生成术语表…</div>
+          <div v-if="understandingLoading" class="chips-hint">生成中…</div>
           <div v-else-if="understandingStatus === 'failed'" class="fail-card">
             {{ understandingError || '术语表生成失败' }}
             <button class="btn primary sm" style="margin-top: 8px" @click="retryUnderstanding">重试</button>
           </div>
           <div v-else-if="!termItems.length" class="chips-hint">
-            {{ currentTask && currentTask.status === 'completed' ? '暂无术语表' : termsEmptyText }}
+            {{ currentTask && currentTask.status === 'completed' ? '暂无术语' : '待翻译完成' }}
           </div>
           <template v-else>
             <!-- ⭐ 合规 #147：整张术语表都是模型生成的。一行一条、每行都挂一颗太吵，
@@ -779,7 +779,6 @@ import {
   fileAvailability,
   flashId,
   goOutline,
-  guideEmptyText,
   guidePoints,
   hasBlockTranslations,
   honestNote,
@@ -822,7 +821,6 @@ import {
   switchTab,
   taskDetailError,
   termItems,
-  termsEmptyText,
   thinBar,
   toggleMobileOriginal,
   toggleSearch,
@@ -1152,7 +1150,7 @@ onUnmounted(() => {
   padding: 0 18px;
   background: var(--surface-2);
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.65;
 }
 .dw .screen-reader > .note-line:not(:empty) {
@@ -1226,10 +1224,10 @@ onUnmounted(() => {
 }
 .dw .doc-pane .page h3 {
   margin: 0 0 6px;
-  font-size: 23px;
-  line-height: 1.35;
-  font-weight: 700;
-  letter-spacing: 0.1px;
+  font-size: 26px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   color: var(--ink);
 }
 .dw .doc-pane .page .authors {
@@ -1273,9 +1271,9 @@ onUnmounted(() => {
 }
 .dw .doc-pane .page .cols p.pg-title {
   margin-bottom: 10px;
-  font-size: 22px;
-  line-height: 1.4;
-  font-weight: 700;
+  font-size: 24px;
+  line-height: 1.35;
+  font-weight: 600;
   color: var(--ink);
 }
 .dw .doc-pane .page .cols p.pg-title .en {
@@ -1334,8 +1332,8 @@ onUnmounted(() => {
   border-radius: 14px;
   background: var(--surface);
   color: #5E5E69;
-  font-size: 13px;
-  line-height: 1.7;
+  font-size: 13.5px;
+  line-height: 1.75;
   text-align: left;
 }
 .dw .doc-pane > .doc-note .btn {
@@ -1350,7 +1348,7 @@ onUnmounted(() => {
   border-radius: 10px;
   background: #FFFFFF;
   color: #34343D;
-  font-size: 12.5px;
+  font-size: 13px;
   padding: 6px 11px;
   box-shadow: 0 4px 12px rgba(52, 52, 61, 0.1);
 }
@@ -1395,7 +1393,7 @@ onUnmounted(() => {
 }
 .dw .doc-pane .toc-item {
   padding: 6px 14px;
-  font-size: 13px;
+  font-size: 13.5px;
   color: #44444E;
 }
 .dw .doc-pane .toc-item:hover {
@@ -1403,7 +1401,7 @@ onUnmounted(() => {
   color: var(--accent-press);
 }
 .dw .doc-pane .toc-page {
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--muted);
 }
 .dw .doc-pane .toc-title .toc-text {
@@ -1477,8 +1475,8 @@ onUnmounted(() => {
 /* 导读 / 术语：白卡片，13-14px 正文，不用解释小字 */
 .dw .reader-body :deep(.assist .chips-hint) {
   margin: 2px 0 12px;
-  font-size: 13px;
-  line-height: 1.7;
+  font-size: 16px;
+  line-height: 1.6;
   color: var(--muted);
 }
 .dw .reader-body :deep(.assist .fail-card) {
@@ -1540,8 +1538,8 @@ onUnmounted(() => {
 }
 .dw .reader-body :deep(.assist .dead-note) {
   margin-top: 6px;
-  font-size: 12.5px;
-  line-height: 1.65;
+  font-size: 13px;
+  line-height: 1.6;
   color: var(--muted);
 }
 .dw .reader-body :deep(.assist .mat-saveerr) {
@@ -1569,7 +1567,7 @@ onUnmounted(() => {
 }
 .dw .reader-body :deep(.assist .term .def) {
   margin-top: 4px;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.72;
   color: #5E5E69;
 }

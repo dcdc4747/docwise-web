@@ -5,13 +5,8 @@
        现在它是一张**常驻的页**：上传 / 示例 / 继续读 / 最近三篇，跟"有几篇论文"无关。 -->
   <section class="rh">
     <header class="rh-hero">
-      <h1 class="rh-h1">把文献读懂</h1>
-      <p class="rh-lede">上传 PDF，读双语对照、导读、术语表，并可就文献问答（答案带原文出处）</p>
-      <div class="rh-pills">
-        <button type="button" class="pill" @click="openExample('guide')">示例：结构化导读</button>
-        <button type="button" class="pill" @click="openExample('terms')">示例：术语表</button>
-        <button type="button" class="pill" @click="openExample('ask')">示例：带出处问答</button>
-      </div>
+      <h1 class="rh-h1">精读文献，理清关键</h1>
+      <p class="rh-lede">上传 PDF，逐段对照、提问并追溯原文。</p>
     </header>
 
     <!-- 继续读：有"上次读到第几页"的那一篇，直接给一条明显的入口 -->
@@ -34,15 +29,7 @@
         @drop.prevent="onDrop"
       >
         <div class="big">点击或拖拽 PDF 到此处</div>
-        <div class="tiny">
-          {{
-            selectedLang === 'zh'
-              ? '自动抽取文字并生成导读'
-              : '自动翻译，生成双语稿与导读'
-          }}
-        </div>
-        <div class="drop-hint">支持电子版与扫描件（扫描件 OCR 可能有错字）</div>
-        <div v-if="uploading" class="drop-hint">正在上传…</div>
+        <div v-if="uploading" class="drop-hint">正在上传…（扫描件走本地 OCR，可能有错字）</div>
         <div v-if="uploadError" class="drop-hint rh-err">{{ uploadError }}</div>
       </div>
 
@@ -72,9 +59,7 @@
               {{ tier.label }}
             </span>
           </div>
-          <div class="tier-note">精档（多一道审校的那一档）还没做</div>
         </template>
-        <div v-else class="tier-note">中文文献不翻译，直接生成导读、术语与带出处的问答</div>
       </div>
     </div>
 
@@ -109,7 +94,13 @@
     </div>
 
     <div v-else-if="!historyLoading && !tasks.length" class="rh-empty">
-      还没有文献，拖一份 PDF 到上方即可
+      还没有文献
+    </div>
+
+    <div class="rh-pills">
+      <button type="button" class="pill" @click="openExample('guide')">示例导读</button>
+      <button type="button" class="pill" @click="openExample('terms')">示例术语</button>
+      <button type="button" class="pill" @click="openExample('ask')">示例问答</button>
     </div>
   </section>
 </template>
@@ -195,7 +186,7 @@ function retryLoad() {
 
   .dw .rh .rh-h1 {
     margin: 0;
-    font-size: 26px;
+    font-size: 27px;
     font-weight: 600;
     line-height: 1.3;
     letter-spacing: -0.01em;
@@ -212,28 +203,32 @@ function retryLoad() {
 
   .dw .rh .rh-pills {
     display: flex;
+    align-items: center;
     justify-content: center;
     flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 14px;
+    gap: 6px 18px;
+    margin-top: 24px;
+    padding-top: 14px;
+    border-top: 1px solid var(--lib-line);
   }
 
   .dw .rh .rh-pills .pill {
-    padding: 7px 14px;
-    border: 1px solid var(--lib-line);
-    border-radius: 10px;
-    background: #fff;
-    color: var(--lib-ink);
+    padding: 4px 2px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--lib-muted);
     font: inherit;
     font-size: 13px;
+    line-height: 1.5;
     cursor: pointer;
-    transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+    transition: color 0.15s ease;
   }
 
   .dw .rh .rh-pills .pill:hover {
-    border-color: #C9C2EE;
-    background: var(--lib-soft);
     color: var(--lib-accent-ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 
   .dw .rh .rh-pills .pill:focus-visible {
@@ -439,13 +434,6 @@ function retryLoad() {
     font-weight: 600;
   }
 
-  .dw .rh .tier-note {
-    margin-top: 10px;
-    color: var(--lib-muted);
-    font-size: 12px;
-    line-height: 1.6;
-  }
-
   .dw .rh .rh-recent {
     margin-top: 24px;
   }
@@ -552,13 +540,14 @@ function retryLoad() {
 
   .dw .rh .rh-empty {
     margin-top: 16px;
-    padding: 14px 16px;
-    border: 1px dashed #DDDAD4;
-    border-radius: 14px;
-    background: #fff;
+    padding: 20px 16px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
     color: var(--lib-muted);
-    font-size: 13px;
-    line-height: 1.7;
+    font-size: 16px;
+    line-height: 1.6;
+    text-align: center;
   }
 }
 </style>

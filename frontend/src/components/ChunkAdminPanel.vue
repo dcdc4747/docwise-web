@@ -1,19 +1,14 @@
 <template>
   <section class="wk-panel" aria-label="块管理">
     <div class="wk-panel-head">
-      <div>
-        <h2 class="wk-panel-title">块管理</h2>
-        <p class="wk-panel-sub">
-          按文档查看切块代、块类型与修订历史；非表格块可编辑、回滚、锁定、归档与恢复。
-        </p>
-      </div>
+      <span class="spacer" />
       <button type="button" class="btn ghost sm" :disabled="loading" @click="reloadAll">
         {{ loading ? '加载中…' : '刷新' }}
       </button>
     </div>
 
     <p v-if="!hasDocument" class="wk-hint" data-role="chunk-need-document">
-      请先在上方输入文档编号并点「应用文档编号」，再查看块列表。
+      请先应用文档编号
     </p>
 
     <template v-else>

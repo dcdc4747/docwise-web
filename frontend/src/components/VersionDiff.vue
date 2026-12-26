@@ -4,9 +4,6 @@
       <span class="vd-summary" :class="{ 'is-same': !hasChanges }" role="status">
         {{ summary }}
       </span>
-      <span v-if="showLineNumbers && !fallback" class="vd-hint" aria-hidden="true">
-        行号：改动前 / 改动后
-      </span>
     </div>
 
     <!-- 超长正文：不做逐行比对，直接前后两栏。理由写在 script 的常量注释里。 -->
@@ -294,8 +291,8 @@ const fallbackNote = computed(() => {
   if (!fallback.value) return ''
   const cost = hasChanges.value ? '（摘要按整段计）' : ''
   return (
-    `正文有 ${fallbackLineCount.value} 行，超过 ${maxDiffLines} 行的逐行比对上限：` +
-    `为了不卡住页面，这里直接并排显示前后全文，不做逐行比对${cost}。`
+    `正文有 ${fallbackLineCount.value} 行，超过 ${maxDiffLines} 行上限：` +
+    `并排显示前后全文，不做逐行比对${cost}。`
   )
 })
 
@@ -371,12 +368,6 @@ function signOf(type) {
 .vd-summary.is-same {
   color: var(--muted);
   font-weight: 500;
-}
-
-.vd-hint {
-  margin-left: auto;
-  font-size: var(--fs-micro);
-  color: var(--muted);
 }
 
 .vd-note,

@@ -1,14 +1,10 @@
 <template>
   <!-- 回收站（2026-10-18）：删除先落在**这里**，不是直接没了。
        口径：文件与子表都留在服务端，恢复＝原样回来；「彻底删除」才真删（不可恢复）。 -->
-  <section class="kn">
+  <section class="kn kn-trash">
     <header class="kn-top">
       <div>
         <h1 class="kn-t">回收站</h1>
-        <p class="kn-sub">
-          删掉的文献先放这里，文件也还在——<strong>随时能恢复</strong>。
-          只有点「彻底删除」才会真的清掉（那一步不可恢复）。
-        </p>
       </div>
       <div class="kn-ops">
         <span class="kn-count">{{ rows.length ? `${rows.length} 篇` : '' }}</span>
@@ -50,7 +46,7 @@
     </ul>
 
     <div v-else-if="!loading && !error" class="kn-empty">
-      回收站是空的。删掉的文献会先到这里——<strong>不会直接消失</strong>。
+      回收站是空的
     </div>
   </section>
 </template>
@@ -148,3 +144,131 @@ async function purge(item) {
 
 onMounted(load)
 </script>
+
+<style scoped>
+/* 仅桌面宽屏（≥1100px）：窄屏沿用既有样式，不做改动 */
+@media (min-width: 1100px) {
+  :global(.dw-main:has(.kn-trash)) {
+    background: #F7F6F3;
+  }
+
+  .dw .kn-trash {
+    --lib-accent: #8B83C9;
+    --lib-accent-ink: #655DB0;
+    --lib-soft: #EEEBFA;
+    --lib-ink: #34343D;
+    --lib-muted: #777782;
+    --lib-line: #E7E5E1;
+    --lib-shadow: 0 1px 2px rgba(52, 52, 61, 0.04), 0 6px 16px rgba(52, 52, 61, 0.04);
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 24px 24px 40px;
+    color: var(--lib-ink);
+  }
+
+  .dw .kn-trash .kn-top {
+    align-items: center;
+    gap: 12px;
+  }
+
+  .dw .kn-trash .kn-t {
+    margin: 0;
+    color: var(--lib-ink);
+    font-size: 27px;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+  }
+
+  .dw .kn-trash .kn-count {
+    color: var(--lib-muted);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dw .kn-trash .kn-note {
+    margin: 12px 0 0;
+    color: var(--lib-muted);
+    font-size: 13px;
+  }
+
+  .dw .kn-trash .kn-note-err {
+    color: #B5473F;
+  }
+
+  .dw .kn-trash .kn-retry {
+    margin-left: 8px;
+  }
+
+  .dw .kn-trash .kn-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 18px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .dw .kn-trash .kn-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 10px;
+    padding: 10px 16px;
+    border: 1px solid var(--lib-line);
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: var(--lib-shadow);
+    transition: border-color 0.15s ease;
+  }
+
+  .dw .kn-trash .kn-row:hover {
+    border-color: #D5CFEE;
+  }
+
+  .dw .kn-trash .trash-main {
+    display: flex;
+    align-items: baseline;
+    flex: 1;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    min-width: 0;
+    padding: 4px 2px;
+  }
+
+  .dw .kn-trash .kn-name {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--lib-ink);
+    font-size: 15px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .dw .kn-trash .kn-num {
+    flex: none;
+    color: var(--lib-muted);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dw .kn-trash .kn-row-ops {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .dw .kn-trash .kn-empty {
+    margin-top: 20px;
+    padding: 36px 16px;
+    border: 0;
+    background: transparent;
+    color: var(--lib-muted);
+    font-size: 16px;
+    line-height: 1.6;
+    text-align: center;
+  }
+}
+</style>

@@ -197,8 +197,9 @@ describe('记忆页', () => {
     const { wrapper } = await mountMem({ items: [], counts: { term: 0, cite: 0 } })
     const text = wrapper.text()
     expect(text).toContain('还没有任何记忆')
-    expect(text).toContain('还没有术语习惯')
-    expect(text).toContain('还没有设引用格式')
+    // 第二轮文案标准：空记录统一缩为「暂无记录」（术语 / 引用 / 改过的句子）
+    expect(text).toContain('暂无记录')
+    expect(wrapper.findAll('.mem-empty').length).toBeGreaterThanOrEqual(3)
     // 三条都要在，别只画一个空框
     expect(wrapper.find('.mem-add').exists()).toBe(true)
   })

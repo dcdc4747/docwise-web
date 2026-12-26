@@ -78,7 +78,6 @@ const FOOT_ITEMS = [
     <div class="rail-head">
       <div class="rail-brand">
         docwise
-        <span>文献工作台</span>
       </div>
       <button
         class="rail-toggle"

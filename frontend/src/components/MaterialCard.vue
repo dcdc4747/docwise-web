@@ -26,7 +26,7 @@
 
     <HonestNote
       v-if="isOrphan"
-      text="源文献已删除，仅存快照（出处与页码是创建时深拷贝的，引用照常成立）"
+      text="源文献已删除，仅存快照（出处为创建时深拷贝，引用照常成立）"
     />
 
     <div v-if="isDeleted" class="mat-ops">

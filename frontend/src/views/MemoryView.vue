@@ -9,9 +9,6 @@
     <header class="mem-top">
       <div>
         <h1 class="mem-t">记忆</h1>
-        <p class="mem-sub">
-          记住你的用法偏好 —— 术语怎么叫、引用用什么格式。下次问答与导读会沿用它们。
-        </p>
       </div>
       <div class="mem-ops">
         <span class="mem-count">{{ countsText(counts) }}</span>
@@ -25,7 +22,7 @@
     </div>
 
     <!-- ⚠️ 取不到就如实说、**不拿假数据顶**（这一屏的意义就是"你的偏好在这里"，掺假比空着更糟） -->
-    <p v-if="loading" class="mem-loading">正在读你的记忆…</p>
+    <p v-if="loading" class="mem-loading">加载中…</p>
 
     <!-- ───────────── 术语习惯 ───────────── -->
     <section class="mem-block">
@@ -35,7 +32,7 @@
       </h2>
 
       <p v-if="!termItems.length && !loading && !error" class="mem-empty">
-        {{ emptyTextFor('term') }}
+        暂无记录
       </p>
 
       <ul v-else-if="termItems.length" class="mem-list">
@@ -119,13 +116,12 @@
         <button type="submit" class="btn sm mem-add-btn" :disabled="saving">记下来</button>
       </form>
       <p v-if="addError" class="mem-row-error">{{ addError }}</p>
-      <p class="mem-hint">同一个词再记一次就是改它的说法（不会堆出两条）。</p>
     </section>
 
     <!-- ───────────── 引用习惯 ───────────── -->
     <section class="mem-block">
       <h2 class="mem-h">引用习惯</h2>
-      <p v-if="!citeItem && !loading && !error" class="mem-empty">{{ emptyTextFor('cite') }}</p>
+      <p v-if="!citeItem && !loading && !error" class="mem-empty">暂无记录</p>
       <div v-else-if="citeItem" class="mem-cite">
         <label class="mem-field">
           <span>插引文默认用</span>
@@ -142,7 +138,6 @@
         <span class="mem-hits">{{ hitsText(citeItem.hits) }}</span>
       </div>
       <p v-if="!citeItem" class="mem-hint">
-        还没设过？选一次就记住了 ——
         <select v-model="citeValue" class="mem-select mem-select-new" @change="saveCite">
           <option value="">（选一种）</option>
           <option v-for="opt in CITE_OPTIONS" :key="opt.value" :value="opt.value">
@@ -157,7 +152,7 @@
       <h2 class="mem-h">改过的句子</h2>
       <!-- ⚠️ 这一栏**这一期就是空的**，而且要说清"为什么空"——
            写"暂无数据"是敷衍，写"正在学习"是骗人。说清门槛与现状才对。 -->
-      <p class="mem-empty mem-edited-empty">{{ EDITED_EMPTY_TEXT }}</p>
+      <p class="mem-empty mem-edited-empty">暂无记录</p>
     </section>
   </section>
 </template>

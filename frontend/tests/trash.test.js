@@ -123,6 +123,7 @@ describe('回收站', () => {
     await settle(8)
 
     expect(wrapper.text()).toContain('回收站是空的')
-    expect(wrapper.text()).toContain('不会直接消失')
+    // 第二轮文案标准：空状态最多 8 汉字，不再挂长说明
+    expect(wrapper.text()).not.toContain('不会直接消失')
   })
 })

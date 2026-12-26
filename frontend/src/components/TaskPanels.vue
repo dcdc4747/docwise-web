@@ -6,7 +6,6 @@
         <h3>删除这篇论文？</h3>
         <p>
           「{{ panelTask && panelTask.filename }}」的结果文件与磁盘产物会一起清掉，不能恢复。
-          只是想重来一遍的话，选「重试翻译（本档）」更稳。
         </p>
         <div class="confirm-ops">
           <button class="btn ghost" @click="closePanel">再想想</button>
@@ -17,7 +16,7 @@
       <template v-else-if="panel === 'retier'">
         <h3>换档位重译</h3>
         <p>
-          会新建一个任务（原任务保留）。原稿不在结果产物里，所以需要你重新选一次这份 PDF。
+          会新建一个任务（原任务保留），需要重新选一次这份 PDF。
         </p>
         <div class="confirm-list">
           <button
@@ -36,7 +35,7 @@
 
       <template v-else-if="panel === 'feedback'">
         <h3>问题反馈</h3>
-        <p>把下面这段复制给管理员即可——里面带着任务号，排查时能直接定位到这篇。</p>
+        <p>复制给管理员，里面带任务号。</p>
         <div class="feedback-pre">{{ feedbackText }}</div>
         <div class="confirm-ops">
           <button class="btn ghost" @click="closePanel">关闭</button>
@@ -66,7 +65,7 @@
           <div class="block-section-title">
             <b>分块处理状态</b>
             <span class="block-count muted">
-              共 {{ panelBlocks.length }} 块（只读查看；阅读请点「继续读」）
+              共 {{ panelBlocks.length }} 块（只读）
             </span>
           </div>
           <div
@@ -74,7 +73,7 @@
             class="muted"
             style="padding: 24px 0; text-align: center"
           >
-            该任务暂无分块结果（任务尚未处理完成）
+            暂无分块结果（任务尚未处理完成）
           </div>
           <div v-else class="block-list">
             <div v-for="block in panelBlocks" :key="block.block_id" class="block-card">

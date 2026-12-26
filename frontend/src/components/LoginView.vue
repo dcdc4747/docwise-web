@@ -89,9 +89,7 @@ async function enterDemo() {
     <div class="auth-card">
       <div class="auth-brand">
         <span class="auth-logo">docwise</span>
-        <span class="auth-sub">学术文献理解智能体</span>
       </div>
-      <p class="auth-slogan">翻译只是起点，理解才是价值</p>
 
       <!-- 页签：手写两个按钮 + 下划线（原 Naive 的 NTabs，有一模一样的语义） -->
       <div class="auth-tabs" role="tablist" aria-label="登录或注册">
@@ -155,7 +153,7 @@ async function enterDemo() {
 
         <label v-if="mode === 'login'" class="auth-remember">
           <input v-model="remember" type="checkbox" />
-          <span>记住我（这台设备下次自动登录）</span>
+          <span>记住我</span>
         </label>
 
         <button
@@ -179,7 +177,6 @@ async function enterDemo() {
         <button type="button" class="auth-ghost" :disabled="loading" @click="enterDemo">
           演示账号一键进入
         </button>
-        <p class="auth-tip auth-tip-muted">现场演示用；平时该按钮不会出现。</p>
       </div>
     </div>
   </div>
