@@ -6,7 +6,19 @@
 
 /** pdf.js 需要"标准字体数据"才能正确画非嵌入字体；这些文件由 vite.config.js 从
  *  node_modules/pdfjs-dist/standard_fonts 发到 <base>/pdfjs/standard_fonts/（不进 git）。 */
-const STANDARD_FONTS_URL = `${import.meta.env?.BASE_URL || '/'}pdfjs/standard_fonts/`
+const BASE_URL = import.meta.env?.BASE_URL || '/'
+const STANDARD_FONTS_URL = `${BASE_URL}pdfjs/standard_fonts/`
+
+/**
+ * pdf.js worker 的地址（**必须是字符串**）。
+ *
+ * ⚠️ 不走 `import 'pdfjs-dist/build/pdf.worker.min.mjs?url'`：Vite 8 的 dev 服务器对 .mjs 的
+ * `?url` 直接返回脚本源码，`worker.default` 是 undefined → pdf.js 抛 `Invalid workerSrc type.`，
+ * 阅读页原版/纯中文/双语三种 PDF 视图全部白屏（真机复现）。
+ * 改由 vite.config.js 的 pdfjsStandardFonts 插件把 worker 当静态资源发到固定路径：
+ * dev 直出、build 落到 dist/pdfjs/pdf.worker.min.mjs，两边都是同源字符串 URL。
+ */
+const PDF_WORKER_URL = `${BASE_URL}pdfjs/pdf.worker.min.mjs`
 
 let pdfjsPromise = null
 
@@ -15,12 +27,16 @@ export function loadPdfjs() {
   if (!pdfjsPromise) {
     pdfjsPromise = (async () => {
       const pdfjs = await import('pdfjs-dist')
-      const worker = await import('pdfjs-dist/build/pdf.worker.min.mjs?url')
-      pdfjs.GlobalWorkerOptions.workerSrc = worker.default
+      pdfjs.GlobalWorkerOptions.workerSrc = PDF_WORKER_URL
       return pdfjs
     })()
   }
   return pdfjsPromise
+}
+
+/** 当前配置的 worker 地址（测试/诊断用，永远是字符串）。 */
+export function pdfWorkerUrl() {
+  return PDF_WORKER_URL
 }
 
 /** 视口变换：把 `[a,b,c,d,e,f]` 这样的文本矩阵换算成视口坐标（左上角原点）。 */

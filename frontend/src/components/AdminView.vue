@@ -201,8 +201,7 @@ onMounted(load)
       <template #footer>
         <n-text depth="3" class="admin-tip">
           管理员可查看全部账号与任务、重置密码、停用账号、调整角色；
-          不能停用或降级自己（避免把后台锁死）。忘记密码也可用
-          <code>backend/scripts/reset_password.py</code>。
+          不能停用或降级自己（避免把后台锁死）。忘记密码也可请管理员在后台重置。
         </n-text>
       </template>
     </n-card>

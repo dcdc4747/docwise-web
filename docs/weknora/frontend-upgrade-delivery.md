@@ -99,3 +99,9 @@
 - 单波回滚：`git revert 09cf3be bfe48af c1aeae9 c284850 55862c4 d2dc7d5`（按需取）。
 - 整体降级：删 `main.js` 的 `import './upgrade.css'` 并删 `upgrade.css` 即恢复基线样式；其余按提交 revert。
 - 无数据库迁移、无配置开关、无强推。
+
+---
+
+## 8. 返工交付（2026-12-26 真机逐页验收后）
+
+P0（PDF workerSrc 白屏 / 块管理 document_not_found 与 183 块矛盾）、P1（计数 12/16 与待读 / 内部路径与脚本外露 / 右栏裁切）、P2（详情 Esc / 助手页签被挤扁不吸顶 / 筛选双空态）已修复并真机复验；前端 **76 files / 943 passed**、构建成功、45 张四档截图（1920/1280/1024/768）。详见 **`docs/weknora/frontend-rework-delivery.md`**。

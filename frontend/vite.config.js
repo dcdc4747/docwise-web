@@ -17,6 +17,13 @@ import vue from '@vitejs/plugin-vue'
  */
 function pdfjsStandardFonts() {
   const dir = fileURLToPath(new URL('./node_modules/pdfjs-dist/standard_fonts/', import.meta.url))
+  // pdf.js 的 worker 脚本（约 1.4MB，不提交进 git）：dev 直出、build 落到 dist/pdfjs/。
+  // 为什么不走 `import ...?url`：Vite 8 dev 对 .mjs 的 `?url` 会直接返回脚本源码（不是 URL 字符串），
+  // `worker.default` 变成 undefined → pdf.js 抛 `Invalid workerSrc type.`（真机复现）。
+  // 由插件按静态资源发一个稳定地址，dev / build 行为一致。
+  const workerPath = fileURLToPath(
+    new URL('./node_modules/pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url),
+  )
   const list = () => {
     try {
       return readdirSync(dir)
@@ -36,6 +43,14 @@ function pdfjsStandardFonts() {
         res.setHeader('Content-Type', typeOf(name))
         res.end(readFileSync(path.join(dir, name)))
       })
+      server.middlewares.use('/pdfjs/pdf.worker.min.mjs', (req, res, next) => {
+        try {
+          res.setHeader('Content-Type', 'text/javascript; charset=utf-8')
+          res.end(readFileSync(workerPath))
+        } catch {
+          next()
+        }
+      })
     },
     generateBundle() {
       for (const name of list()) {
@@ -44,6 +59,15 @@ function pdfjsStandardFonts() {
           fileName: `pdfjs/standard_fonts/${name}`,
           source: readFileSync(path.join(dir, name)),
         })
+      }
+      try {
+        this.emitFile({
+          type: 'asset',
+          fileName: 'pdfjs/pdf.worker.min.mjs',
+          source: readFileSync(workerPath),
+        })
+      } catch {
+        /* 缺包时由运行时给出人话错误 */
       }
     },
   }

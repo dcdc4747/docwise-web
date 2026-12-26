@@ -123,7 +123,8 @@
       <h2 class="me-sec-t">我的数据</h2>
       <HonestNote v-if="errors.storage" :text="errors.storage" />
       <template v-else-if="storage">
-        <p class="me-line">共占用 {{ fmtBytes(storage.total_bytes) }} · 位置 {{ storage.location || '—' }}</p>
+        <!-- 返工 P1：不把服务器上的绝对路径 / 脚本名摆到界面上（内部路径外露） -->
+        <p class="me-line">共占用 {{ fmtBytes(storage.total_bytes) }} · 数据保存在本机数据目录</p>
         <!-- ⭐ 条形图**必须带文字明细**：只有色块等于什么都没说 -->
         <ul class="me-kinds">
           <li v-for="row in kindRows" :key="row.key" class="me-kind">
@@ -145,9 +146,7 @@
         <span v-if="downloadHint" class="me-hint">{{ downloadHint }}</span>
       </div>
       <p class="me-line">
-        备份：由 <code>backend/scripts/backup_db.py</code> 用 <code>VACUUM INTO</code> 生成、只保留最近 N 份{{
-          backupText
-        }}。
+        备份：由自动备份脚本生成、只保留最近 N 份{{ backupText }}。
       </p>
     </section>
 

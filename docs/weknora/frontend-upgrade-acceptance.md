@@ -113,3 +113,9 @@
 - 单波回滚：`git revert 09cf3be bfe48af c1aeae9 c284850 55862c4 d2dc7d5`（按需取其中一笔）。
 - 整体降级（保留提交历史）：删除 `frontend/src/main.js` 对 `./upgrade.css` 的引入并删除 `upgrade.css`，即回到基线样式；其余 JS 改动按提交 revert。
 - 无数据库迁移、无配置开关、无远端强推。
+
+---
+
+## 6. 返工（真机逐页验收后，2026-12-26 下午）
+
+W0–W4 交付 `4edbfa2` 之后真机逐页验收发现 P0×2 / P1×3 / P2×3，返工与复验明细另见 **`docs/weknora/frontend-rework-delivery.md`**（含两套 W0 裁决、每项修法/文件/真机测量前后值/45 张四档新截图 `docs/weknora/screenshots/frontend-rework/`、限制与回滚）。W0 基线维持本文件 `d2dc7d5`，D 的 `refactor/weknora-platform` (`904a1e5`) 归档不合并。

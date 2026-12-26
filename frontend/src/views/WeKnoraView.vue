@@ -82,7 +82,13 @@
     </div>
 
     <div v-if="tab === 'chunks'" class="wk-tab-panel" role="tabpanel" aria-label="块管理面板">
-      <ChunkAdminPanel :document-id="appliedDocumentId" />
+      <ChunkAdminPanel
+        :document-id="appliedDocumentId"
+        :legacy-blocks="legacyBlocks"
+        :legacy-filename="legacyFilename"
+        :legacy-loading="legacyLoading"
+        :legacy-error="legacyError"
+      />
     </div>
     <div v-else class="wk-tab-panel" role="tabpanel" aria-label="视觉任务面板">
       <VisionJobsPanel :document-id="appliedDocumentId" />
@@ -91,13 +97,15 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 
 import ChunkAdminPanel from '../components/ChunkAdminPanel.vue'
 import EmptyState from '../components/EmptyState.vue'
 import VisionJobsPanel from '../components/VisionJobsPanel.vue'
+import { apiJson } from '../auth'
 import { navigate } from '../router'
 import { readReaderContext } from '../upgradeContext'
+import { humanizeError } from '../userError'
 
 /** W1 / F-07：从阅读页进来时带的当前文献上下文（sessionStorage；没有就是 null）。 */
 const readerCtx = readReaderContext()
@@ -106,6 +114,34 @@ const documentInput = ref(readerCtx ? String(readerCtx.taskId) : '')
 const appliedDocumentId = ref(readerCtx ? String(readerCtx.taskId) : '')
 const documentError = ref('')
 const tab = ref('chunks')
+
+/**
+ * 旧版块兜底（P0 返工）：演示库没有迁移 WeKnora v2（documents / retrieval_chunks 为空），
+ * `/api/chunks` 对旧任务一律 document_not_found；而任务详情里仍有旧版 task_blocks（如 183 块）。
+ * 页面不能一边报「文档不存在」一边显示 0 块、而详情说 183 块 —— 这里把同一份旧版块取来只读展示，
+ * 口径与「详情」弹层完全一致（同一个 /api/tasks/{id}），并如实说明 v2 块管理需要先迁移/重建。
+ */
+const legacyBlocks = ref([])
+const legacyFilename = ref(readerCtx ? readerCtx.filename : '')
+const legacyLoading = ref(false)
+const legacyError = ref('')
+
+async function loadLegacyBlocks() {
+  if (!readerCtx || !readerCtx.taskId) return
+  legacyLoading.value = true
+  legacyError.value = ''
+  try {
+    const data = await apiJson(`/api/tasks/${readerCtx.taskId}`)
+    legacyBlocks.value = Array.isArray(data && data.blocks) ? data.blocks : []
+    if (data && data.filename) legacyFilename.value = data.filename
+  } catch (err) {
+    legacyError.value = humanizeError(err, '旧版块列表取不到')
+  } finally {
+    legacyLoading.value = false
+  }
+}
+
+onMounted(loadLegacyBlocks)
 
 function applyReaderContext() {
   if (!readerCtx) return

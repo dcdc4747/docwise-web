@@ -383,3 +383,59 @@
     white-space: nowrap;
   }
 }
+
+/* ============================================================================
+   [UP-REWORK] 真机逐页验收返工（P1 右栏裁切 / P2 页签吸顶）
+   ============================================================================ */
+
+/* P1 · 写作右栏 6 个页签在 340px 宽里被裁掉 9px（实测量：tabs scrollWidth 348 > 339，
+   末尾「版本」右缘超界）。不靠横向滚动藏起最后一个页签：收紧内边距与间距让 6 个都放得下。 */
+.dw .assist .tabs,
+.dw .wr-helper .tabs {
+  gap: 2px;
+  padding: 10px 8px 0;
+}
+.dw .assist .tabs > button,
+.dw .wr-helper .tabs > button {
+  padding: 8px 8px;
+}
+
+/* P2 · 助手页签吸顶：页签行在面板滚动时始终贴在可视区顶部（手机底部抽屉 / 写作助手 / 阅读右栏）。
+   ⚠️ 必须同时 `flex: 0 0 auto`：`.tabs` 有 `overflow-y: hidden`（min-height 自动变 0），
+   作为列向 flex 子项会被下面超长内容（导读 2146px）挤扁成 25px 高，按钮文字被裁掉一半
+   —— 真机 1280 实拍抓到的「页签只露上半截」就是它。 */
+.dw .assist-pane > .tabs {
+  flex: 0 0 auto;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--up-surface);
+}
+.dw .sheet.assist-pane > .tabs,
+.dw .sheet > .assist-pane > .tabs {
+  border-radius: 16px 16px 0 0;
+}
+
+/* P1 · 阅读页顶栏在 1024 档按钮文字被挤成两行（「中档 / 平衡」「双语 / PDF」）：
+   按钮文字不折行、文件名省略号，放不下就整颗换到下一行，不把字拆开。 */
+.dw .reader-top .btn,
+.dw .reader-top .chip,
+.dw .reader-top .iconbtn {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.dw .reader-top .fname {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* P1 · 1024–1099 阅读抽屉展开时会盖住顶栏的「收起助手」开关（只差 2px 也算盖住）：
+   把开关提到抽屉之上，开着也能直接点它收起；抽屉自己的关闭键（.assist-close）保持原样。 */
+@media (min-width: 1024px) and (max-width: 1099px) {
+  .dw .assist-toggle {
+    position: relative;
+    z-index: 61;
+  }
+}

@@ -35,7 +35,7 @@
 
     <!-- 上传卡：**空库时直接摆出来**（库里一篇都没有，这一页唯一有用的事就是上传）；
          有历史时由标题行的「＋ 上传 PDF」按需展开（那一页的主角是清单）。 -->
-    <div v-if="libraryEmpty || showUpload" class="card upload-card">
+    <div v-if="(libraryEmpty && !hasFilters) || showUpload" class="card upload-card">
       <div class="drop" :class="{ 'drop-over': uploading || dropHinting }" @click="pickFile()" @dragover.prevent @drop.prevent="onDrop">
         <div class="big">点击或拖拽 PDF 到此处</div>
         <div class="tiny">
@@ -118,13 +118,17 @@
       <button class="btn sm" style="margin-left: 10px" @click="loadTasksAndSync">重试</button>
     </div>
 
-    <!-- 真空态：一份文献都没有。**说清"下面就能传" + 给去"读懂"的出口** -->
-    <div v-else-if="libraryEmpty" class="card muted">
+    <!-- 真空态：一份文献都没有。**说清"下面就能传" + 给去"读懂"的出口**。
+         ⚠️ 只在「没加筛选」时出现：筛空了由筛选条里的 EmptyState（带清除筛选出口）说一次，
+         这里再说一遍「还没有文献」会让同一屏出现两个空态、还谎称库是空的。 -->
+    <div v-else-if="libraryEmpty && !hasFilters" class="card muted">
       还没有文献 —— 下面拖一份 PDF 进来就行；想看示例导读，去「读懂」页。
       <button class="btn ghost sm lib-go-read" @click="goReadHome">去读懂 →</button>
     </div>
 
-    <div v-else-if="!taskCards.length" class="card muted">
+    <!-- ⚠️ 筛选后为 0 条时，空态只由筛选条里的 EmptyState（带「清除筛选」）说一次；
+         这里再出一张卡就是同一屏两个空态（返工 P2）。库里有文献但筛空 → 本卡不出。 -->
+    <div v-else-if="!taskCards.length && !(hasFilters && libraryTotal > 0)" class="card muted">
       <template v-if="activeTasks.length && !hasFilters">
         目前只有进行中的文献——翻译完成后会出现在这里，进度看上面那条。
       </template>
@@ -133,7 +137,7 @@
       </template>
     </div>
 
-    <div v-else class="grid3">
+    <div v-else-if="taskCards.length" class="grid3">
       <div v-for="card in taskCards" :key="card.task.id" class="card paper-card">
         <div class="row">
           <span class="fname" :title="card.task.filename">{{ card.displayName }}</span>

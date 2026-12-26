@@ -26,6 +26,7 @@ import {
 } from '../pdfText'
 import { itemBox, openPdfDocument } from '../pdfLoader'
 import { authFetch } from '../auth'
+import { humanizeError, humanizeStatus } from '../userError'
 
 const props = defineProps({
   taskId: { type: Number, required: true },
@@ -228,7 +229,10 @@ async function load() {
     const { doc, pdfjs } = await openPdfDocument({
       getBytes: async () => {
         const res = await authFetch(`/api/tasks/${props.taskId}/files/${props.variant}`)
-        if (!res.ok) throw new Error(`读不到这份 PDF（HTTP ${res.status}）`)
+        if (!res.ok) {
+          const body = await res.json().catch(() => ({}))
+          throw Object.assign(new Error('pdf fetch failed'), { status: res.status, detail: body.detail })
+        }
         return new Uint8Array(await res.arrayBuffer())
       },
     })
@@ -263,7 +267,11 @@ async function load() {
     if (props.startPage > 1) scrollToPage(props.startPage)
   } catch (err) {
     if (token !== loadToken) return
-    error.value = err && err.message ? err.message : '这份 PDF 打不开'
+    // 不把 pdf.js 的英文异常（Invalid workerSrc type 等）直接糊给用户；原始信息只进 console
+    if (typeof console !== 'undefined' && console.warn) console.warn('[PdfPane] 加载失败：', err)
+    error.value = err && typeof err.status === 'number'
+      ? humanizeStatus(err.status, err.detail, '这份 PDF 读不到，请稍后重试或切回段落精读')
+      : humanizeError(err, '这份 PDF 预览打不开，请稍后重试或切回段落精读')
     loading.value = false
   }
 }

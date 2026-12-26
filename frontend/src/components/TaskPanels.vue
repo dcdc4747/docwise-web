@@ -117,6 +117,8 @@
  * 它是外壳的一部分（遮罩盖住整屏、点外关闭），所以由 `App.vue` 挂载；
  * 状态与动作在 `stores/useLibrary`（`deleteTask` 要 `closePanel()`，放同一个模块里就没有接线）。
  */
+import { onBeforeUnmount, onMounted } from 'vue'
+
 import {
   closePanel,
   copyFeedback,
@@ -132,4 +134,17 @@ import {
   tierOptions,
 } from '../stores/useLibrary'
 import { taskDetailError } from '../stores/useReader'
+
+/**
+ * 返工 P2：详情/信息/反馈/删除确认这些弹层也要能按 Esc 关（以前只能点「关闭」或点遮罩外）。
+ * 只在弹层真的开着时响应；App.vue 里的全局 Esc（关下拉菜单）各自独立，互不抢。
+ */
+function onPanelKeydown(event) {
+  if (event.key !== 'Escape' || !panel.value) return
+  event.stopPropagation()
+  closePanel()
+}
+
+onMounted(() => window.addEventListener('keydown', onPanelKeydown))
+onBeforeUnmount(() => window.removeEventListener('keydown', onPanelKeydown))
 </script>
