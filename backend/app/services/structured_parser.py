@@ -1994,6 +1994,78 @@ def _sanitize_spans(spans):
     return out
 
 
+_MARGIN_TOP_RATIO = 0.10
+_MARGIN_BOTTOM_RATIO = 0.88
+_META_URL_RE = re.compile(
+    r"(?:https?://|www\.|doi\.org|\bdoi\s*[:/]|\b10\.\d{4,}/|"
+    r"\b[a-z0-9-]+\.(?:org|com|net|edu|gov|io|cn|uk|de|fr|jp)\b)",
+    re.IGNORECASE,
+)
+_META_EMAIL_RE = re.compile(r"[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}", re.IGNORECASE)
+_META_STRONG_RE = re.compile(
+    r"(?:\bissn\b|\bisbn\b|\bvol\.?\s*\d+|\bno\.?\s*\d+|"
+    r"\bissue\s*\d+|\bpp?\.?\s*\d+|\bpages?\s*\d+\s*[-–—]\s*\d+|"
+    r"第\s*\d+\s*[卷期]|卷\s*\d+|期\s*\d+)",
+    re.IGNORECASE,
+)
+_META_PAGE_TOKEN_RE = re.compile(r"(?<![\d.])\d{1,3}(?![\d.])")
+_META_YEAR_RE = re.compile(r"^(?:19|20)\d{2}$")
+_META_PURE_PAGE_RE = re.compile(
+    r"^(?:page\s+\d+(?:\s*(?:/|of)\s*\d+)?|"
+    r"article\s+number,\s*page\s+\d+(?:\s+of\s+\d+)?|"
+    r"第\s*\d+\s*页|[-–—]\s*\d+\s*[-–—]|\d{1,4}|[ivxlcdm]{1,7})$",
+    re.IGNORECASE,
+)
+_META_STAMP_RE = re.compile(
+    r"^(?:arxiv:\d{4}\.\d{4,5}|preprint\b)|manuscript\s+no\.|"
+    r"a&a\s+proofs|publication\s+date|astronomy\s*&\s*astrophysics",
+    re.IGNORECASE,
+)
+
+
+def _layout_in_margin(layout) -> bool:
+    if not isinstance(layout, dict):
+        return False
+    try:
+        y0 = float(layout.get("y0"))
+        y1 = float(layout.get("y1"))
+        page_h = float(layout.get("page_h") or 0)
+    except (TypeError, ValueError):
+        return False
+    if page_h <= 0:
+        return False
+    return y1 <= _MARGIN_TOP_RATIO * page_h or y0 >= _MARGIN_BOTTOM_RATIO * page_h
+
+
+def _margin_metadata_exempt(text) -> bool:
+    """页边块是否含可检索元数据（URL/DOI/卷期/页码+刊名等），需保留不丢。
+
+    - 强元数据：URL/域名/DOI/email/ISSN/ISBN/Vol./No./Issue/pp./页码范围/中文卷期；
+    - 弱元数据：含 1-3 位页码 token 且同时有 ≥2 个词/CJK 词（如 `20 AALL SPECTRUM`）；
+    - 纯页码（`22` / `Page 1 of 2` / `第 1 页` / `- 1 -`）与装饰性 stamp
+      （`arXiv:...` / `preprint` / `manuscript no.`）不豁免，仍按噪声过滤；
+    - 仅年份（如 `Journal of Tests 2026`）不当作页码，纯装饰重复页眉仍过滤。
+    """
+    norm = " ".join(sanitize_text(text or "").split()).lower()
+    if not norm or _META_PURE_PAGE_RE.match(norm) or _META_STAMP_RE.search(norm):
+        return False
+    if (
+        _META_URL_RE.search(norm)
+        or _META_EMAIL_RE.search(norm)
+        or _META_STRONG_RE.search(norm)
+    ):
+        return True
+    page_tokens = [
+        tok
+        for tok in _META_PAGE_TOKEN_RE.findall(norm)
+        if not _META_YEAR_RE.match(tok)
+    ]
+    if not page_tokens:
+        return False
+    words = re.findall(r"[a-z]{3,}|[\u4e00-\u9fff]{2,}", norm)
+    return len(words) >= 2
+
+
 def _normalize_pymupdf(
     payload: dict, selected: list[int] | None, extract_tables: bool = False
 ):
@@ -2026,24 +2098,33 @@ def _normalize_pymupdf(
             for item in flat
         ]
         try:
-            kept, filtered = filter_source_blocks(source)
+            kept, _filtered = filter_source_blocks(source)
         except Exception:  # noqa: BLE001 - 过滤失败退回原始块，不丢正文
-            kept, filtered = source, 0
-        if filtered:
-            kept_iter = iter(kept)
-            next_kept = next(kept_iter, None)
-            retained: list[dict] = []
-            for item in flat:
-                if next_kept is None:
-                    break
-                if (
-                    next_kept["page_index"] == int(item["_page"]) - 1
-                    and next_kept["text"] == item["text"]
-                ):
-                    retained.append(item)
-                    next_kept = next(kept_iter, None)
-            flat = retained
-            warnings.append(f"已过滤 {filtered} 个页眉/页脚/页码/无内容块（不进入正文）")
+            kept = source
+        kept_ids = {id(entry) for entry in kept}
+        retained: list[dict] = []
+        exempt_count = 0
+        for idx, item in enumerate(flat):
+            if id(source[idx]) in kept_ids:
+                retained.append(item)
+                continue
+            # 元数据豁免：页边块含期刊名/页码/URL/卷期等可检索元数据 → 保留并标 other
+            if _layout_in_margin(item.get("layout")) and _margin_metadata_exempt(
+                item.get("text")
+            ):
+                item["_margin_metadata"] = True
+                retained.append(item)
+                exempt_count += 1
+        dropped = len(flat) - len(retained)
+        flat = retained
+        if dropped or exempt_count:
+            msg = f"已过滤 {dropped} 个页眉/页脚/页码/无内容块（不进入正文）"
+            if exempt_count:
+                msg += (
+                    f"；保留 {exempt_count} 个含可检索元数据的页边块"
+                    "（block_type=other，不并入正文）"
+                )
+            warnings.append(msg)
     if flat:
         try:
             classify_blocks(flat)
@@ -2087,6 +2168,8 @@ def _normalize_pymupdf(
         ]
         body_unit_h = statistics.median(body_units) if body_units else None
         for item in page_items:
+            if item.get("_margin_metadata"):
+                continue
             block_type = item.get("type") or "body"
             if block_type != "body":
                 continue
@@ -2123,6 +2206,8 @@ def _normalize_pymupdf(
                 # 表内文字由表格结构承载，不再作为正文块重复输出。
                 continue
             block_type = item.get("type") or "body"
+            if item.get("_margin_metadata"):
+                block_type = "other"
             if block_type not in _BLOCK_TYPES:
                 block_type = "body"
             for issue in _check_bbox(bbox, rp.get("width"), rp.get("height")):
