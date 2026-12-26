@@ -22,7 +22,7 @@
 | 级别 | 问题 | 根因 / 修法 | 文件 | 真机复验（1920/1280/1024/768，另 390/1440/768/900/1099/1100/1200/1366/1536 边界） |
 |---|---|---|---|---|
 | P0 | 阅读 PDF `Invalid workerSrc type.` 整页白屏 | Vite 8 dev 对 `.mjs?url` 返回脚本源码 → `worker.default` 为 undefined。改由 vite 插件把 worker 当静态资源发到 `/pdfjs/pdf.worker.min.mjs`（dev 直出 / build 落 dist），`workerSrc` 永远是字符串；PdfPane 失败文案人话化 | `pdfLoader.js`、`vite.config.js`、`PdfPane.vue` | `/read/56` 切双语：`hasCanvas=true`、正文无 `workerSrc/Invalid`、console 0 错误；`read-pdf-*` 四档截图 |
-| P0 | 块管理报 `document_not_found` 0 块，而同篇详情 183 块 | 演示库未迁 WeKnora v2（`/api/chunks` 404），旧版 `task_blocks` 仍在。WeKnoraView 取同一份 `/api/tasks/{id}` 的旧版块，ChunkAdminPanel 在 v2 不可用时只读列出并写明「与详情同源、编辑需等迁移」 | `WeKnoraView.vue`、`ChunkAdminPanel.vue` | 块管理页显示「旧版块 183 块（只读）」= 详情 183 块，页面无「文档不存在」字样；`weknora-*` 四档截图 |
+| P0 | 块管理报 `document_not_found` 0 块，而同篇详情 183 块 | 演示库未迁 WeKnora v2（`/api/chunks` 404），旧版 `task_blocks` 仍在。WeKnoraView 取同一份 `/api/tasks/{id}` 的旧版块，ChunkAdminPanel 在 v2 不可用时只读列出并写明「与详情同源、编辑需等迁移」。**兜底收紧**：仅在错误码为 `document_not_found` **且**当前文档编号 = 读者上下文那篇 taskId 时才出旧版块（5xx/断网或改了编号不串显旧块） | `WeKnoraView.vue`、`ChunkAdminPanel.vue` | 块管理页显示「旧版块 183 块（只读）」= 详情 183 块，页面无「文档不存在」字样；`weknora-*` 四档截图 |
 | P1 | 计数 12/16 与待读口径打架 | 后端 `/api/me/overview` 与内置智能集合计数含回收站任务（16 = 12 + 4 已删），列表明确排除。契约冻结 → 前端对齐列表口径：`loadKnowledge` 增查 `GET /api/tasks?trashed=true`（只认带 `deleted_at` 的行）从概览篇数扣除；内置「状态=X」智能集合改按 `GET /api/tasks?reading_status=X` 实际条数重算 | `stores/useKnowledge.js` | 文献库标题「我的文献 · 12 篇」+ 概况「12 篇文献」+ 芯片「待读 12」+ 点待读「本筛选 12 篇 / 12 卡」全部一致 |
 | P1 | 个人中心/后台外露服务器路径、脚本名、SQLite 语句 | 去掉 `storage.location` 绝对路径与 `backend/scripts/backup_db.py`、`VACUUM INTO`、`reset_password.py` | `MeView.vue`、`AdminView.vue` | 13 个页面文本扫描（路径/环境变量/堆栈/`backend/` 等）：**0 命中 / 0 错误** |
 | P1 | 右栏覆盖裁切（阅读/写作/校对） | ① 写作右栏 6 页签在 340px 放不下，末尾「版本」裁 9px（`scrollWidth 348 > 339`）→ 收紧页签内边距/间距后 6 个全放下；② 1024–1099 阅读抽屉展开盖住顶栏「收起助手」开关 → 开关提到抽屉之上（z-index 61），抽屉自身关闭键与 Esc 保留；③ 1024 阅读顶栏按钮文字折成两行（中档/平衡、双语/PDF）→ 按钮 nowrap、文件名省略号；④ 193 个可见元素逐一扫描右栏内部横向溢出 = 0 | `upgrade.css`（`[UP-REWORK]`） | `writeSpec` 全宽页签 `SW=CW=339 / clipped=false`；1024/1099 `topbarCoveredByAssist=false`；proof 关闭键在 390/768/1024 可见；`read-drawer-1024.png` |
@@ -47,7 +47,7 @@
 ## 5. 限制与未决（如实）
 
 1. **概览「2834 块」未扣回收站**：篇数/待读已对齐列表（12），但 `/api/me/overview` 的 `blocks` 仍包含 4 篇回收站任务的块数（后端口径，前端拿不到每篇块数又不新增接口，未硬算）；接口返回的数字本身不矛盾到显眼，如需彻底对齐要改后端聚合（超本轮禁区）。
-2. **块管理只读**：演示库未迁 WeKnora v2，旧版块只能只读展示；编辑/回滚/锁定/归档要等迁移/重建。
+2. **块管理只读**：演示库未迁 WeKnora v2，旧版块只能只读展示；编辑/回滚/锁定/归档要等迁移/重建。直接从 `#/weknora` 手输旧任务号（没有阅读上下文）时仍按 v2 接口如实报文档不存在、不出旧版块；视觉任务面板（`VisionJobsPanel`）的 `document_not_found` 未单独兜底。
 3. **1024–1099 阅读抽屉仍是覆盖式**：按形态约定右栏在该档是 fixed 抽屉（会盖住正文右侧），本轮只保证开关不被盖、关闭键与 Esc 可用，没有改成挤压正文布局。
 4. **768 写作页**仍是「写作/素材/助手」三档单栏（助手列 `display:none` 到切助手档才出），本轮未改其信息架构。
 5. **截图里的阅读模式**：同一次截图流程里浏览器配置档案沿用，先切过「双语 PDF」后后续宽度阅读页停在 PDF 模式（`read-paragraph-*` 在 1280/1024/768 实为 PDF 视图）——PDF 渲染本身是本轮 P0 复验目标，不影响结论；段落精读 1920 为段落视图。

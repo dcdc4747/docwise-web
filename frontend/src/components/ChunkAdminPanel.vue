@@ -416,6 +416,8 @@ const props = defineProps({
   legacyFilename: { type: String, default: '' },
   legacyLoading: { type: Boolean, default: false },
   legacyError: { type: String, default: '' },
+  /** 旧版块所属的 taskId（只有它等于当前查看的文档编号时才允许兜底，避免改编号后串显旧块）。 */
+  legacyDocumentId: { type: [Number, String], default: '' },
 })
 
 const hasDocument = computed(() => {
@@ -425,7 +427,15 @@ const hasDocument = computed(() => {
 const normalizedDocumentId = computed(() => Number(String(props.documentId).trim()))
 
 const legacyCount = computed(() => props.legacyBlocks.length)
-const showLegacy = computed(() => Boolean(listError.value) && legacyCount.value > 0)
+const showLegacy = computed(() => {
+  if (!listError.value || !legacyCount.value) return false
+  // 只在「确实是 v2 文档不存在」且「当前文档就是读者上下文那篇」时兜底；
+  // 别的错误（5xx/断网）或用户改了文档编号 → 不串显旧块，照常显示错误。
+  if (listErrorCode.value !== 'document_not_found') return false
+  const wanted = String(props.documentId ?? '').trim()
+  const own = String(props.legacyDocumentId ?? '').trim()
+  return !own || wanted === own
+})
 const blocked = computed(() => Boolean(switchOff.value || notMigrated.value || listError.value))
 
 const LEGACY_TYPE_LABELS = {
@@ -460,6 +470,7 @@ const cursorStack = ref([])
 const currentCursor = ref(null)
 const loading = ref(false)
 const listError = ref('')
+const listErrorCode = ref('')
 const switchOff = ref(false)
 const notMigrated = ref(false)
 
@@ -498,6 +509,7 @@ function previewText(text) {
 
 function clearBlocked() {
   listError.value = ''
+  listErrorCode.value = ''
   switchOff.value = false
   notMigrated.value = false
 }
@@ -507,14 +519,17 @@ function applyListError(err) {
   if (code === 'feature_disabled') {
     switchOff.value = true
     listError.value = ''
+    listErrorCode.value = ''
     return
   }
   if (code === 'not_migrated') {
     notMigrated.value = true
     listError.value = ''
+    listErrorCode.value = ''
     return
   }
   listError.value = errorText(err)
+  listErrorCode.value = code || ''
 }
 
 function resetSelection() {

@@ -88,6 +88,7 @@
         :legacy-filename="legacyFilename"
         :legacy-loading="legacyLoading"
         :legacy-error="legacyError"
+        :legacy-document-id="readerCtx ? String(readerCtx.taskId) : ''"
       />
     </div>
     <div v-else class="wk-tab-panel" role="tabpanel" aria-label="视觉任务面板">
