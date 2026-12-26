@@ -215,13 +215,17 @@ describe('W1：错误人话接入（F-16 / F-17）', () => {
     expect(reader.blocks.value[0].translated).toBe('旧译文')
   })
 
-  it('weknoraText.errorText：5xx 不直出原文/错误码；4xx 保留中文与 code', async () => {
+  it('weknoraText.errorText：5xx 不直出原文；4xx 给中文且不附英文错误码', async () => {
     const { errorText } = await import('../src/weknoraText')
     expect(errorText({ status: 500, errorCode: 'internal_error', detail: 'Internal Server Error' })).toBe(
       SERVER_TEXT,
     )
-    expect(
-      errorText({ status: 409, errorCode: 'revision_conflict', detail: '修订号已变化，请刷新后重试' }),
-    ).toContain('revision_conflict')
+    const msg = errorText({
+      status: 409,
+      errorCode: 'revision_conflict',
+      detail: '修订号已变化，请刷新后重试',
+    })
+    expect(msg).toContain('修订号已变化')
+    expect(msg).not.toContain('revision_conflict')
   })
 })

@@ -171,18 +171,36 @@ export function findBlockByText(needle, blocks) {
  */
 export function buildParagraphRows(blocks) {
   // 返工：图表内文字这类「视觉块」（`p<页>_b9xxx`）由后端追加在主文之后、页码却回到前面的页，
-  // 直接顺序切页会在正文末尾把第 1/2/3 页再排一遍（页面顺序重复）。
-  // 这里按页码**稳定排序**（同页保持原顺序：主文在前、视觉块在后），页分隔每页只出一次；
-  // 解析不出页码的块留在最后（不编页码）。
+  // 直接顺序切页会在正文末尾（如第 11 页之后）把第 1/3/4 页再排一遍（页面顺序重复、图注跟着重复）。
+  // 这里按页码**稳定排序**（页码优先取 layout.page（1 起）回推 0 起页序，缺省退回 block_id 前缀），
+  // 同一页内按版面纵向位置 layout.y0 归位（图内标签回到图注上方自己的位置，而不是全堆在页尾）；
+  // 没有 layout.y0 的块保持在同页原顺序；页分隔每页只出一次，解析不出页码的块留在最后（不编页码）。
+  const y0Of = (block) => {
+    const y = Number(block?.layout?.y0)
+    return Number.isFinite(y) ? y : null
+  }
   const ordered = (blocks || [])
     .map((block, idx) => {
       const parsed = parseBlockId(block?.block_id)
-      return { block, idx, page: parsed ? parsed.page : null }
+      const layoutPage = Number(block?.layout?.page)
+      const page =
+        Number.isFinite(layoutPage) && layoutPage >= 1
+          ? Math.round(layoutPage) - 1
+          : parsed
+            ? parsed.page
+            : null
+      const y0 = y0Of(block)
+      return { block, idx, page, y0 }
     })
     .sort((a, b) => {
       const pa = a.page === null ? Number.MAX_SAFE_INTEGER : a.page
       const pb = b.page === null ? Number.MAX_SAFE_INTEGER : b.page
-      return pa - pb || a.idx - b.idx
+      if (pa !== pb) return pa - pb
+      const ya = a.y0 === null ? 1 : 0
+      const yb = b.y0 === null ? 1 : 0
+      if (ya !== yb) return ya - yb
+      if (a.y0 !== null && b.y0 !== null && a.y0 !== b.y0) return a.y0 - b.y0
+      return a.idx - b.idx
     })
   const rows = []
   let lastPage = null

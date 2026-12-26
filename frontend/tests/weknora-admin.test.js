@@ -310,26 +310,26 @@ describe('weknoraApi：路径 / 查询 / 请求体', () => {
     expect(caught.status).toBe(409)
     expect(caught.errorCode).toBe('revision_conflict')
     expect(errorText(caught)).toContain('修订号已变化')
-    expect(errorText(caught)).toContain('revision_conflict')
+    expect(errorText(caught)).not.toContain('revision_conflict')
   })
 })
 
 describe('weknoraText：状态文案与只读判据', () => {
-  it('索引 / 向量 / 重索引三态与任务状态映射', () => {
-    expect(indexStateLabel('fresh')).toContain('fresh')
-    expect(indexStateLabel('stale')).toContain('stale')
-    expect(embeddingStatusLabel('ready')).toContain('ready')
-    expect(embeddingStatusLabel('deferred')).toContain('deferred')
-    expect(embeddingStatusLabel('skipped')).toContain('skipped')
+  it('索引 / 向量 / 重索引三态与任务状态映射（全中文，不外露英文状态码）', () => {
+    expect(indexStateLabel('fresh')).toBe('已同步')
+    expect(indexStateLabel('stale')).toBe('待更新索引')
+    expect(embeddingStatusLabel('ready')).toBe('向量已就绪')
+    expect(embeddingStatusLabel('deferred')).toBe('向量稍后生成')
+    expect(embeddingStatusLabel('skipped')).toBe('本次不重算向量')
     expect(reindexSummary({ synced: true, index_state: 'fresh', embedding_status: 'ready' })).toContain(
-      'ready',
+      '向量已就绪',
     )
     expect(
       reindexSummary({ synced: true, index_state: 'stale', embedding_status: 'deferred' }),
-    ).toContain('deferred')
+    ).toContain('稍后生成')
     expect(
       reindexSummary({ synced: true, index_state: 'stale', embedding_status: 'skipped' }),
-    ).toContain('skipped')
+    ).toContain('不重算向量')
     expect(jobStatusLabel('partial')).toBe('部分成功')
     expect(jobStatusLabel('cancelled')).toBe('已取消')
   })
@@ -360,7 +360,8 @@ describe('ChunkAdminPanel：列表 / 筛选 / 分页 / 空错态', () => {
     const rows = wrapper.findAll('[data-role="chunk-row"]')
     expect(rows).toHaveLength(2)
     expect(rows[0].text()).toContain('段落')
-    expect(rows[0].text()).toContain('fresh')
+    expect(rows[0].text()).toContain('已同步')
+    expect(rows[0].text()).not.toContain('fresh')
     expect(rows[1].text()).toContain('表格父块')
     expect(rows[1].text()).toContain('第 1 页')
   })
@@ -439,7 +440,7 @@ describe('ChunkAdminPanel：详情 / 编辑 / 修订 / 回滚 / 锁定 / 归档'
     await flushPromises()
 
     expect(wrapper.find('[data-role="chunk-detail-key"]').text()).toBe(CHUNK_KEY)
-    expect(wrapper.find('[data-role="chunk-index-state"]').text()).toContain('fresh')
+    expect(wrapper.find('[data-role="chunk-index-state"]').text()).toBe('已同步')
     const revs = wrapper.findAll('[data-role="chunk-revision"]')
     expect(revs).toHaveLength(2)
     expect(revs[0].text()).toContain('修订 2')
@@ -469,8 +470,9 @@ describe('ChunkAdminPanel：详情 / 编辑 / 修订 / 回滚 / 锁定 / 归档'
       expected_revision: 2,
       reindex: true,
     })
-    expect(wrapper.find('[data-role="reindex-result"]').text()).toContain('ready')
-    expect(wrapper.find('[data-role="reindex-result"]').text()).toContain('fresh')
+    expect(wrapper.find('[data-role="reindex-result"]').text()).toContain('向量已就绪')
+    expect(wrapper.find('[data-role="reindex-result"]').text()).toContain('已同步')
+    expect(wrapper.find('[data-role="reindex-result"]').text()).not.toMatch(/ready|fresh/)
     expect(wrapper.find('[data-role="chunk-detail-text"]').text()).toBe('修改后的文本')
     expect(wrapper.find('[data-role="chunk-notice"]').text()).toContain('已保存修改')
   })
@@ -585,7 +587,7 @@ describe('ChunkAdminPanel：详情 / 编辑 / 修订 / 回滚 / 锁定 / 归档'
     await flushPromises()
     const error = wrapper.find('[data-role="chunk-error"]').text()
     expect(error).toContain('修订号已变化')
-    expect(error).toContain('revision_conflict')
+    expect(error).not.toContain('revision_conflict')
   })
 })
 
@@ -641,7 +643,8 @@ describe('VisionJobsPanel：提交 / 列表 / 详情 / 取消 / 开关', () => {
       idempotency_key: 'idem-1',
     })
     expect(wrapper.find('[data-role="vision-form-notice"]').text()).toContain('任务已受理')
-    expect(wrapper.find('[data-role="vision-form-notice"]').text()).toContain('queued')
+    expect(wrapper.find('[data-role="vision-form-notice"]').text()).toContain('排队中')
+    expect(wrapper.find('[data-role="vision-form-notice"]').text()).not.toContain('queued')
   })
 
   it('提交校验：非法页码/坐标框给中文错误且不发请求', async () => {
@@ -664,7 +667,7 @@ describe('VisionJobsPanel：提交 / 列表 / 详情 / 取消 / 开关', () => {
     expect(wrapper.find('[data-role="vision-form-error"]').text()).toContain('坐标框不合法')
   })
 
-  it('列表展示全部状态与 error_code 中文；终态取消按钮禁用并提示 job_terminal', async () => {
+  it('列表展示全部状态与错误中文标签；终态取消按钮禁用且不附内部错误码', async () => {
     mockVision({
       list: () => ok({ items: [JOB_QUEUED, JOB_FAILED], next_cursor: null }),
     })
@@ -675,14 +678,19 @@ describe('VisionJobsPanel：提交 / 列表 / 详情 / 取消 / 开关', () => {
 
     const rows = wrapper.findAll('[data-role="vision-job-row"]')
     expect(rows).toHaveLength(2)
-    expect(rows[0].text()).toContain('排队中（queued）')
-    expect(rows[1].text()).toContain('失败（failed）')
-    expect(rows[1].text()).toContain('视觉服务超时（provider_timeout）')
+    expect(rows[0].text()).toContain('排队中')
+    expect(rows[0].text()).not.toContain('queued')
+    expect(rows[1].text()).toContain('失败')
+    expect(rows[1].text()).toContain('视觉服务超时')
+    expect(rows[1].text()).not.toContain('failed')
+    expect(rows[1].text()).not.toContain('provider_timeout')
 
     const cancelButtons = wrapper.findAll('[data-role="vision-cancel"]')
     expect(cancelButtons[0].attributes('disabled')).toBeUndefined()
     expect(cancelButtons[1].attributes('disabled')).toBeDefined()
-    expect(wrapper.findAll('[data-role="vision-terminal-hint"]')[0].text()).toContain('job_terminal')
+    const term = wrapper.findAll('[data-role="vision-terminal-hint"]')[0].text()
+    expect(term).toContain('已结束')
+    expect(term).not.toContain('job_terminal')
   })
 
   it('点任务加载详情；取消 queued 任务调用 cancel 并更新状态', async () => {
@@ -706,7 +714,8 @@ describe('VisionJobsPanel：提交 / 列表 / 详情 / 取消 / 开关', () => {
     await flushPromises()
     const call = authFetch.mock.calls.find(([url]) => url === '/api/vision/ingest-jobs/5/cancel')
     expect(call).toBeTruthy()
-    expect(wrapper.find('[data-role="vision-job-row"]').text()).toContain('已取消（cancelled）')
+    expect(wrapper.find('[data-role="vision-job-row"]').text()).toContain('已取消')
+    expect(wrapper.find('[data-role="vision-job-row"]').text()).not.toContain('cancelled')
     expect(wrapper.find('[data-role="vision-cancel"]').attributes('disabled')).toBeDefined()
   })
 
@@ -724,7 +733,7 @@ describe('VisionJobsPanel：提交 / 列表 / 详情 / 取消 / 开关', () => {
     await flushPromises()
     const error = wrapper.find('[data-role="vision-cancel-error"]').text()
     expect(error).toContain('任务已结束')
-    expect(error).toContain('job_terminal')
+    expect(error).not.toContain('job_terminal')
   })
 
   it('开关关闭：POST 返回 vision_disabled 时显示诚实不可用提示并禁用提交', async () => {

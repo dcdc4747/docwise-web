@@ -19,6 +19,18 @@ import { computed, ref } from 'vue'
 import { authFetch } from '../auth'
 import { parseBlockId } from '../blockLabel'
 import { formatDuration, relativeTime, runningLine } from '../progressText'
+import { summaryText } from '../ledgerText'
+
+/** 失败原因只给用户能懂的人话：不直出引擎原始报错 / 退出码 / 日志尾。 */
+function cleanFailureReason(value) {
+  const text = String(value || '').trim()
+  if (!text) return ''
+  const cleaned = summaryText({ summary: text })
+  if (/引擎|result\.json|Traceback|failed/i.test(cleaned)) {
+    return '处理未成功（文件可能损坏或没有可提取的文字层），可尝试重新上传或换档重试'
+  }
+  return cleaned.length > 120 ? '处理未成功，可尝试重新上传或重试' : cleaned
+}
 import {
   currentTask,
   fetchTaskDetail,
@@ -170,7 +182,7 @@ export const taskCards = computed(() =>
           ? `总耗时 ${formatDuration(task.elapsed_seconds)}`
           : ''
       let meta = [tier, duration, created].filter(Boolean).join(' · ')
-      if (task.status === 'failed') meta = '翻译引擎出错，重新翻译通常可解决'
+      if (task.status === 'failed') meta = '翻译没有完成，重新翻译通常可解决'
       else if (task.status === 'cancelled') {
         meta = [tier, '已取消', duration, created].filter(Boolean).join(' · ')
       }
@@ -434,7 +446,9 @@ export const panelFactRows = computed(() => {
           : '—',
     },
   ]
-  if (task.error_message) rows.push({ k: '失败原因', v: task.error_message })
+  if (task.error_message) {
+    rows.push({ k: '失败原因', v: cleanFailureReason(task.error_message) })
+  }
   return rows
 })
 
@@ -447,7 +461,7 @@ export const feedbackText = computed(() => {
     `档位：${task.native ? '中文文献 · 不翻译' : tierTextMap[task.tier] || task.tier || '—'}`,
     `状态：${statusTextMap[task.status] || task.status}`,
     `上传时间：${task.created_at || '—'}`,
-    `失败原因：${task.error_message || '（无）'}`,
+    `失败原因：${task.error_message ? cleanFailureReason(task.error_message) : '（无）'}`,
   ].join('\n')
 })
 

@@ -97,12 +97,12 @@ describe('素材公式符号', () => {
 describe('内部外露清理', () => {
   it('台账工具/摘要/位置：不出现会话 id、块编号、内部代号、引擎原始英文报错', () => {
     expect(toolText('exposure')).toBe('阅读记录')
-    expect(toolText('engine')).toBe('翻译引擎')
+    expect(toolText('engine')).toBe('翻译处理')
     expect(toolText('manual-edit')).toBe('人工修改')
     expect(toolText('model-api')).toBe('模型服务')
     expect(toolText('')).toBe('—')
     expect(summaryText({ summary: '开始记录本次阅读的块曝光（会话 s_e48726…）' })).toBe(
-      '开始记录本次阅读的块曝光',
+      '开始记录本次阅读的阅读位置',
     )
     expect(summaryText({ summary: '人工修改译文（第 1 页 · p0_b0）：10 字 → 13 字' })).toBe(
       '人工修改译文（第 1 页）：10 字 → 13 字',

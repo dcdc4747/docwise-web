@@ -29,6 +29,7 @@ import {
 } from '../blockLabel'
 import { enginePageText, queueText, relativeTime, runningLine, stageTextFor } from '../progressText'
 import { buildTocTree } from '../tocTree'
+import { cleanBlockFields, cleanBlockText } from '../textClean'
 import { askAnchor, askQuestion, resetAsk, submitAsk } from './useAsk'
 import { ACTIVE_STATES, TERMINAL_STATES, tierTextMap } from './useTasks'
 import {
@@ -200,15 +201,18 @@ export const hasBlockTranslations = computed(() =>
  * 主文 = 译文；没有译文时回退原文——**但绝不把同一段英文显示两遍**。
  */
 export const paragraphRows = computed(() =>
-  buildParagraphRows(blocks.value).map((row) =>
-    row.kind === 'block'
-      ? {
-          ...row,
-          main: (row.block.translated || '').trim() || row.block.text || '',
-          source: row.block.text || '',
-        }
-      : row,
-  ),
+  buildParagraphRows(blocks.value).map((row) => {
+    if (row.kind !== 'block') return row
+    // 清掉 PDF 控制字符 / 无信息替换符，数学字母 NFKC 还原成有字形的普通字母
+    const source = cleanBlockFields(row.block.text || '', row.block)
+    const translated = cleanBlockText(row.block.translated || '', { texFont: false })
+    return {
+      ...row,
+      main: translated || source,
+      source,
+      hasTranslated: Boolean(translated),
+    }
+  }),
 )
 
 /** 桌面：按页包成 .page（原型里每页一张"纸"），页内两栏。 */

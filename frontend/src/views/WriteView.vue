@@ -427,7 +427,7 @@
                 :text="`有 ${bibSkipped.length} 条没排进去：${bibSkipped.join('；')}`"
               />
               <p class="wr-muted">
-                排版由引擎按 CSL 规则做（不是我们手拼字符串）；缺作者/年份这类元数据的条目会照实标出来。
+                引用条目按所选期刊格式排版；缺作者或年份信息的条目会如实标出来。
               </p>
             </div>
           </div>
@@ -559,7 +559,7 @@
         </div>
         <HonestNote
           v-if="checkStep && (checkStep.unknownLang || checkStep.unknownStyle)"
-          text="判不出语言或引用制式时，「该引未引」整族不判——引擎不硬猜（判错比不判更糟）。"
+          text="判不出语言或引用格式时，「该引未引」这一类检查会跳过，不乱下结论。"
         />
 
         <!-- ⭐ 筛子账：把"为什么只报这么少"摆出来（宁可少报，要让人看得见为什么少） -->

@@ -536,7 +536,7 @@ describe('App.vue 页面渲染', () => {
 
     // 失败卡的唯一下一步是重新翻译，且技术细节不糊在卡片上
     const failedCard = cards.find((c) => c.text().includes('失败'))
-    expect(failedCard.find('.meta').text()).toBe('翻译引擎出错，重新翻译通常可解决')
+    expect(failedCard.find('.meta').text()).toBe('翻译没有完成，重新翻译通常可解决')
     expect(failedCard.find('.chip.fail').exists()).toBe(true)
     const retry = buttonByText(failedCard, '重新翻译')
     expect(retry).toBeTruthy()

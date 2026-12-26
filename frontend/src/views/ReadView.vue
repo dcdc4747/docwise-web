@@ -172,7 +172,8 @@
               }"
               @click="onBlockClick(row, $event)"
             >
-              <span v-if="hasBlockTranslations" class="en">{{ row.source }}</span>
+              <!-- 只在确有译文时另附原文行：无译文的图内文字回退 main=原文，再显示 .en 就会同一句英文印两遍 -->
+              <span v-if="blockHasTranslated(row.block)" class="en">{{ row.source }}</span>
               {{ row.main }}
               <!-- ⭐ 人改留痕：这一句不是模型译的（AI 披露口径的一部分）。
                    ⚠️ **段落精读有两条渲染路径**（桌面 `.page .cols p` / 手机 `.pdoc .zh`），
@@ -405,7 +406,7 @@
                 {{ row.index !== null ? row.label : '—' }}
               </span>
               <div>
-                <div v-if="hasBlockTranslations" class="en">{{ row.source }}</div>
+                <div v-if="blockHasTranslated(row.block)" class="en">{{ row.source }}</div>
                 <div class="zh">
                   {{ row.main }}
                   <!-- ⭐ 人改留痕：这一句不是模型译的（AI 披露口径的一部分） -->

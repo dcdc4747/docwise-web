@@ -145,16 +145,17 @@
         <select v-model="statusFilter" class="wk-input" aria-label="任务状态" @change="loadJobs()">
           <option value="">全部状态</option>
           <option v-for="status in JOB_STATUSES" :key="status" :value="status">
-            {{ jobStatusLabel(status) }}（{{ status }}）
+            {{ jobStatusLabel(status) }}
           </option>
         </select>
       </label>
-      <span class="wk-muted" data-role="vision-poll-hint">
-        {{ hasActive ? '有任务进行中，页面会自动刷新状态。' : '当前没有进行中的任务。' }}
+      <!-- 列表为空时不另出「当前没有进行中的任务」，避免与下方空态同时说两句"没有任务" -->
+      <span v-if="jobs.length" class="wk-muted" data-role="vision-poll-hint">
+        {{ hasActive ? '有任务进行中，页面会自动刷新状态。' : '列表中的任务均已结束。' }}
       </span>
     </div>
 
-    <div class="wk-layout">
+    <div class="wk-layout" :class="{ 'wk-layout-single': !jobs.length }">
       <div class="wk-list-col">
         <p v-if="listLoading && !jobs.length" class="wk-state" data-role="vision-loading">
           正在读取视觉任务…
@@ -164,7 +165,7 @@
           class="wk-state"
           data-role="vision-empty"
         >
-          还没有视觉补读任务。填写文档编号与页码后提交一个。
+          {{ emptyText }}
         </p>
 
         <ul v-if="jobs.length" class="wk-list" aria-label="视觉任务列表">
@@ -180,10 +181,10 @@
               <span class="wk-row-top">
                 <strong>任务 #{{ job.job_id }}</strong>
                 <span class="wk-badge" :data-status="job.status">
-                  {{ jobStatusLabel(job.status) }}（{{ job.status }}）
+                  {{ jobStatusLabel(job.status) }}
                 </span>
                 <span v-if="job.error_code" class="wk-badge wk-lock-tag">
-                  {{ errorCodeLabel(job.error_code) }}（{{ job.error_code }}）
+                  {{ errorCodeLabel(job.error_code) }}
                 </span>
               </span>
               <span class="wk-row-text">{{ formatJobRegions(job.regions) }}</span>
@@ -199,11 +200,7 @@
                 class="btn ghost sm"
                 data-role="vision-cancel"
                 :disabled="isTerminalJob(job.status) || cancellingId === job.job_id"
-                :title="
-                  isTerminalJob(job.status)
-                    ? '任务已结束，不能再取消（job_terminal）'
-                    : '取消这个视觉任务'
-                "
+                :title="isTerminalJob(job.status) ? '任务已结束，不能再取消' : '取消这个视觉任务'"
                 @click="cancelJob(job)"
               >
                 {{ cancellingId === job.job_id ? '取消中…' : '取消任务' }}
@@ -213,19 +210,20 @@
                 class="wk-muted"
                 data-role="vision-terminal-hint"
               >
-                已结束，不可取消（job_terminal）
+                已结束，不可取消
               </span>
             </div>
           </li>
         </ul>
       </div>
 
-      <div class="wk-detail-col" aria-live="polite">
+      <!-- 一条任务都没有时不渲染右侧详情列：只保留列表那一处空态，不再并排出现两句"没有/选一个" -->
+      <div v-if="jobs.length" class="wk-detail-col" aria-live="polite">
         <p v-if="detailLoading" class="wk-state" data-role="vision-detail-loading">
           正在读取任务详情…
         </p>
         <p v-else-if="!selectedJob" class="wk-state" data-role="vision-detail-empty">
-          从左侧选一个任务查看详情。
+          点左侧某条任务查看详情。
         </p>
         <p v-if="detailError" class="wk-error" role="alert" data-role="vision-detail-error">
           {{ detailError }}
@@ -237,7 +235,7 @@
         <template v-if="selectedJob">
           <div class="wk-detail-head">
             <h3 class="wk-detail-title">任务 #{{ selectedJob.job_id }}</h3>
-            <span class="wk-badge">{{ jobStatusLabel(selectedJob.status) }}（{{ selectedJob.status }}）</span>
+            <span class="wk-badge">{{ jobStatusLabel(selectedJob.status) }}</span>
           </div>
           <dl class="wk-meta-grid">
             <div>
@@ -262,8 +260,10 @@
             </div>
           </dl>
           <p v-if="selectedJob.error_code" class="wk-error" data-role="vision-detail-error-code">
-            错误：{{ errorCodeLabel(selectedJob.error_code) }}（{{ selectedJob.error_code }}）
-            <template v-if="selectedJob.error_message"> · {{ selectedJob.error_message }}</template>
+            未成功原因：{{ errorCodeLabel(selectedJob.error_code) }}
+            <template v-if="cleanErrorMessage(selectedJob.error_message)">
+              · {{ cleanErrorMessage(selectedJob.error_message) }}
+            </template>
           </p>
           <section class="wk-section" aria-label="补读区域">
             <h4 class="wk-h">补读区域</h4>
@@ -271,7 +271,7 @@
           </section>
           <section v-if="selectedJob.result" class="wk-section" aria-label="任务结果">
             <h4 class="wk-h">任务结果</h4>
-            <pre class="wk-text wk-json">{{ prettyResult(selectedJob.result) }}</pre>
+            <pre class="wk-text">{{ resultSummary(selectedJob.result) }}</pre>
           </section>
         </template>
       </div>
@@ -293,6 +293,7 @@ import {
   errorCodeLabel,
   errorText,
   formatJobRegions,
+  formatJobResultText,
   isTerminalJob,
   jobStatusLabel,
   regionKindLabel,
@@ -331,6 +332,13 @@ let unmounted = false
 
 const hasActive = computed(() =>
   jobs.value.some((job) => job && (job.status === 'queued' || job.status === 'running')),
+)
+
+/** 空态只说一句、分两种原因（从未有任务 vs 当前筛选下没有）。 */
+const emptyText = computed(() =>
+  statusFilter.value
+    ? '这个状态下没有匹配的任务，可切换「全部状态」查看。'
+    : '还没有视觉补读任务。填写文档编号与页码后提交一个。',
 )
 
 function addRegion() {
@@ -379,12 +387,24 @@ function buildRegions() {
   return { regions: normalized }
 }
 
-function prettyResult(result) {
+function resultSummary(result) {
   try {
-    return JSON.stringify(result, null, 2)
+    return formatJobResultText(result)
   } catch {
-    return String(result)
+    return '任务结果暂时无法展示，请稍后刷新重试。'
   }
+}
+
+/** 后端补读失败说明里常带 `（budget_exceeded）` 这类英文错误码括号，去掉后再上屏。 */
+function cleanErrorMessage(message) {
+  const raw = String(message || '').trim()
+  if (!raw) return ''
+  if (/Traceback|HTTP\s*\d|Exception/i.test(raw)) return ''
+  return raw
+    .replace(/[（(]\s*[a-z][a-z0-9_]*\s*[）)]/gi, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim()
+    .slice(0, 160)
 }
 
 function stopPolling() {
@@ -483,7 +503,7 @@ async function submitJob() {
       regions: built.regions,
       idempotencyKey: idempotencyKey.value,
     })
-    formNotice.value = `任务已受理：编号 ${job.job_id}，状态 ${jobStatusLabel(job.status)}（${job.status}）。`
+    formNotice.value = `任务已受理：编号 ${job.job_id}，当前状态：${jobStatusLabel(job.status)}。`
     switchOff.value = false
     notMigrated.value = false
     idempotencyKey.value = ''
@@ -658,6 +678,9 @@ onBeforeUnmount(() => {
   grid-template-columns: minmax(260px, 1fr) minmax(300px, 1.2fr);
   gap: 14px;
   align-items: start;
+}
+.wk-layout.wk-layout-single {
+  grid-template-columns: minmax(0, 1fr);
 }
 @media (max-width: 900px) {
   .wk-layout {

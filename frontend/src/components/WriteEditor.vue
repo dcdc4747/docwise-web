@@ -54,7 +54,13 @@
       <span class="we-sep" />
 
       <!-- 插图 / 插表（2026-10-19）：图片读成 dataURL 保存进正文，不上传服务器 -->
-      <button type="button" title="插入图片（本地文件，不联网）" @click="pickImage">🖼</button>
+      <button type="button" title="插入图片（本地文件，不联网）" @click="pickImage">
+        <svg class="we-ic" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="16" rx="2" />
+          <circle cx="8.5" cy="9" r="1.5" />
+          <path d="m4 17 5-5 4 4 3-3 4 4" />
+        </svg>
+      </button>
       <button type="button" title="插入表格（3×3 带表头）" @click="insertTable">▦</button>
       <template v-if="inTable">
         <button type="button" title="加一行" @click="tableCmd('addRowAfter')">＋行</button>
@@ -110,8 +116,23 @@
 
       <span class="we-sep" />
 
-      <button type="button" title="撤销（Ctrl+Z）" @click="cmd('undo')">↶</button>
-      <button type="button" title="重做（Ctrl+Shift+Z / Ctrl+Y）" @click="cmd('redo')">↷</button>
+      <button type="button" title="撤销（Ctrl+Z）" aria-label="撤销" @click="cmd('undo')">
+        <svg class="we-ic" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9 7 4 12l5 5" />
+          <path d="M4 12h10a5 5 0 0 1 0 10h-3" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        title="重做（Ctrl+Shift+Z / Ctrl+Y）"
+        aria-label="重做"
+        @click="cmd('redo')"
+      >
+        <svg class="we-ic" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m15 7 5 5-5 5" />
+          <path d="M20 12H10a5 5 0 0 0 0 10h3" />
+        </svg>
+      </button>
     </div>
 
     <div
@@ -698,20 +719,39 @@ defineExpose({
   align-items: center;
   gap: 4px;
   flex-wrap: wrap;
+  /* 工具条高度不能被纸面挤压；独立层叠上下文压在正文纸面之上，杜绝下半截被纸面边缘盖掉 */
+  flex: 0 0 auto;
+  position: relative;
+  z-index: 3;
   padding: 6px 10px;
   border-bottom: 1px solid var(--line, #e6e8ee);
   background: #fafbfd;
 }
 .we-bar button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  line-height: 1;
   min-width: 28px;
   height: 26px;
-  border: 1px solid transparent;
-  background: transparent;
+  border: 1px solid #e6e8ee;
+  background: #fff;
   border-radius: 6px;
   font: inherit;
   font-size: 13px;
   color: #3d4657;
   cursor: pointer;
+}
+.we-bar .we-ic {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  display: block;
 }
 .we-bar button:hover { background: #eef1f6; }
 .we-bar button.on { background: #e8eeff; border-color: #c7d5ff; color: #2b4bd0; }
@@ -742,6 +782,8 @@ defineExpose({
 .we-page {
   flex: 1 1 auto;
   min-height: 0;
+  position: relative;
+  z-index: 0;
   overflow: auto;
   padding: 28px 0 60px;
   background: #f3f4f7;

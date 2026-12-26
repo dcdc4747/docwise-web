@@ -42,13 +42,13 @@
       <section v-if="listError && showLegacy" class="wk-legacy" data-role="chunk-legacy">
         <HonestNote class="wk-note" data-role="chunk-legacy-note" :text="legacyNote" />
         <p v-if="legacyError" class="wk-error">{{ legacyError }}</p>
-        <p v-else-if="legacyLoading" class="wk-state">正在读取旧版块…</p>
+        <p v-else-if="legacyLoading" class="wk-state">正在读取分块…</p>
         <template v-else>
           <div class="wk-list-meta">
-            <span data-role="chunk-legacy-count">旧版块 {{ legacyCount }} 块（只读）</span>
+            <span data-role="chunk-legacy-count">分块列表 {{ legacyCount }} 块（只读）</span>
             <span>与「详情」同源</span>
           </div>
-          <ul class="wk-list wk-legacy-list" aria-label="旧版块列表（只读）">
+          <ul class="wk-list wk-legacy-list" aria-label="只读分块列表">
             <li
               v-for="block in legacyBlocks"
               :key="block.block_id"
@@ -58,11 +58,10 @@
               <div class="wk-row-top">
                 <span class="wk-badge">{{ legacyTypeLabel(block.type) }}</span>
                 <span class="wk-row-key">{{ legacyPositionLabel(block.block_id) }}</span>
-                <span class="wk-legacy-page">{{ legacyPageLabel(block.block_id) }}</span>
               </div>
-              <div class="wk-row-text">{{ previewText(block.text) }}</div>
+              <div class="wk-row-text">{{ previewText(block.text, block) }}</div>
               <div v-if="block.translated" class="wk-row-text wk-legacy-zh">
-                {{ previewText(block.translated) }}
+                {{ previewText(block.translated, { source: 'engine' }) }}
               </div>
               <div v-if="block.error" class="wk-error">{{ safeBlockError(block.error) }}</div>
             </li>
@@ -87,7 +86,7 @@
           <select v-model="chunkType" class="wk-input" aria-label="块类型" @change="applyFilters">
             <option value="">全部类型</option>
             <option v-for="opt in CHUNK_TYPES" :key="opt" :value="opt">
-              {{ chunkTypeLabel(opt) }}（{{ opt }}）
+              {{ chunkTypeLabel(opt) }}
             </option>
           </select>
         </label>
@@ -95,8 +94,8 @@
           <span>状态</span>
           <select v-model="statusFilter" class="wk-input" aria-label="块状态" @change="applyFilters">
             <option value="">全部状态</option>
-            <option value="active">生效（active）</option>
-            <option value="archived">已归档（archived）</option>
+            <option value="active">生效中</option>
+            <option value="archived">已归档</option>
           </select>
         </label>
         <button type="button" class="btn sm wk-apply" :disabled="loading" @click="applyFilters">
@@ -267,9 +266,12 @@
 
             <section class="wk-section" aria-label="块文本">
               <h4 class="wk-h">块文本</h4>
-              <p class="wk-text" data-role="chunk-detail-text">{{ detail.text }}</p>
-              <p v-if="detail.markdown && detail.markdown !== detail.text" class="wk-text-sub">
-                Markdown：{{ detail.markdown }}
+              <p class="wk-text" data-role="chunk-detail-text">{{ cleanText(detail.text, detail) }}</p>
+              <p
+                v-if="cleanText(detail.markdown, detail) && cleanText(detail.markdown, detail) !== cleanText(detail.text, detail)"
+                class="wk-text-sub"
+              >
+                格式预览：{{ cleanText(detail.markdown, detail) }}
               </p>
             </section>
 
@@ -306,7 +308,7 @@
               </label>
               <label class="wk-check">
                 <input v-model="editReindex" type="checkbox" />
-                <span>同时重算向量（reindex）</span>
+                <span>保存后同步更新检索</span>
               </label>
               <button
                 type="submit"
@@ -339,7 +341,7 @@
               </p>
               <ol v-else class="wk-revisions" data-role="chunk-revisions">
                 <li
-                  v-for="rev in revisions"
+                  v-for="rev in viewRevisions"
                   :key="rev.revision_id || rev.revision"
                   class="wk-rev"
                   data-role="chunk-revision"
@@ -347,11 +349,11 @@
                   <div class="wk-rev-head">
                     <strong>修订 {{ rev.revision }}</strong>
                     <span class="wk-badge">{{ actionLabel(rev.action) }}</span>
-                    <span class="wk-muted">{{ rev.actor || '未标注操作者' }}</span>
+                    <span class="wk-muted">{{ rev.actorText }}</span>
                     <time v-if="rev.created_at" class="wk-muted">{{ rev.created_at }}</time>
                   </div>
-                  <p v-if="rev.note" class="wk-rev-note">备注：{{ rev.note }}</p>
-                  <p class="wk-rev-text">{{ revisionPreview(rev) }}</p>
+                  <p v-if="rev.noteText" class="wk-rev-note">说明：{{ rev.noteText }}</p>
+                  <p class="wk-rev-text">{{ rev.preview }}</p>
                   <button
                     type="button"
                     class="btn ghost sm"
@@ -383,6 +385,7 @@ import HonestNote from './HonestNote.vue'
 import { pageLabel } from '../pageLabel'
 import { safeDetail } from '../userError'
 import { parseBlockId } from '../blockLabel'
+import { cleanBlockText } from '../textClean'
 import {
   archiveChunk,
   getChunk,
@@ -404,6 +407,8 @@ import {
   isReadOnlyChunk,
   readOnlyReason,
   reindexSummary,
+  revisionActorText,
+  revisionNoteText,
   revisionPreview,
 } from '../weknoraText'
 
@@ -449,7 +454,7 @@ const LEGACY_TYPE_LABELS = {
   list: '列表',
 }
 function legacyTypeLabel(type) {
-  return LEGACY_TYPE_LABELS[type] || type || '正文'
+  return LEGACY_TYPE_LABELS[type] || '正文'
 }
 /** 块编号 → 人话位置（第 X 页 · 第 N 块）：界面不裸露 p0_b0 这类内部编号。 */
 function legacyPositionLabel(blockId) {
@@ -471,7 +476,7 @@ function safeBlockError(text) {
 }
 const legacyNote = computed(() => {
   const name = props.legacyFilename ? `《${props.legacyFilename}》` : '这篇文献'
-  return `这篇文献暂时只能查看旧版分块：${name} 共 ${legacyCount.value} 块（与「详情」同源、数量一致），下面只读列出——修改 / 回滚 / 锁定要等管理员完成数据迁移后可用。`
+  return `${name}共 ${legacyCount.value} 块（与「详情」数量一致），当前为只读查看，暂不支持在这里直接修改。`
 })
 
 const items = ref([])
@@ -512,11 +517,24 @@ const editBlockedReason = computed(() => {
   return ''
 })
 
-function previewText(text) {
-  const value = typeof text === 'string' ? text : ''
+function previewText(text, block = null) {
+  const value = cleanBlockText(text, { texFont: block ? block.source !== 'engine' : true })
   if (!value) return '（空文本）'
   return value.length > 80 ? `${value.slice(0, 80)}…` : value
 }
+
+function cleanText(text, block = null) {
+  return cleanBlockText(text, { texFont: block ? block.source !== 'engine' : true })
+}
+
+const viewRevisions = computed(() =>
+  revisions.value.map((rev) => ({
+    ...rev,
+    actorText: revisionActorText(rev.actor),
+    noteText: revisionNoteText(rev.note),
+    preview: revisionPreview(rev),
+  })),
+)
 
 function clearBlocked() {
   listError.value = ''

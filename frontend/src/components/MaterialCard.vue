@@ -56,7 +56,7 @@
  * 出处口径照全站硬约定：**只说「第 X 页 ·「这一句的开头…」」，永远不说"第 Y 段"**
  * （`CiteChip` 已经钉住，本组件不碰页码、不补段号）。
  */
-import { mathText } from '../materialsText'
+import { materialNoteText, mathText } from '../materialsText'
 import { computed } from 'vue'
 
 import CiteChip from './CiteChip.vue'
@@ -89,7 +89,7 @@ function flat(value) {
 
 const quoteText = computed(() => flat(props.material?.text_quote))
 const translatedText = computed(() => flat(props.material?.translated_quote))
-const noteText = computed(() => flat(props.material?.note))
+const noteText = computed(() => materialNoteText(props.material?.note))
 
 /** 软删（`deleted_at` 非空）：还在，但已不在正常列表里。 */
 const isDeleted = computed(() => Boolean(props.material?.deleted_at))

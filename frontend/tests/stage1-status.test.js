@@ -195,7 +195,8 @@ describe('stage1Status 纯函数', () => {
     expect(connectorStatusView({ state: 'unauthorized' }).label).toBe('未授权')
     expect(connectorStatusView({ state: 'unavailable' }).label).toBe('不可用')
     const mock = connectorStatusView({ state: 'mock', provider: 'mock' })
-    expect(mock.label).toContain('Mock')
+    expect(mock.label).toContain('非真实连接')
+    expect(mock.label).not.toContain('Mock')
     expect(mock.label).toContain('非真实连接')
     expect(mock.label).not.toBe('已连接')
     const okMock = connectorStatusView({ state: 'ok', provider: 'mock' })
@@ -205,8 +206,9 @@ describe('stage1Status 纯函数', () => {
     const withError = connectorStatusView({
       state: 'not_configured',
       provider: 'real',
-      last_error: '未配置 Zotero 本地 API',
+      last_error: '未配置 Zotero 本地 API：需本机安装 Zotero 7+ 并开启本地 API，同时设置 ZOTERO_LOCAL=true',
     })
-    expect(withError.hint).toContain('未配置 Zotero 本地 API')
+    expect(withError.hint).toContain('文献管理软件')
+    expect(withError.hint).not.toContain('ZOTERO_LOCAL')
   })
 })

@@ -51,11 +51,11 @@ describe('P0 返工：PDF worker 与块管理兜底', () => {
   it('块管理：v2 文档库不可用时用旧版块只读兜底，数量与详情同源', () => {
     const wk = readSrc('src/views/WeKnoraView.vue')
     expect(wk).toContain(':legacy-blocks="legacyBlocks"')
-    expect(wk).toContain(':legacy-document-id="readerCtx ? String(readerCtx.taskId) : \'\'"')
-    expect(wk).toContain('apiJson(`/api/tasks/${readerCtx.taskId}`)')
+    expect(wk).toContain(':legacy-document-id="legacyDocumentId"')
+    expect(wk).toContain('apiJson(`/api/tasks/${docId}`)')
     const panelSrc = readSrc('src/components/ChunkAdminPanel.vue')
     expect(panelSrc).toContain('data-role="chunk-legacy"')
-    expect(panelSrc).toContain('旧版块 {{ legacyCount }} 块（只读）')
+    expect(panelSrc).toContain('分块列表 {{ legacyCount }} 块（只读）')
     // 只在 document_not_found 且编号吻合时兜底，别的错误/改了编号不串显旧块
     expect(panelSrc).toContain("listErrorCode.value !== 'document_not_found'")
     expect(panelSrc).toContain('wanted === own')

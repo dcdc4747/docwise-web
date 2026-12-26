@@ -73,7 +73,8 @@ describe('Stage1ServiceStatus', () => {
       expect(line.exists()).toBe(true)
       expect(line.text()).toContain(expected)
       if (connector.provider === 'mock') {
-        expect(line.text()).toContain('Mock')
+        expect(line.text()).toContain('非真实连接')
+        expect(line.text()).not.toContain('Mock')
         expect(line.attributes('data-provider')).toBe('mock')
       }
     }

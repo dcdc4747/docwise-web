@@ -7,7 +7,7 @@
       <div>
         <h1 class="proc-t">处理过程</h1>
         <p class="proc-sub">
-          它做了什么 —— 逐条来自环节台账，与「我的 · AI 使用台账」同一份数据（不另记一份）。
+          它做了什么 —— 每一步处理与模型调用记录都在下面，与「我的 · AI 使用台账」一致。
         </p>
       </div>
       <div class="proc-ops">
@@ -37,9 +37,9 @@
         <span>层级</span>
         <select v-model="layer" class="proc-select">
           <option value="">全部</option>
-          <option value="L0">L0 · 环节</option>
-          <option value="L1">L1 · 事实</option>
-          <option value="L2">L2 · 偏好</option>
+          <option value="L0">环节记录</option>
+          <option value="L1">事实记录</option>
+          <option value="L2">偏好记录</option>
         </select>
       </label>
       <span v-if="tasksNote" class="proc-muted">{{ tasksNote }}</span>
@@ -80,14 +80,14 @@
                 位置：{{ blockPositionText(row.diff.blockId) || '本页内' }}
               </p>
             </div>
-            <pre v-else class="proc-json">{{ pretty(row.payload) }}</pre>
+            <pre v-else class="proc-json">{{ payloadText(row) }}</pre>
           </template>
         </div>
       </li>
     </ol>
 
     <HonestNote
-      text="口径：服务自持 + 文献存本地；外文翻译、扫描件逐段翻译、导读与问答会调用云端模型——上面每条的流向芯片就是逐条记录。"
+      text="数据流向说明：文件保存在本地；外文翻译、扫描件识别、导读与问答会调用云端模型——上面每条的流向标签就是逐条记录。"
     />
   </section>
 </template>
@@ -107,7 +107,16 @@ import { computed, onMounted, ref, watch } from 'vue'
 
 import { apiJson, authFetch } from '../auth'
 import HonestNote from '../components/HonestNote.vue'
-import { actorChip, actorFlowClass, blockPositionText, editDiff, stageText, summaryText, toolText } from '../ledgerText'
+import {
+  actorChip,
+  actorFlowClass,
+  blockPositionText,
+  editDiff,
+  payloadDetailText,
+  stageText,
+  summaryText,
+  toolText,
+} from '../ledgerText'
 
 /** 一次最多读多少条（与后端 N17 的上限 1000 对齐；默认给 200，别一次拉爆）。 */
 const LIMIT = 200
@@ -144,9 +153,9 @@ function toggle(id) {
   opened.value = next
 }
 
-function pretty(payload) {
+function payloadText(row) {
   try {
-    return JSON.stringify(payload, null, 2)
+    return payloadDetailText(row)
   } catch {
     // 坏掉的 payload 也别让整屏挂掉：如实说它读不出来
     return '（这条明细读不出来）'
@@ -166,7 +175,7 @@ const emptyText = computed(() => {
   if (taskId.value || layer.value) {
     return '当前筛选下没有记录 —— 换一篇文献、或把「层级」放宽到「全部」再看。'
   }
-  return '还没有环节记录：上传并跑一篇文献（取字 / 翻译 / 扫描件 OCR / 导读），或问一次问题，这里就会逐条列出来。'
+  return '还没有环节记录：上传并跑一篇文献（取字 / 翻译 / 扫描识别 / 导读），或问一次问题，这里就会逐条列出来。'
 })
 
 function query() {

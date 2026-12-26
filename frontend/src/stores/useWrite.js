@@ -135,9 +135,24 @@ function skippedText(item) {
 }
 
 /**
+ * 参考文献生成失败的人话提示：503 不直出 `DOCWISE_ENGINE_PYTHON` / 环境变量名。
+ * 保留「还没准备好」的事实，并告诉用户下一步怎么办。
+ */
+export function bibliographyErrorText(err) {
+  const raw = String(err?.message || '').trim()
+  if (/DOCWISE|引擎环境|未配置/i.test(raw)) {
+    return '参考文献排版服务暂未就绪（服务端缺少排版配置）——可先继续写作，稍后再生成。'
+  }
+  if (!raw || /HTTP\s*\d|Failed to fetch|NetworkError/i.test(raw)) {
+    return '参考文献暂时生成不出来，请稍后点「生成引用」重试。'
+  }
+  return raw.length > 120 ? '参考文献暂时生成不出来，请稍后重试。' : raw
+}
+
+/**
  * 拉一次参考文献（N31）。**没有引文就不请求**（省一次网络、也不显示空表）。
  *
- * ⚠️ 引擎环境没配好时接口回 503——那句话要**原样给用户看**，不要换成"出错了"。
+ * ⚠️ 排版组件没就绪时接口回 503：显示整理过的人话原因，不把环境变量名摆上屏。
  */
 export async function loadBibliography() {
   const draft = currentDraft.value
@@ -155,7 +170,7 @@ export async function loadBibliography() {
     bibSkipped.value = Array.isArray(data?.skipped) ? data.skipped.map(skippedText).filter(Boolean) : []
     if (Array.isArray(data?.styles) && data.styles.length) bibStyleKeys.value = data.styles
   } catch (err) {
-    bibError.value = err.message || '参考文献没生成出来'
+    bibError.value = bibliographyErrorText(err)
   } finally {
     bibLoading.value = false
   }

@@ -138,7 +138,7 @@ describe('E15 处理过程一屏', () => {
     expect(items[1].find('.proc-more').text()).toBe('看明细')
 
     await items[1].get('.proc-more').trigger('click')
-    expect(items[1].get('.proc-json').text()).toContain('"blocks": 42')
+    expect(items[1].get('.proc-json').text()).toContain('处理块数：42')
     expect(items[1].get('.proc-more').text()).toBe('收起明细')
 
     await items[1].get('.proc-more').trigger('click')

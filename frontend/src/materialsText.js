@@ -90,14 +90,24 @@ export function collectionNameOf(collections, id) {
 
 
 /**
- * 素材文字里的数学字体归一化（返工 P1：素材公式符号缺失）。
+ * 素材文字里的数学字体归一化与乱码清理（返工 P1：素材公式符号缺失）。
  *
  * 论文原文里的公式字母常用 Unicode 数学字母区（U+1D400–1D7FF，如 𝐴 / 𝑚 / 𝑏 / 𝜅）：
- * 不少字体没有这些字形，屏幕上就成了空白或方框。NFKC 归一化会把它们还原成普通字母
- * （A / m / b / κ），语义不变、也不再"缺符号"。
+ * 不少字体没有这些字形，屏幕上就成了空白或方框。统一走 `cleanBlockText`：
+ * NFKC 还原普通字母，并清掉 PDF 控制字符与无信息的 U+FFFD 替换符。
  */
+import { cleanBlockText } from './textClean'
+
 export function mathText(value) {
-  const raw = String(value ?? '')
-  const normalized = typeof raw.normalize === 'function' ? raw.normalize('NFKC') : raw
-  return normalized.replace(/\s+/g, ' ').trim()
+  return cleanBlockText(value)
+}
+
+/**
+ * 素材附注显示：过滤掉早期验收/窄屏量测留下的开发者测试备注（不改库，只在界面不展示这类草稿备注）。
+ */
+export function materialNoteText(value) {
+  const cleaned = mathText(value)
+  if (!cleaned) return ''
+  if (/^(窄屏量测用的素材|验收测试素材|测试备注.*|粘贴测试.*|检查用)$/.test(cleaned)) return ''
+  return cleaned
 }

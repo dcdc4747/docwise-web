@@ -27,7 +27,7 @@ const VALID_STATUS = new Set(Object.keys(EVIDENCE_STATUS))
 const SOURCE_LABELS = {
   'text-layer': '文字层',
   ocr: 'OCR',
-  engine: '翻译引擎',
+  engine: '翻译结果',
   'text-layer-backfill': '文字层回填',
   vision: '视觉补读',
 }
@@ -528,8 +528,24 @@ const CONNECTOR_STATES = {
   not_configured: { label: '未配置', tone: 'muted' },
   unauthorized: { label: '未授权', tone: 'warn' },
   unavailable: { label: '不可用', tone: 'warn' },
-  mock: { label: 'Mock 模拟（非真实连接）', tone: 'warn' },
+  mock: { label: '演示模式（非真实连接）', tone: 'warn' },
   ok: { label: '已连接', tone: 'ok' },
+}
+
+/**
+ * 连接器错误 → 用户能懂的中文：不外露 `ZOTERO_LOCAL=true` 这类环境变量名或内部接口串。
+ */
+export function connectorErrorText(value) {
+  const raw = String(value || '').trim()
+  if (!raw) return ''
+  if (/ZOTERO_LOCAL|Zotero 本地 API|开启本地 API/i.test(raw)) {
+    return '请确认本机已安装文献管理软件（Zotero 7 或更高版本）并在其设置中开启本地连接'
+  }
+  return raw
+    .replace(/\b[A-Z][A-Z0-9_]{3,}=(?:true|false|\S+)/g, '')
+    .replace(/本地 API/g, '本地连接')
+    .replace(/\s{2,}/g, ' ')
+    .trim()
 }
 
 /** 连接器状态文案：mock 永远显式标「非真实连接」，不把未连接装成已连接。 */
@@ -541,8 +557,8 @@ export function connectorStatusView(status) {
   let label = base.label
   if (state === 'ok' && provider === 'mock') label = 'Mock 模拟（非真实连接）'
   const hints = []
-  if (provider === 'mock' && state !== 'mock') hints.push('Mock 数据，不代表真实库')
-  if (data.last_error) hints.push(String(data.last_error))
+  if (provider === 'mock' && state !== 'mock') hints.push('当前为演示数据，不代表真实连接')
+  if (data.last_error) hints.push(connectorErrorText(data.last_error))
   return {
     state,
     provider,

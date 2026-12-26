@@ -88,7 +88,7 @@
         :legacy-filename="legacyFilename"
         :legacy-loading="legacyLoading"
         :legacy-error="legacyError"
-        :legacy-document-id="readerCtx ? String(readerCtx.taskId) : ''"
+        :legacy-document-id="legacyDocumentId"
       />
     </div>
     <div v-else class="wk-tab-panel" role="tabpanel" aria-label="视觉任务面板">
@@ -98,7 +98,7 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue'
+import { ref, watch } from 'vue'
 
 import ChunkAdminPanel from '../components/ChunkAdminPanel.vue'
 import EmptyState from '../components/EmptyState.vue'
@@ -126,23 +126,42 @@ const legacyBlocks = ref([])
 const legacyFilename = ref(readerCtx ? readerCtx.filename : '')
 const legacyLoading = ref(false)
 const legacyError = ref('')
+const legacyDocumentId = ref('')
 
+/**
+ * 兜底分块按「当前应用的文档编号」拉取（不再只限阅读上下文那一篇）：
+ * 用户在页面上手动输入编号也能看到该编号对应的真实分块，且带序号防竞态串显。
+ */
+let legacySeq = 0
 async function loadLegacyBlocks() {
-  if (!readerCtx || !readerCtx.taskId) return
+  const docId = String(appliedDocumentId.value || '').trim()
+  if (!docId) {
+    legacySeq += 1
+    legacyBlocks.value = []
+    legacyDocumentId.value = ''
+    legacyError.value = ''
+    return
+  }
+  const seq = ++legacySeq
   legacyLoading.value = true
   legacyError.value = ''
   try {
-    const data = await apiJson(`/api/tasks/${readerCtx.taskId}`)
+    const data = await apiJson(`/api/tasks/${docId}`)
+    if (seq !== legacySeq) return
     legacyBlocks.value = Array.isArray(data && data.blocks) ? data.blocks : []
+    legacyDocumentId.value = docId
     if (data && data.filename) legacyFilename.value = data.filename
   } catch (err) {
-    legacyError.value = humanizeError(err, '旧版块列表取不到')
+    if (seq !== legacySeq) return
+    legacyBlocks.value = []
+    legacyDocumentId.value = ''
+    legacyError.value = humanizeError(err, '这篇文献的分块暂时读取不到')
   } finally {
-    legacyLoading.value = false
+    if (seq === legacySeq) legacyLoading.value = false
   }
 }
 
-onMounted(loadLegacyBlocks)
+watch(appliedDocumentId, loadLegacyBlocks, { immediate: true })
 
 function applyReaderContext() {
   if (!readerCtx) return

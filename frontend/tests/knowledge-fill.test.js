@@ -108,16 +108,21 @@ describe('参考文献（N31）', () => {
     expect(bibError.value).toBe('')
   })
 
-  it('⭐ 编辑器没配好（503）→ 把接口原话给用户看', async () => {
+  it('⭐ 排版服务没配好（503）→ 给用户能懂的人话，不外露环境变量/内部配置说明', async () => {
     stubApi([
       [
         '/api/drafts/7/bibliography',
-        () => json(503, { detail: '引擎环境没配好，参考文献不可用' }),
+        () =>
+          json(503, {
+            detail: '参考文献格式化需要引擎环境（未配置 DOCWISE_ENGINE_PYTHON）',
+          }),
       ],
     ])
     useDraft(DRAFT)
     await loadBibliography()
-    expect(bibError.value).toContain('引擎环境没配好')
+    expect(bibError.value).toContain('参考文献排版服务暂未就绪')
+    expect(bibError.value).not.toContain('DOCWISE_ENGINE_PYTHON')
+    expect(bibError.value).not.toContain('引擎')
     expect(bibEntries.value).toEqual([])
   })
 

@@ -66,38 +66,40 @@
           <div class="block-section-title">
             <b>分块处理状态</b>
             <span class="block-count muted">
-              共 {{ panelData && panelData.blocks ? panelData.blocks.length : 0 }} 块（排查用；阅读请点「继续读」）
+              共 {{ panelBlocks.length }} 块（只读查看；阅读请点「继续读」）
             </span>
           </div>
           <div
-            v-if="!panelData || !panelData.blocks || !panelData.blocks.length"
+            v-if="!panelBlocks.length"
             class="muted"
             style="padding: 24px 0; text-align: center"
           >
             该任务暂无分块结果（任务尚未处理完成）
           </div>
           <div v-else class="block-list">
-            <div v-for="block in panelData.blocks" :key="block.block_id" class="block-card">
+            <div v-for="block in panelBlocks" :key="block.block_id" class="block-card">
               <div class="block-card-head">
-                <span class="muted">{{ block.block_id }}</span>
+                <span class="muted">{{ block.positionLabel }}</span>
                 <span
                   class="chip"
                   :class="block.status === 'success' ? 'ok' : block.status === 'failed' ? 'fail' : 'warn'"
                 >
-                  {{ block.status }}
+                  {{ block.statusLabel }}
                 </span>
               </div>
               <div class="block-pair">
                 <div class="block-side">
                   <div class="block-label">原文</div>
-                  <div class="block-text">{{ block.text }}</div>
+                  <div class="block-text">{{ block.textClean }}</div>
                 </div>
                 <div class="block-side">
                   <div class="block-label">译文</div>
-                  <div class="block-text">{{ block.translated || '—' }}</div>
+                  <div class="block-text">{{ block.translatedClean || '—' }}</div>
                 </div>
               </div>
-              <div v-if="block.error" class="block-error" style="color: var(--danger)">{{ block.error }}</div>
+              <div v-if="block.errorClean" class="block-error" style="color: var(--danger)">
+                {{ block.errorClean }}
+              </div>
             </div>
           </div>
         </template>
@@ -117,7 +119,46 @@
  * 它是外壳的一部分（遮罩盖住整屏、点外关闭），所以由 `App.vue` 挂载；
  * 状态与动作在 `stores/useLibrary`（`deleteTask` 要 `closePanel()`，放同一个模块里就没有接线）。
  */
-import { onBeforeUnmount, onMounted } from 'vue'
+import { computed, onBeforeUnmount, onMounted } from 'vue'
+
+import { parseBlockId } from '../blockLabel'
+import { blockPositionText } from '../ledgerText'
+import { cleanBlockFields, cleanBlockText } from '../textClean'
+import { safeDetail } from '../userError'
+
+const BLOCK_STATUS_TEXT = {
+  success: '已完成',
+  failed: '失败',
+  pending: '待处理',
+  running: '处理中',
+}
+
+/** 详情弹层的分块卡片：位置说人话、状态翻中文、文本清乱码，不裸露 p0_b0 / success。 */
+const panelBlocks = computed(() => {
+  const list = panelData.value && Array.isArray(panelData.value.blocks) ? panelData.value.blocks : []
+  const counters = new Map()
+  return list.map((block, i) => {
+    const parsed = parseBlockId(block?.block_id)
+    let positionLabel = blockPositionText(block?.block_id)
+    if (parsed) {
+      const next = (counters.get(parsed.page) || 0) + 1
+      counters.set(parsed.page, next)
+      positionLabel = `第 ${parsed.page + 1} 页 · 第 ${next} 块`
+    }
+    if (!positionLabel) positionLabel = `第 ${i + 1} 块`
+    return {
+      block_id: block?.block_id || `idx-${i}`,
+      status: block?.status,
+      statusLabel: BLOCK_STATUS_TEXT[block?.status] || '已记录',
+      positionLabel,
+      textClean: cleanBlockFields(block?.text || '', block),
+      translatedClean: cleanBlockText(block?.translated || '', { texFont: false }),
+      errorClean: block?.error
+        ? safeDetail(block.error) || '这一段处理未成功（可尝试重新翻译）'
+        : '',
+    }
+  })
+})
 
 import {
   closePanel,
