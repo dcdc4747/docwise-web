@@ -455,6 +455,9 @@ describe('AgentChat 集成：诊断默认折叠不抢主线', () => {
     const wrapper = mount(AgentChat, { props: { scope: { task_id: 7 } } })
     await flushPromises()
     expect(wrapper.find('.agent-bubble.answer').text()).toContain('答案正文')
+    // 第二轮：诊断入口收进「技术详情」，默认主回答区不显示诊断块
+    expect(wrapper.find('[data-role="ask-diagnostics"]').exists()).toBe(false)
+    await wrapper.find('.agent-detail-toggle').trigger('click')
     expect(wrapper.find('[data-role="ask-diagnostics"]').exists()).toBe(true)
     expect(wrapper.find('[data-role="ask-diagnostics"]').attributes('open')).toBeUndefined()
     expect(wrapper.text()).toContain('诊断信息 · 查询 / 候选 / 重排 / 上下文 / 出处 / 错误')

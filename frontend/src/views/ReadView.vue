@@ -530,8 +530,27 @@
 
         <!-- ============ 问答（与 agent 统一：它自己会查库） ============ -->
         <div class="tabpane" :class="{ on: assistTab === 'ask' }">
+          <div class="ask-scope" role="group" aria-label="提问范围">
+            <button
+              type="button"
+              :class="{ on: askScope === 'paper' }"
+              :aria-pressed="askScope === 'paper'"
+              @click="askScope = 'paper'"
+            >
+              当前文献
+            </button>
+            <button
+              type="button"
+              :class="{ on: askScope === 'library' }"
+              :aria-pressed="askScope === 'library'"
+              @click="askScope = 'library'"
+            >
+              全部文献
+            </button>
+          </div>
           <AgentChat
             :scope="agentScope"
+            :suggestions="askSuggestions"
             :text-source="(currentTask && currentTask.text_source) || ''"
           />
         </div>
@@ -658,8 +677,26 @@ import { pageLabel } from '../pageLabel'
 import { parseBlockId } from '../blockLabel'
 import { rememberReaderContext } from '../upgradeContext'
 
-// 问答页签的两种模式：`agent` = 会调工具的助手（默认），`direct` = 只读这一篇的老问答
-const agentScope = computed(() => ({ task_id: currentTask.value && currentTask.value.id }))
+// 问答范围：paper = 只问当前文献（带 task_id，助手优先照顾这一篇）；library = 问整个知识库（不带 task_id，助手可跨库检索）
+const askScope = ref('paper')
+const agentScope = computed(() => {
+  if (askScope.value === 'library') return {}
+  return { task_id: currentTask.value && currentTask.value.id }
+})
+
+const GUIDE_QUESTION_MAP = {
+  research_question: '这篇论文要解决的核心问题是什么？',
+  method: '作者用了什么方法，为什么有效？',
+  conclusion: '主要结论是什么，依据可靠吗？',
+  innovation: '这篇论文的创新点在哪里？',
+  contribution: '它有哪些贡献和局限？',
+}
+// 推荐问题跟着当前论文的导读要点走；导读未生成时交给 AgentChat 用通用论文问题兜底
+const askSuggestions = computed(() => {
+  if (!guidePoints.value.length) return []
+  const keys = guidePoints.value.map((p) => p.key).filter((k) => GUIDE_QUESTION_MAP[k])
+  return keys.slice(0, 3).map((k) => GUIDE_QUESTION_MAP[k])
+})
 // ============================================================ 正文 / 助手 可拖拽
 // 宽度存 localStorage：用户调过一次，下次进阅读页还是那个比例（换文献也该保持）。
 const ASSIST_W_KEY = 'docwise_assist_w'
@@ -686,6 +723,19 @@ function onAssistTabChange(key) {
     const el = exposed && exposed.value ? exposed.value : exposed
     if (el && typeof el.scrollTop === 'number') el.scrollTop = 0
   })
+  if (key === 'ask') ensureAskGuide()
+}
+
+// 打开问答页签时若导读还没生成，后台按需生成一次：推荐问题会随导读要点自动更新
+function ensureAskGuide() {
+  if (
+    currentTask.value &&
+    !guidePoints.value.length &&
+    !understandingLoading.value &&
+    understandingStatus.value !== 'failed'
+  ) {
+    loadUnderstanding(currentTask.value.id, { generate: true })
+  }
 }
 watchEffect(() => {
   setAssistBody(assistPaneRef.value ? assistPaneRef.value.bodyEl : null)
@@ -782,6 +832,7 @@ import {
   guidePoints,
   hasBlockTranslations,
   honestNote,
+  loadUnderstanding,
   isNativeTask,
   locateKey,
   locateTerm,
@@ -1610,5 +1661,41 @@ onUnmounted(() => {
   .dw .doc-pane .page .cols .en {
     font-size: 13px;
   }
+}
+
+/* 提问范围：当前文献 / 全部文献（仅桌面端紧凑分段，不抢回答主线） */
+.dw .assist .ask-scope {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin: 0 0 10px;
+  padding: 2px;
+  border: 1px solid #E7E5E1;
+  border-radius: 9px;
+  background: #F7F6F3;
+}
+.dw .assist .ask-scope button {
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #777782;
+  font: inherit;
+  font-size: 12.5px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+.dw .assist .ask-scope button:hover {
+  color: #34343D;
+}
+.dw .assist .ask-scope button.on {
+  background: #FFFFFF;
+  color: #5E569E;
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(52, 52, 61, 0.06);
+}
+.dw .assist .ask-scope button:focus-visible {
+  outline: 2px solid #8B83C9;
+  outline-offset: 1px;
 }
 </style>

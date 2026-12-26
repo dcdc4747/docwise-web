@@ -351,6 +351,8 @@ describe('useAgent / normalizeAskResponse 消费冻结字段（旧字段兼容�
     })
     const wrapper = mount(AgentChat, { props: { scope: { task_id: 7 } } })
     await flushPromises()
+    // 第二轮：诊断入口收进「技术详情」
+    await wrapper.find('.agent-detail-toggle').trigger('click')
     await wrapper.find('[data-role="ask-diagnostics-summary"]').trigger('click')
     expect(wrapper.find('[data-role="diag-claim"]').exists()).toBe(true)
     expect(wrapper.find('[data-role="diag-answer-status"]').text()).toBe('部分回答（partial）')

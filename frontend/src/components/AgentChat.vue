@@ -72,7 +72,7 @@
         <p>试试这样问</p>
         <div class="agent-quick">
           <button
-            v-for="q in QUICK_PROMPTS"
+            v-for="q in quickPrompts"
             :key="q"
             type="button"
             :disabled="busy"
@@ -311,49 +311,57 @@
               class="agent-detail-toggle"
               :aria-expanded="expandedStats.has(turn.id) ? 'true' : 'false'"
               @click="toggleStats(turn.id)"
-            >{{ expandedStats.has(turn.id) ? '收起详情' : '详情' }}</button>
+            >{{ expandedStats.has(turn.id) ? '收起技术详情' : '技术详情' }}</button>
             <div v-if="turn.notes && turn.notes.length" class="agent-notes">
-              <!-- 指标：带数字/百分比的先亮出来（可信度看这个） -->
+              <!-- 指标：带数字/百分比的先亮出来；「出处可定位率」属于技术指标，收进技术详情 -->
               <span
-                v-for="(note, k) in classifiedNotes(turn).metrics"
+                v-for="(note, k) in visibleNotes(turn).metrics"
                 :key="'m' + k"
                 class="agent-note-metric"
               >{{ note }}</span>
               <span
-                v-for="(note, k) in classifiedNotes(turn).warns"
+                v-for="(note, k) in visibleNotes(turn).warns"
                 :key="'w' + k"
                 class="agent-note-warn"
               >{{ note }}</span>
             </div>
 
-            <!-- 元信息：只写算得出来的事实（模型 / 用时 / 步数） -->
-            <div v-if="turn.done" class="agent-meta">
-              <span v-if="turn.model || modelLabel">{{ turn.model || modelLabel }}</span>
-              <span v-if="turn.elapsedMs">{{ (turn.elapsedMs / 1000).toFixed(1) }}s</span>
-              <span v-if="toolSteps(turn).length">{{ toolSteps(turn).length }} 步</span>
-            </div>
-
-            <!-- 阶段1：证据状态 / 页码 / 检索降级（D5，契约 §10） -->
+            <!-- 阶段1：主回答区只展示紧凑状态 + 去重页码；明细折叠在组件内 -->
             <Stage1AnswerStatus
               v-if="answerSettled(turn, i)"
+              compact
               :turn="turn"
               :text-source="textSource"
             />
 
+            <!-- 元信息 / 检索统计 / 诊断信息统一收进「技术详情」，默认不打扰 -->
             <template v-if="expandedStats.has(turn.id)">
-            <div v-if="turn.sources.length || turn.dropped.length" class="agent-src">
-              <span v-if="turn.sources.length">出处 {{ turn.sources.length }} 处</span>
-              <span v-if="turn.dropped.length" class="agent-src-drop">
-                剔掉 {{ turn.dropped.length }} 个编造出处
-              </span>
-            </div>
-            <div v-if="turn.usage && turn.usage.tool_calls" class="agent-usage">
-              本轮调用 {{ turn.usage.tool_calls }} 次工具 · 模型请求 {{ turn.usage.requests }} 次
-            </div>
+              <div v-if="turn.done" class="agent-meta">
+                <span v-if="turn.model || modelLabel">{{ turn.model || modelLabel }}</span>
+                <span v-if="turn.elapsedMs">{{ (turn.elapsedMs / 1000).toFixed(1) }}s</span>
+                <span v-if="toolSteps(turn).length">{{ toolSteps(turn).length }} 步</span>
+              </div>
+              <div v-if="(turn.sources || []).length || (turn.dropped || []).length" class="agent-src">
+                <span v-if="(turn.sources || []).length">出处 {{ turn.sources.length }} 处</span>
+                <span v-if="(turn.dropped || []).length" class="agent-src-drop">
+                  剔掉 {{ turn.dropped.length }} 个编造出处
+                </span>
+              </div>
+              <div v-if="turn.usage && turn.usage.tool_calls" class="agent-usage">
+                本轮调用 {{ turn.usage.tool_calls }} 次工具 · 模型请求 {{ turn.usage.requests }} 次
+              </div>
+              <div v-if="rateNotes(turn).length" class="agent-notes">
+                <span
+                  v-for="(note, k) in rateNotes(turn)"
+                  :key="'r' + k"
+                  class="agent-note-metric"
+                >{{ note }}</span>
+              </div>
+              <AskDiagnostics :turn="turn" />
             </template>
           </template>
-          <!-- W4.6 诊断展示：只用现有字段，默认折叠不抢答案主线 -->
-          <AskDiagnostics v-if="turn.error || answerSettled(turn, i)" :turn="turn" />
+          <!-- 错误轮次仍保留诊断入口；正常轮次收进技术详情 -->
+          <AskDiagnostics v-if="turn.error" :turn="turn" />
         </template>
       </div>
 
@@ -462,15 +470,33 @@ const props = defineProps({
   scene: { type: String, default: 'read_ask' },
   // 当前文献取字方式（`text_source`）：ocr 时出处按未核验展示（D5）
   textSource: { type: String, default: '' },
+  // 由页面按当前论文导读生成的推荐问题；为空时用通用论文问题兜底（不再出现无关学科示例）
+  suggestions: { type: Array, default: () => [] },
 })
 const emit = defineEmits(['quick', 'apply-revision', 'apply-ops', 'draft-changed'])
 
-// 空态那三条：覆盖"跨库找文献 / 读这篇 / 换说法"
-const QUICK_PROMPTS = [
-  '我库里有哪些讲手性的文献？',
-  '这篇的结论有多可靠？',
-  '把这篇的要点列出三条',
+const PAPER_FALLBACK_PROMPTS = [
+  '这篇论文的核心问题是什么？',
+  '作者用了什么方法？',
+  '主要结论和局限是什么？',
 ]
+const LIBRARY_PROMPTS = [
+  '这些文献的共同结论是什么？',
+  '帮我对比这些文献的方法',
+  '哪些文献讨论了同一主题？',
+]
+const WRITE_PROMPTS = [
+  '帮我检查这段论证是否充分',
+  '把这段改得更学术一些',
+  '根据素材补一段文献综述',
+]
+
+const quickPrompts = computed(() => {
+  if (props.scene !== 'read_ask') return WRITE_PROMPTS
+  if (!props.scope || !props.scope.task_id) return LIBRARY_PROMPTS
+  const list = Array.isArray(props.suggestions) ? props.suggestions.filter(Boolean) : []
+  return list.length ? list.slice(0, 3) : PAPER_FALLBACK_PROMPTS
+})
 
 const turns = computed(() => agentMessages.value)
 const busy = agentBusy
@@ -515,7 +541,7 @@ function hasDetails(turn) {
   const sources = Array.isArray(turn.sources) ? turn.sources.length : 0
   const dropped = Array.isArray(turn.dropped) ? turn.dropped.length : 0
   const calls = turn.usage && turn.usage.tool_calls ? Number(turn.usage.tool_calls) : 0
-  return Boolean(sources || dropped || calls)
+  return Boolean(sources || dropped || calls || turn.done)
 }
 
 /** 过程收起行：有工具步骤说「过程 N 步」；只有思考没有工具时说「思考过程」，不显示「0 步」。 */
@@ -879,6 +905,15 @@ function classifiedNotes(turn) {
     else warns.push(text)
   }
   return { metrics, warns }
+}
+
+function visibleNotes(turn) {
+  const { metrics, warns } = classifiedNotes(turn)
+  return { metrics: metrics.filter((n) => !n.includes('出处可定位率')), warns }
+}
+
+function rateNotes(turn) {
+  return classifiedNotes(turn).metrics.filter((n) => n.includes('出处可定位率'))
 }
 
 function toolSteps(turn) {

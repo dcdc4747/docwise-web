@@ -73,9 +73,10 @@ describe('AgentChat（读懂侧）', () => {
   })
 
   it('空态给一句能照做的示例问题', async () => {
-    const wrapper = mount(AgentChat, { props: { scope: {} } })
+    const wrapper = mount(AgentChat, { props: { scope: { task_id: 9 } } })
     await flushPromises()
-    expect(wrapper.find('.agent-empty').text()).toContain('我库里有哪些讲手性的文献')
+    // 第二轮：不再使用与论文无关的固定化学示例；没有导读建议时用通用论文问题兜底
+    expect(wrapper.find('.agent-empty').text()).toContain('这篇论文的核心问题是什么')
   })
 
 
@@ -177,6 +178,9 @@ describe('AgentChat（读懂侧）', () => {
     })
     await flushPromises()
 
+    // 第二轮：模型/用时/步数收进「技术详情」，默认不打扰回答主线
+    expect(wrapper.find('.agent-meta').exists()).toBe(false)
+    await wrapper.find('.agent-detail-toggle').trigger('click')
     const meta = wrapper.find('.agent-meta').text()
     expect(meta).toContain('deepseek-chat')
     expect(meta).toContain('8.6s')
