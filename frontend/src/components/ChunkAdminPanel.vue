@@ -13,7 +13,7 @@
     </div>
 
     <p v-if="!hasDocument" class="wk-hint" data-role="chunk-need-document">
-      请先在上方输入文档编号并点「加载」，再查看块列表。
+      请先在上方输入文档编号并点「应用文档编号」，再查看块列表。
     </p>
 
     <template v-else>
@@ -76,7 +76,11 @@
             <span data-role="chunk-generation">
               当前代：{{ generation || '未返回' }}
             </span>
-            <span data-role="chunk-count">共 {{ items.length }} 块</span>
+            <!-- W1 / F-09：接口只返回当前页（limit 20）与 next_cursor，没有 total；
+                 写「共 N 块」会把本页数说成总数——改为「本页 N 块」并说明还有没有下一页 -->
+            <span data-role="chunk-count">
+              本页 {{ items.length }} 块<template v-if="nextCursor">（还有下一页）</template><template v-else-if="items.length">（已到末页）</template>
+            </span>
           </div>
 
           <p v-if="loading && !items.length" class="wk-state" data-role="chunk-loading">
@@ -106,7 +110,7 @@
                 </span>
                 <span class="wk-row-text">{{ previewText(item.text) }}</span>
                 <span class="wk-row-meta">
-                  <span>第 {{ item.page ?? '?' }} 页</span>
+                  <span>{{ pageLabel(item.page) || '页码未知' }}</span>
                   <span>修订 {{ item.revision ?? '?' }}</span>
                   <span>索引 {{ indexStateLabel(item.index_state) }}</span>
                   <span>{{ chunkStatusLabel(item.status) }}</span>
@@ -168,7 +172,7 @@
               </div>
               <div>
                 <dt>页码 / 修订</dt>
-                <dd>第 {{ detail.page ?? '?' }} 页 · 修订 {{ detail.revision ?? '?' }}</dd>
+                <dd>{{ pageLabel(detail.page) || '页码未知' }} · 修订 {{ detail.revision ?? '未返回' }}</dd>
               </div>
               <div>
                 <dt>索引状态</dt>
@@ -342,6 +346,7 @@
 import { computed, ref, watch } from 'vue'
 
 import HonestNote from './HonestNote.vue'
+import { pageLabel } from '../pageLabel'
 import {
   archiveChunk,
   getChunk,

@@ -19,6 +19,7 @@
 import { computed, nextTick, ref } from 'vue'
 
 import { authFetch, urlWithTicket } from '../auth'
+import { humanizeError, humanizeStatus } from '../userError'
 import {
   buildParagraphRows,
   findBlockByText,
@@ -354,7 +355,8 @@ export const docEmptyText = computed(() => {
   if (task.status === 'pending') return '这篇还在排队，轮到它就开始翻译。'
   if (task.status === 'in_progress') return '正在翻译这篇文献，进度看上面那条细进度条。'
   if (task.status === 'failed') {
-    return task.error_message ? `这次翻译没成功：${task.error_message}` : '这次翻译没成功。'
+    // W1 / F-16：引擎的 error_message 是技术细节，不糊在正文空态里；只给下一步动作
+    return '这次翻译没成功，可以点上方「重试翻译」，或到「更多 → 问题反馈」里告诉我们。'
   }
   if (task.status === 'cancelled') {
     return '这次翻译已取消；要重来的话点右上角「…」→「重试翻译（本档）」。'
@@ -778,10 +780,14 @@ export async function fetchTaskDetail(taskId) {
   taskDetailError.value = ''
   try {
     const res = await authFetch(`/api/tasks/${taskId}`)
-    if (!res.ok) throw new Error(`任务详情加载失败（HTTP ${res.status}）`)
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}))
+      taskDetailError.value = humanizeStatus(res.status, body.detail, '任务详情加载失败，请稍后重试')
+      return null
+    }
     return await res.json()
   } catch (err) {
-    taskDetailError.value = err.message || '任务详情加载失败'
+    taskDetailError.value = humanizeError(err, '任务详情加载失败，请稍后重试')
     return null
   } finally {
     taskDetailLoading.value = false
@@ -1093,7 +1099,7 @@ export async function runDownload(item) {
     )
     window.location.assign(url)
   } catch (err) {
-    setNote(err.message || '下载失败，请重试')
+    setNote(humanizeError(err, '下载失败，请重试'))
   }
 }
 
@@ -1113,7 +1119,12 @@ export async function loadUnderstanding(taskId, { generate = false } = {}) {
   understandingLoading.value = true
   try {
     let res = await authFetch(`/api/tasks/${taskId}/understanding`)
-    if (!res.ok) throw new Error(`加载失败（HTTP ${res.status}）`)
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}))
+      understandingStatus.value = 'failed'
+      understandingError.value = humanizeStatus(res.status, body.detail, '导读/术语生成失败，请重试')
+      return
+    }
     let data = await res.json()
     if (generate && data.status !== 'ready') {
       understandingTried.value = true
@@ -1123,10 +1134,12 @@ export async function loadUnderstanding(taskId, { generate = false } = {}) {
     understandingStatus.value = data.status || 'pending'
     understandingGuide.value = data.guide || null
     understandingTerms.value = data.terms || []
-    understandingError.value = data.error || ''
+    understandingError.value = data.error
+      ? humanizeError(new Error(String(data.error)), '导读/术语生成失败，请重试')
+      : ''
   } catch (err) {
     understandingStatus.value = 'failed'
-    understandingError.value = err.message || '理解层加载失败'
+    understandingError.value = humanizeError(err, '导读/术语生成失败，请重试')
   } finally {
     understandingLoading.value = false
   }
@@ -1214,12 +1227,11 @@ export async function saveBlockEdit(blockId, after) {
       body: JSON.stringify({ task_id: task.id, block_id: blockId, before, after }),
     })
   } catch (err) {
-    return `没存上：${err?.message || '网络或服务不可用'}——这段译文还是原来那一版`
+    return `没存上：${humanizeError(err, '网络或服务不可用')}——这段译文还是原来那一版`
   }
   if (!res.ok) {
     const data = await res.json().catch(() => ({}))
-    const detail = typeof data?.detail === 'string' ? data.detail : ''
-    return detail || `没存上（HTTP ${res.status}）——这段译文还是原来那一版`
+    return `没存上：${humanizeStatus(res.status, data?.detail, '服务暂时不可用，请稍后重试')}——这段译文还是原来那一版`
   }
   // 服务端存下了才改界面，并当场把这块标成"已人工修改"
   block.translated = after

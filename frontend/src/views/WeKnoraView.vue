@@ -3,7 +3,7 @@
     <header class="wk-page-head">
       <div class="wk-page-title-row">
         <button type="button" class="btn ghost sm" data-role="wk-back" @click="goBack">
-          ← 我的论文
+          {{ readerCtx ? '← 返回阅读' : '← 我的论文' }}
         </button>
         <div>
           <h1 class="wk-page-title">块与视觉任务</h1>
@@ -39,10 +39,22 @@
         {{ documentError }}
       </span>
       <span v-else-if="appliedDocumentId" class="wk-doc-current" data-role="wk-current-document">
-        当前文档：{{ appliedDocumentId }}
+        当前文献：<template v-if="readerCtx && readerCtx.filename">{{ readerCtx.filename }} · </template>文档编号 {{ appliedDocumentId }}
       </span>
-      <span v-else class="wk-doc-current">未指定文档（块管理需要文档编号；视觉任务可列出全部任务）</span>
+      <span v-else class="wk-doc-current">
+        未指定文档（块管理需要文档编号；视觉任务可列出全部任务）
+      </span>
     </div>
+
+    <!-- W1 / F-08：没带上下文也没填编号时，给一条真能走的出口，而不是只留一行灰字 -->
+    <EmptyState
+      v-if="!appliedDocumentId && readerCtx"
+      class="wk-ctx-empty"
+      title="已带入当前文献"
+      :description="`文档编号 ${readerCtx.taskId}${readerCtx.filename ? '（' + readerCtx.filename + '）' : ''}——点下面按钮打开块管理。`"
+      action-text="打开当前文献的块管理"
+      @action="applyReaderContext"
+    />
 
     <div class="wk-tabs" role="tablist" aria-label="块与视觉任务切换">
       <button
@@ -82,13 +94,25 @@
 import { ref } from 'vue'
 
 import ChunkAdminPanel from '../components/ChunkAdminPanel.vue'
+import EmptyState from '../components/EmptyState.vue'
 import VisionJobsPanel from '../components/VisionJobsPanel.vue'
 import { navigate } from '../router'
+import { readReaderContext } from '../upgradeContext'
 
-const documentInput = ref('')
-const appliedDocumentId = ref('')
+/** W1 / F-07：从阅读页进来时带的当前文献上下文（sessionStorage；没有就是 null）。 */
+const readerCtx = readReaderContext()
+
+const documentInput = ref(readerCtx ? String(readerCtx.taskId) : '')
+const appliedDocumentId = ref(readerCtx ? String(readerCtx.taskId) : '')
 const documentError = ref('')
 const tab = ref('chunks')
+
+function applyReaderContext() {
+  if (!readerCtx) return
+  documentInput.value = String(readerCtx.taskId)
+  documentError.value = ''
+  appliedDocumentId.value = String(readerCtx.taskId)
+}
 
 function applyDocument() {
   const raw = String(documentInput.value ?? '').trim()
@@ -105,8 +129,10 @@ function applyDocument() {
   appliedDocumentId.value = String(Number(raw))
 }
 
+/** W1 / F-08：有阅读上下文就回原文献（#/read/:taskId），没有才回库页。 */
 function goBack() {
-  navigate('library')
+  if (readerCtx && readerCtx.taskId) navigate('read', { taskId: readerCtx.taskId })
+  else navigate('library')
 }
 </script>
 
@@ -201,6 +227,9 @@ function goBack() {
   border: 1px solid var(--line, #e5e7eb);
   border-radius: var(--r-md, 10px);
   background: var(--surface, #fff);
+}
+.wk-ctx-empty {
+  margin: 0;
 }
 @media (max-width: 720px) {
   .wk-page {

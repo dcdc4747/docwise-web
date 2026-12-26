@@ -101,7 +101,7 @@
       </div>
       <div v-if="showOutline" class="toc">
         <button class="toc-head" @click="outlineOpen = !outlineOpen">
-          <span>目录 · {{ tocItems.length }} 节</span>
+          <span>目录 · {{ tocJumpCount }} 节<template v-if="tocDeadCount">（{{ tocDeadCount }} 条暂不能跳转）</template></span>
           <i>{{ outlineOpen ? '收起' : '展开' }}</i>
         </button>
         <ol v-if="outlineOpen" class="toc-list">
@@ -118,7 +118,7 @@
             >
               <span class="toc-text">{{ item.text }}</span>
               <span class="toc-page">{{
-                item.page === null || item.page === undefined ? '' : `第 ${item.page + 1} 页`
+                pageLabel(item.page === null || item.page === undefined ? '' : item.page + 1)
               }}</span>
             </button>
             <!-- ⚠️ `block_id` 为 null：这一条**确实在作者声明的目录里**，所以照实显示；
@@ -135,7 +135,17 @@
           </li>
         </ol>
       </div>
-      <div v-if="!docPages.length" class="card doc-note">{{ docEmptyText }}</div>
+      <div v-if="!docPages.length" class="card doc-note">
+        {{ docEmptyText }}
+        <button
+          v-if="taskDetailError && currentTask"
+          class="btn sm"
+          style="margin-left: 8px"
+          @click="reloadCurrentDetail"
+        >
+          重试
+        </button>
+      </div>
       <template v-else>
         <div
           v-for="(page, pageIndex) in docPages"
@@ -302,7 +312,7 @@
         </div>
         <div v-if="showOutline" class="toc">
           <button class="toc-head" @click="outlineOpen = !outlineOpen">
-            <span>目录 · {{ tocItems.length }} 节</span>
+            <span>目录 · {{ tocJumpCount }} 节<template v-if="tocDeadCount">（{{ tocDeadCount }} 条暂不能跳转）</template></span>
             <i>{{ outlineOpen ? '收起' : '展开' }}</i>
           </button>
           <ol v-if="outlineOpen" class="toc-list">
@@ -319,7 +329,7 @@
               >
                 <span class="toc-text">{{ item.text }}</span>
                 <span class="toc-page">{{
-                  item.page === null || item.page === undefined ? '' : `第 ${item.page + 1} 页`
+                  pageLabel(item.page === null || item.page === undefined ? '' : item.page + 1)
                 }}</span>
               </button>
               <!-- 同上一处：`block_id` 为 null 的条目照实显示、**不可点**（见上面那段注释） -->
@@ -334,7 +344,17 @@
             </li>
           </ol>
         </div>
-        <div v-if="!paragraphRows.length" class="card doc-note">{{ docEmptyText }}</div>
+        <div v-if="!paragraphRows.length" class="card doc-note">
+          {{ docEmptyText }}
+          <button
+            v-if="taskDetailError && currentTask"
+            class="btn sm"
+            style="margin-left: 8px"
+            @click="reloadCurrentDetail"
+          >
+            重试
+          </button>
+        </div>
         <template
           v-for="row in pdocRows"
           :key="row.kind === 'page' ? 'sep-' + row.page : row.block.block_id"
@@ -611,6 +631,8 @@ import {
 import { computed, nextTick, onMounted, onUnmounted, ref, watch, watchEffect } from 'vue'
 import { returnFocus } from '../focusReturn'
 import { navigate } from '../router'
+import { pageLabel } from '../pageLabel'
+import { rememberReaderContext } from '../upgradeContext'
 
 // 问答页签的两种模式：`agent` = 会调工具的助手（默认），`direct` = 只读这一篇的老问答
 const agentScope = computed(() => ({ task_id: currentTask.value && currentTask.value.id }))
@@ -635,7 +657,8 @@ const assistToggleEl = ref(null)
 
 function readAssistWidth() {
   const saved = Number(localStorage.getItem(ASSIST_W_KEY) || 0)
-  return saved >= SPLITTER_MIN && saved <= SPLITTER_MAX ? saved : 340
+  // W1 / F-02：恢复时也按当前视口 clamp——曾在大屏拖到 760，换到 1100 视口仍占 760，正文被挤没
+  return clampAssistWidth(saved >= SPLITTER_MIN && saved <= SPLITTER_MAX ? saved : 340)
 }
 
 const readerBodyStyle = computed(() => ({
@@ -644,9 +667,17 @@ const readerBodyStyle = computed(() => ({
 }))
 
 function clampAssistWidth(px) {
-  // 上限还要跟视口走：窄屏上不允许把正文挤到 320 以下
-  const viewportMax = Math.max(SPLITTER_MIN, window.innerWidth - 640)
+  // 上限跟视口走：扣掉左栏（≥860 为 260，以下为 58）与正文最小可用宽 520
+  const viewport = typeof window === 'undefined' ? 1280 : window.innerWidth
+  const railW = viewport >= 860 ? 260 : 58
+  const viewportMax = Math.max(SPLITTER_MIN, viewport - railW - 520)
   return Math.min(Math.max(px, SPLITTER_MIN), Math.min(SPLITTER_MAX, viewportMax))
+}
+
+/** 窗口缩小 → 助手宽度跟着收，不让正文被挤到 520 以下。 */
+function onAssistResize() {
+  const next = clampAssistWidth(assistWidth.value)
+  if (next !== assistWidth.value) assistWidth.value = next
 }
 
 function startSplitterDrag(event) {
@@ -733,6 +764,7 @@ import {
   pdfStartPage,
   pickedBlockId,
   pdocRows,
+  refreshWorkbench,
   retryUnderstanding,
   runDownload,
   runSearch,
@@ -747,6 +779,7 @@ import {
   showOutline,
   stageText,
   switchTab,
+  taskDetailError,
   termItems,
   termsEmptyText,
   thinBar,
@@ -781,8 +814,22 @@ import {
 
 defineProps({ peekSummary: { type: String, default: '' } })
 
-/** 去 WeKnora v2 块管理 / 视觉任务页（地址由 router.js 统一读写）。 */
+/** 目录计数（W1 / F-10）：只数**能跳转**的条目；对不上正文块的条目单独说明，不混进「N 节」。 */
+const tocJumpCount = computed(() => tocItems.value.filter((item) => item.blockId).length)
+const tocDeadCount = computed(() => tocItems.value.filter((item) => !item.blockId).length)
+
+/** 任务详情取失败后点「重试」：只重拉这一篇的详情，不整页刷新。 */
+async function reloadCurrentDetail() {
+  const task = currentTask.value
+  if (!task || !task.id) return
+  await refreshWorkbench(task.id)
+}
+
+/** 去 WeKnora v2 块管理 / 视觉任务页（地址由 router.js 统一读写）。
+ *  W1 / F-07：把当前文献上下文（taskId + 文件名）带过去，块管理页自动带入文档编号并回显文献名。 */
 function goWeKnora() {
+  const task = currentTask.value
+  if (task && task.id) rememberReaderContext({ taskId: task.id, filename: task.filename })
   navigate('weknora')
 }
 
@@ -915,6 +962,7 @@ onMounted(async () => {
   }
   if (typeof window !== 'undefined') {
     window.addEventListener('keydown', onKeydown)
+    window.addEventListener('resize', onAssistResize)
   }
 })
 
@@ -933,6 +981,7 @@ onUnmounted(() => {
   }
   if (typeof window !== 'undefined') {
     window.removeEventListener('keydown', onKeydown)
+    window.removeEventListener('resize', onAssistResize)
   }
   // 卸载前最后报一次（把 left_at 推到"我看到这里为止"）
   exposure.value?.beacon()

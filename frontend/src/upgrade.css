@@ -151,3 +151,38 @@
     display: none !important;
   }
 }
+
+/* ============================================================================
+   [UP-W1] 阅读 + 块管理（F-01 / F-02）
+   ============================================================================ */
+
+/* F-01：旧规则 `.tabbody:has(.agent-pane)` 命中的是**整个右栏滚动容器**——
+   AgentChat 即使藏在未激活的问答页签里也一直在 DOM 里，于是切到「导读 / 术语」后
+   容器变成 overflow:hidden + padding:0，内容超长直接被裁掉、不能滚。
+   修法：只有「当前激活的页签是问答」时才锁滚动；其余页签恢复可滚 + 内边距。 */
+.dw .tabbody:has(.agent-pane) {
+  display: block;
+  overflow: auto;
+  padding: 14px;
+}
+.dw .tabbody:has(> .tabpane.on .agent-pane) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+}
+/* 导读 / 术语页签自己撑满并滚动（问答页签不套这条，避免把消息区滚两层） */
+.dw .tabbody > .tabpane.on:not(:has(.agent-pane)) {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 14px;
+}
+
+/* F-02：1024–1099 档右栏是 fixed 抽屉（宽度由 CSS 固定 340px），
+   分隔条拖了也不生效——这一档把它藏掉，别留一个能拖却拖不动的把手。 */
+@media (min-width: 1024px) and (max-width: 1099px) {
+  .dw .reader-body > .splitter {
+    display: none;
+  }
+}
